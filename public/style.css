@@ -88,16 +88,17 @@ svg { display: block; overflow: visible; }
 .wx-cond .heading { display: block; }
 .wx-cond .small { display: block; margin-top: 4px; }
 
-.advice { position: relative; padding: 12px 16px 12px 56px; border-radius: 16px; margin-top: 8px; }
-.advice svg { position: absolute; left: 16px; top: 50%; margin-top: -12px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.advice b { display: block; font-size: 17px; line-height: 22px; }
-.advice span { display: block; font-size: 13px; line-height: 18px; }
-.advice.plain { padding-top: 8px; padding-bottom: 8px; }
+/* advice: two columns between divider lines, no fills */
+.adv { border-top: 1px solid; padding: 12px 0; margin-top: 4px; }
+.adv div { float: left; width: 50%; position: relative; padding: 0 16px 0 36px; -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box; }
+.adv svg { position: absolute; left: 0; top: 0; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adv b { display: block; font-size: 17px; line-height: 22px; }
+.adv .caption { display: block; margin-top: 2px; }
 
-.wx-chart { margin-top: 16px; height: 132px; }
+.wx-chart { margin-top: 20px; height: 132px; }
 .wx-chart text { font-size: 13px; }
 .wx-chart .t { font-weight: 700; }
-.wx-stats { position: absolute; left: 32px; right: 32px; bottom: 24px; }
+.wx-stats { position: absolute; left: 32px; right: 32px; bottom: 24px; padding-top: 12px; border-top: 1px solid; }
 .wx-stats div { float: left; width: 25%; }
 .wx-stats .label, .wx-stats .value { display: block; }
 .wx-stats .value { margin-top: 4px; }
@@ -129,14 +130,11 @@ svg { display: block; overflow: visible; }
 .light .card { background: #F2F2F2; }
 .light .label, .light .caption, .light .muted, .light .cal th { color: #6B6B6B; }
 .light .faint { color: #BDBDBD; }
-.light .row, .light .item { border-color: #E0E0E0; }
+.light .row, .light .item, .light .wx-stats { border-color: #E0E0E0; }
 .light .accent { color: #D7261E; }
 .light .go { background: #0E9F7E; }
 .light .down { background: #D7261E; }
 .light .tbtn:hover { background: rgba(10,10,10,.10); }
-.light .advice.alert { background: #0A0A0A; color: #FFFFFF; }
-.light .advice.alert span { color: #BDBDBD; }
-.light .advice.plain { background: #FFFFFF; }
 .light .today { background: #0A0A0A; color: #FFFFFF; }
 .light .yp .bar { background: #E0E0E0; }
 .light .yp .bar i { background: #0A0A0A; }
@@ -152,14 +150,11 @@ svg { display: block; overflow: visible; }
 .dark .card { background: #141414; }
 .dark .label, .dark .caption, .dark .muted, .dark .cal th { color: #8E8E8E; }
 .dark .faint { color: #3A3A3A; }
-.dark .row, .dark .item { border-color: #262626; }
+.dark .row, .dark .item, .dark .wx-stats { border-color: #262626; }
 .dark .accent { color: #FF453A; }
 .dark .go { background: #63E6BE; }
 .dark .down { background: #FF453A; }
 .dark .tbtn:hover { background: rgba(255,255,255,.10); }
-.dark .advice.alert { background: #F5F5F5; color: #000000; }
-.dark .advice.alert span { color: #6B6B6B; }
-.dark .advice.plain { background: #000000; }
 .dark .today { background: #F5F5F5; color: #000000; }
 .dark .yp .bar { background: #262626; }
 .dark .yp .bar i { background: #F5F5F5; }

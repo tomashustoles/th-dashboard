@@ -279,8 +279,10 @@
       '<div class="wx-icon">' + icon(nw.icon) + '</div>' +
       '<div class="wx-cond"><span class="heading">' + esc(nw.text) + '</span>' +
       '<span class="small muted">Feels like ' + deg(nw.feels) + (w.tomorrow ? ' \u00b7 Tomorrow ' + deg(w.tomorrow.max) + ' / ' + deg(w.tomorrow.min) + ', ' + esc(w.tomorrow.text.toLowerCase()) : '') + '</span></div></div>' +
-      '<div class="advice ' + (a.rain.alert ? 'alert' : 'plain') + '">' + icon(a.rain.icon) + '<b>' + esc(a.rain.text) + '</b><span class="' + (a.rain.alert ? '' : 'muted') + '">' + esc(a.rain.sub) + '</span></div>' +
-      '<div class="advice plain">' + icon('shirt') + '<b>' + esc(a.wear.text) + '</b><span class="muted">' + esc(a.wear.sub) + '</span></div>' +
+      '<div class="adv row">' +
+        '<div>' + icon(a.rain.icon) + '<b>' + esc(a.rain.text) + '</b><span class="caption">' + esc(a.rain.sub) + '</span></div>' +
+        '<div>' + icon('shirt') + '<b>' + esc(a.wear.text) + '</b><span class="caption">' + esc(a.wear.sub) + '</span></div>' +
+      '</div>' +
       '<div class="wx-chart">' + hourlyChart(w.hourly, inner('weather')) + '</div>' +
       '<div class="wx-stats">' +
         '<div><span class="label">Humidity</span><span class="value">' + nw.humidity + '%</span></div>' +
