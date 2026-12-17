@@ -6,7 +6,7 @@
      ?geo=browser                        ask the browser for location instead of IP
      ?theme=auto|light|dark              start theme (button cycles it too)
      ?units=f                            Fahrenheit
-     ?scale=1                            turn off fit-to-screen
+     ?scale=1                            fixed text size (default follows the screen)
      ?reset=1                            forget all saved options */
 (function () {
   'use strict';
@@ -74,22 +74,48 @@
   })();
   var mode = opts.theme || 'auto';
 
-  // ---------- fit the 1680 x 1050 canvas to the screen ----------
-  function fit() {
+  // ---------- layout ----------
+  // 12 columns, 16 px gutters, 32 px margins, stretched to the full screen width.
+  // Text size follows the screen too (1.0 on a 1680 x 1050 panel), within limits.
+  var M = 32, G = 16, TOP = 64;
+  function layout() {
     var stage = $('stage'), st = stage.style;
     var vw = window.innerWidth || document.documentElement.clientWidth;
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var s = opts.scale ? parseFloat(opts.scale) : Math.min(vw / W, vh / H);
     if (!s || s <= 0) s = 1;
-    var left = Math.max(0, (vw - W * s) / 2), top = Math.max(0, (vh - H * s) / 2);
+    s = Math.max(0.7, Math.min(1.6, s));
+    var lw = Math.max(1100, vw / s), lh = Math.max(860, vh / s);   // canvas in layout pixels
+    st.width = lw + 'px'; st.height = lh + 'px';
     if ('zoom' in st && !/Firefox/.test(navigator.userAgent)) {
-      st.zoom = s; st.left = (left / s) + 'px'; st.top = (top / s) + 'px';
+      st.zoom = s;
     } else {
       var t = 'scale(' + s + ')';
       st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
-      st.left = left + 'px'; st.top = top + 'px';
     }
+
+    var col = (lw - 2 * M - 11 * G) / 12;
+    function x(c) { return M + c * (col + G); }
+    function span(n) { return n * col + (n - 1) * G; }
+    var avail = lh - TOP - M - 2 * G;
+    var r3 = Math.round(avail * 0.39);
+    var r1 = Math.round((avail - r3) * 4 / 7), r2 = avail - r3 - r1;
+    var y2 = TOP + r1 + G, y3 = y2 + r2 + G;
+    function place(id, c, n, top, h) {
+      var e = $(id).style;
+      e.left = Math.round(x(c)) + 'px'; e.width = Math.round(span(n)) + 'px';
+      e.top = top + 'px'; e.height = h + 'px';
+    }
+    place('greet', 0, 8, TOP, r1);
+    place('mk0', 0, 4, y2, r2);
+    place('mk1', 4, 4, y2, r2);
+    place('weather', 8, 4, TOP, r1 + G + r2);
+    place('cal', 0, 4, y3, r3);
+    place('news0', 4, 4, y3, r3);
+    place('news1', 8, 4, y3, r3);
   }
+  // Inner width of a card, for the charts.
+  function inner(id) { return Math.max(200, parseInt($(id).style.width, 10) - 64) || 464; }
 
   // ---------- theme ----------
   function isNight() {
@@ -214,8 +240,8 @@
   function icon(name) { return '<svg viewBox="0 0 24 24">' + (ICON[name] || ICON.cloud) + '</svg>'; }
 
   // ---------- weather ----------
-  function hourlyChart(pts, unit) {
-    var w = 464, h = 132, n = pts.length;
+  function hourlyChart(pts, w) {
+    var h = 132, n = pts.length;
     if (!n) return '';
     var lo = 1e9, hi = -1e9, i;
     for (i = 0; i < n; i++) { lo = Math.min(lo, pts[i].temp); hi = Math.max(hi, pts[i].temp); }
@@ -255,7 +281,7 @@
       '<span class="small muted">Feels like ' + deg(nw.feels) + (w.tomorrow ? ' \u00b7 Tomorrow ' + deg(w.tomorrow.max) + ' / ' + deg(w.tomorrow.min) + ', ' + esc(w.tomorrow.text.toLowerCase()) : '') + '</span></div></div>' +
       '<div class="advice ' + (a.rain.alert ? 'alert' : 'plain') + '">' + icon(a.rain.icon) + '<b>' + esc(a.rain.text) + '</b><span class="' + (a.rain.alert ? '' : 'muted') + '">' + esc(a.rain.sub) + '</span></div>' +
       '<div class="advice plain">' + icon('shirt') + '<b>' + esc(a.wear.text) + '</b><span class="muted">' + esc(a.wear.sub) + '</span></div>' +
-      '<div class="wx-chart">' + hourlyChart(w.hourly, w.unit) + '</div>' +
+      '<div class="wx-chart">' + hourlyChart(w.hourly, inner('weather')) + '</div>' +
       '<div class="wx-stats">' +
         '<div><span class="label">Humidity</span><span class="value">' + nw.humidity + '%</span></div>' +
         '<div><span class="label">Wind</span><span class="value">' + nw.wind + ' ' + w.windUnit + '</span></div>' +
@@ -266,8 +292,8 @@
   }
 
   // ---------- markets ----------
-  function spark(pts, prev) {
-    var w = 464, h = 64, n = pts.length;
+  function spark(pts, prev, w) {
+    var h = 64, n = pts.length;
     if (n < 2) return '';
     var lo = prev, hi = prev, i;
     for (i = 0; i < n; i++) { lo = Math.min(lo, pts[i]); hi = Math.max(hi, pts[i]); }
@@ -296,7 +322,7 @@
       '<div class="chg small"><i class="dot ' + (up ? 'go' : 'down') + '"></i>' + esc(m.period) + ' ' +
         (up ? '+' : '\u2212') + esc(m.prefix) + fmt(Math.abs(m.change), d) + ' (' + (up ? '+' : '\u2212') + Math.abs(m.changePct).toFixed(2) + '%)</div>' +
       '<div class="hl caption"><div>High ' + esc(m.prefix) + fmt(m.high, d) + '</div><div>Low ' + esc(m.prefix) + fmt(m.low, d) + '</div></div>' +
-      '<div class="spark">' + spark(m.points, m.prev) + '</div>';
+      '<div class="spark">' + spark(m.points, m.prev, inner(el.id)) + '</div>';
   }
 
   // ---------- lists ----------
@@ -324,27 +350,6 @@
     fitList(el.lastChild);
   }
 
-  function renderTasks() {
-    var t = data.tasks, el = $('tasks');
-    var html = '<div class="hd"><span class="label">Reminders</span>' +
-      (t.items.length ? '<span class="caption hd-r">' + t.items.length + ' open</span>' : '') + '</div><div class="list">';
-    if (!t.configured) {
-      html += '<div class="empty"><p class="heading">Connect Google Tasks</p><span class="caption">Google Reminders now live in Google Tasks. Deploy the Apps Script from the google-tasks folder and set TASKS_URL and TASKS_KEY in Netlify.</span></div>';
-    } else if (t.error) {
-      html += '<div class="empty"><p class="heading">Reminders unavailable</p><span class="caption">Google did not answer. Trying again in 5 minutes.</span></div>';
-    } else if (!t.items.length) {
-      html += '<div class="empty"><p class="heading">All done</p><span class="caption">Nothing open in Google Tasks.</span></div>';
-    }
-    for (var i = 0; i < t.items.length; i++) {
-      var it = t.items[i];
-      var meta = it.label ? (it.overdue ? '<i class="dot down"></i>' : '') + esc(it.label) : '';
-      if (it.list && data.tasks.multiList) meta += (meta ? ' \u00b7 ' : '') + esc(it.list);
-      html += '<div class="item task"><span class="ring muted"></span><b>' + esc(it.title) + '</b>' + (meta ? '<span class="caption">' + meta + '</span>' : '') + '</div>';
-    }
-    el.innerHTML = html + '</div>';
-    fitList(el.lastChild);
-  }
-
   // ---------- data ----------
   function render() {
     renderWeather();
@@ -352,7 +357,6 @@
     renderMarket($('mk1'), data.markets[1]);
     renderNews($('news0'), data.news[0]);
     renderNews($('news1'), data.news[1]);
-    renderTasks();
     lastMinute = -1;
     tick();
   }
@@ -412,8 +416,12 @@
   $('themeBtn').onclick = cycleTheme;
   document.onkeydown = function (e) { e = e || window.event; if ((e.keyCode || e.which) === 84) cycleTheme(); };  // T
   document.onmousemove = wake;
-  window.onresize = fit;
-  fit();
+  var resizeTimer;
+  window.onresize = function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { layout(); if (data) render(); }, 150);
+  };
+  layout();
   applyTheme();
   tick();
   load();

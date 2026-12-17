@@ -2,7 +2,7 @@
 
 ![Dashboard, dark theme](preview-dark.png)
 
-A bento dashboard for a 2007 iMac, in the TH Design System v1.2. It shows the greeting with the time and date, world clocks, BTC-USD, the S&P 500, a calendar with year progress, the weather with advice and a 21-hour chart, Google Tasks reminders, and two news feeds.
+A bento dashboard for a 2007 iMac, in the TH Design System v1.2. It shows the greeting with the time and date, world clocks, BTC-USD, the S&P 500, a calendar with year progress, the weather with advice and a 21-hour chart, and two news feeds.
 
 ## How it works
 
@@ -11,17 +11,16 @@ iMac browser ──(one JSON request every 5 min)──▶ Netlify function /api
                                                    ├─ Open-Meteo (weather, no key)
                                                    ├─ Coinbase → CoinGecko (BTC)
                                                    ├─ Yahoo Finance → Stooq (S&P 500)
-                                                   ├─ RSS feeds (news)
-                                                   └─ Google Apps Script (Google Tasks)
+                                                   └─ RSS feeds (news)
 ```
 
 All the fetching happens on Netlify. The iMac loads three static files and one JSON file from the same site. It needs no API keys, no CORS and no third-party scripts.
 
 - **Page:** plain ES5 JavaScript (no `fetch`, no arrow functions) and CSS without grid, flexbox or custom properties. Fonts are the system Helvetica Neue. It should run in Safari 5.1 and later.
-- **Canvas:** a fixed 1680 × 1050 layout (the 20" iMac panel, 12 columns of 120 px) scaled to fit any screen.
+- **Layout:** 12 columns with 16 px gutters, stretched to the full width of the screen. Text is sized for a 1680 × 1050 panel and grows or shrinks a little with the screen.
 - **Location:** taken from the iMac's IP address by Netlify, so the browser never asks for permission.
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
-- **Theme:** Auto switches to dark between sunset and sunrise. Click the button in the greeting card or press `T` to cycle Auto, Light and Dark.
+- **Theme:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
 
 ## Deploy on Netlify
 
@@ -41,7 +40,7 @@ Add these to the URL once. The iMac remembers them.
 | `?geo=browser` | Ask the browser for its location |
 | `?theme=dark` | Start in `auto`, `light` or `dark` |
 | `?units=f` | Fahrenheit and mph |
-| `?scale=1` | Turn off fit-to-screen |
+| `?scale=1` | Fixed text size instead of following the screen |
 | `?reset=1` | Forget the saved options |
 
 ## Swap news, markets or clocks
@@ -53,15 +52,6 @@ NEWS_FEEDS=[{"name":"BBC News","url":"https://feeds.bbci.co.uk/news/world/rss.xm
 ```
 
 The page has two news cards and two market cards. Any RSS or Atom feed works.
-
-## Reminders (Google Tasks)
-
-Google Reminders moved into Google Tasks in 2023. `google-tasks/Code.gs` is a short Google Apps Script that runs under your own Google account and returns your open tasks. Setup steps are at the top of that file. When it's deployed, set these in Netlify:
-
-- `TASKS_URL`: the web app URL that ends in `/exec`
-- `TASKS_KEY`: the secret key from the script
-
-Until they are set, the Reminders card shows how to connect.
 
 ## Other environment variables (optional)
 

@@ -1,8 +1,8 @@
 /* TH Design System v1.2, dashboard edition.
    Built for old browsers (Safari 5.1+, Firefox 3.6+):
    no CSS grid, no flexbox, no custom properties, no backdrop-filter.
-   A fixed 1680 x 1050 canvas (the 20" iMac panel) that app.js scales to fit.
-   12 columns of 120 px with 16 px gutters and 32 px margins. One red: the time. */
+   app.js lays the cards out on 12 columns with 16 px gutters and 32 px margins,
+   stretched to the full width of the screen. One red: the time. */
 
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 body {
@@ -17,7 +17,7 @@ svg { display: block; overflow: visible; }
 .idle, .idle * { cursor: none !important; }
 
 #stage {
-  position: absolute; left: 0; top: 0; width: 1680px; height: 1050px;
+  position: absolute; left: 0; top: 0; width: 1680px; height: 1050px; overflow: hidden;
   -webkit-transform-origin: 0 0; -moz-transform-origin: 0 0; -ms-transform-origin: 0 0; transform-origin: 0 0;
 }
 
@@ -27,14 +27,7 @@ svg { display: block; overflow: visible; }
   -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
   padding: 24px 32px; border-radius: 24px;
 }
-#greet   { left: 32px;   top: 32px;  width: 1072px; height: 320px; }
-#mk0     { left: 32px;   top: 368px; width: 528px;  height: 240px; }
-#mk1     { left: 576px;  top: 368px; width: 528px;  height: 240px; }
-#weather { left: 1120px; top: 32px;  width: 528px;  height: 576px; }
-#cal     { left: 32px;   top: 624px; width: 392px;  height: 394px; }
-#tasks   { left: 440px;  top: 624px; width: 392px;  height: 394px; }
-#news0   { left: 848px;  top: 624px; width: 392px;  height: 394px; }
-#news1   { left: 1256px; top: 624px; width: 392px;  height: 394px; }
+/* left, top, width and height of every card are set by layout() in app.js */
 
 /* ---------- type ---------- */
 .display { font-size: 56px; line-height: 60px; letter-spacing: -0.03em; }
@@ -57,18 +50,21 @@ svg { display: block; overflow: visible; }
 .row:last-child { border-bottom: 0; }
 .row .r { float: right; margin-left: 16px; text-align: right; }
 
-/* dots */
+/* status dots */
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
 
 /* ---------- greeting ---------- */
-#greet .display { margin-top: 24px; width: 1000px; }
+#greet .display { margin-top: 24px; max-width: 1000px; }
 .clocks { position: absolute; left: 32px; bottom: 24px; }
 .clock { float: left; margin-right: 40px; }
 .clock .label, .clock .value { display: block; }
 .clock .value { margin-top: 4px; }
 
+/* top right of the page: status and theme switch */
+#topbar { position: absolute; top: 16px; right: 20px; height: 32px; line-height: 32px; white-space: nowrap; }
+#topbar #status { float: left; line-height: 32px; margin-right: 8px; }
 .tbtn {
-  float: right; margin: -8px -12px 0 12px; padding: 8px 12px; height: 32px; border: 0; border-radius: 9999px;
+  float: left; padding: 8px 12px; height: 32px; border: 0; border-radius: 9999px;
   background: transparent; cursor: pointer;
 }
 .tbtn svg { float: left; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -124,11 +120,6 @@ svg { display: block; overflow: visible; }
 .news .item b { display: block; font-size: 17px; line-height: 22px; letter-spacing: -0.005em; max-height: 66px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .news .item .caption { display: block; margin-top: 4px; }
 
-.task { position: relative; padding-left: 28px; }
-.task .ring { position: absolute; left: 0; top: 15px; width: 14px; height: 14px; border: 1.5px solid; border-radius: 50%; }
-.task:first-child .ring { top: 7px; }
-.task b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; max-height: 44px; overflow: hidden; }
-.task .caption { display: block; margin-top: 2px; }
 .empty { margin-top: 24px; }
 .empty .caption { display: block; margin-top: 8px; }
 
@@ -143,7 +134,6 @@ svg { display: block; overflow: visible; }
 .light .go { background: #0E9F7E; }
 .light .down { background: #D7261E; }
 .light .tbtn:hover { background: rgba(10,10,10,.10); }
-.light .dots { background-image: -webkit-radial-gradient(rgba(10,10,10,.10) 1.5px, transparent 1.6px); background-image: radial-gradient(rgba(10,10,10,.10) 1.5px, transparent 1.6px); background-size: 16px 16px; }
 .light .advice.alert { background: #0A0A0A; color: #FFFFFF; }
 .light .advice.alert span { color: #BDBDBD; }
 .light .advice.plain { background: #FFFFFF; }
@@ -167,7 +157,6 @@ svg { display: block; overflow: visible; }
 .dark .go { background: #63E6BE; }
 .dark .down { background: #FF453A; }
 .dark .tbtn:hover { background: rgba(255,255,255,.10); }
-.dark .dots { background-image: -webkit-radial-gradient(rgba(245,245,245,.10) 1.5px, transparent 1.6px); background-image: radial-gradient(rgba(245,245,245,.10) 1.5px, transparent 1.6px); background-size: 16px 16px; }
 .dark .advice.alert { background: #F5F5F5; color: #000000; }
 .dark .advice.alert span { color: #6B6B6B; }
 .dark .advice.plain { background: #000000; }

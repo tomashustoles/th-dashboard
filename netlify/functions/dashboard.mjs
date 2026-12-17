@@ -4,7 +4,7 @@
 // then the visitor's IP location that Netlify provides. No browser prompt needed.
 
 import { CONFIG } from "../../lib/config.mjs";
-import { weather, market, feed, tasks, dueLabel, placeName, tzOffsetMin } from "../../lib/sources.mjs";
+import { weather, market, feed, placeName, tzOffsetMin } from "../../lib/sources.mjs";
 
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
 
@@ -29,12 +29,11 @@ export default async (req, context) => {
   }
   const imperial = (q.get("units") || env.UNITS || "") === "f";
 
-  const [wx, name, markets, news, todo] = await Promise.all([
+  const [wx, name, markets, news] = await Promise.all([
     settle(weather(lat, lon, imperial), errors, "weather"),
     place ? place : settle(placeName(lat, lon), errors, "place"),
     Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), errors, m.label).then((v) => v || { label: m.label, error: true }))),
     Promise.all(CONFIG.news.slice(0, 2).map((f) => settle(feed(f, CONFIG.newsItems), errors, f.name).then((v) => v || { name: f.name, items: [], error: true }))),
-    settle(tasks(env.TASKS_URL, env.TASKS_KEY, CONFIG.taskItems), errors, "tasks"),
   ]);
 
   const tz = wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague";
@@ -53,9 +52,6 @@ export default async (req, context) => {
       name: n.name, error: !!n.error,
       items: n.items.map((i) => ({ title: i.title, ageMin: i.time ? Math.max(0, Math.round((now - i.time) / 60000)) : null })),
     })),
-    tasks: todo
-      ? { configured: todo.configured, multiList: new Set(todo.items.map((t) => t.list)).size > 1, items: todo.items.map((t) => ({ title: t.title, list: t.list || "", ...dueLabel(t.due, tz) })) }
-      : { configured: !!env.TASKS_URL, error: true, items: [] },
     errors,
   };
 
