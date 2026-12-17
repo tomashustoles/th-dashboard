@@ -1,0 +1,10 @@
+{
+  "name": "imac-dashboard",
+  "private": true,
+  "type": "module",
+  "description": "Bento dashboard for an old iMac, in the TH Design System",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "netlify dev"
+  }
+}

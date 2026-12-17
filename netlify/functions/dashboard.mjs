@@ -1,0 +1,70 @@
+// GET /api/dashboard
+// Returns everything the page shows in one JSON response.
+// Location, in order: ?lat=&lon= (from the page URL), DEFAULT_LAT/DEFAULT_LON env,
+// then the visitor's IP location that Netlify provides. No browser prompt needed.
+
+import { CONFIG } from "../../lib/config.mjs";
+import { weather, market, feed, tasks, dueLabel, placeName, tzOffsetMin } from "../../lib/sources.mjs";
+
+const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
+
+async function settle(promise, errors, what) {
+  try { return await promise; }
+  catch (e) { errors.push(`${what}: ${e.message}`); return null; }
+}
+
+export default async (req, context) => {
+  const q = new URL(req.url).searchParams;
+  const env = process.env;
+  const geo = context.geo || {};
+  const errors = [];
+
+  let lat = num(q.get("lat")), lon = num(q.get("lon")), place = q.get("place") || "";
+  const fromUrl = lat != null && lon != null;
+  if (!fromUrl) {
+    lat = num(env.DEFAULT_LAT) ?? num(geo.latitude);
+    lon = num(env.DEFAULT_LON) ?? num(geo.longitude);
+    if (lat == null || lon == null) { lat = 50.08; lon = 14.42; } // Prague, last resort
+    if (!place) place = (num(env.DEFAULT_LAT) != null ? env.DEFAULT_PLACE : geo.city) || env.DEFAULT_PLACE || "";
+  }
+  const imperial = (q.get("units") || env.UNITS || "") === "f";
+
+  const [wx, name, markets, news, todo] = await Promise.all([
+    settle(weather(lat, lon, imperial), errors, "weather"),
+    place ? place : settle(placeName(lat, lon), errors, "place"),
+    Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), errors, m.label).then((v) => v || { label: m.label, error: true }))),
+    Promise.all(CONFIG.news.slice(0, 2).map((f) => settle(feed(f, CONFIG.newsItems), errors, f.name).then((v) => v || { name: f.name, items: [], error: true }))),
+    settle(tasks(env.TASKS_URL, env.TASKS_KEY, CONFIG.taskItems), errors, "tasks"),
+  ]);
+
+  const tz = wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague";
+  const now = Date.now();
+
+  const body = {
+    v: 1,
+    now,
+    place: name || "",
+    tz,
+    offsetMin: wx?.offsetMin ?? tzOffsetMin(tz),
+    clocks: CONFIG.clocks.map((c) => ({ label: c.label, offsetMin: tzOffsetMin(c.tz) })),
+    weather: wx,
+    markets,
+    news: news.map((n) => ({
+      name: n.name, error: !!n.error,
+      items: n.items.map((i) => ({ title: i.title, ageMin: i.time ? Math.max(0, Math.round((now - i.time) / 60000)) : null })),
+    })),
+    tasks: todo
+      ? { configured: todo.configured, multiList: new Set(todo.items.map((t) => t.list)).size > 1, items: todo.items.map((t) => ({ title: t.title, list: t.list || "", ...dueLabel(t.due, tz) })) }
+      : { configured: !!env.TASKS_URL, error: true, items: [] },
+    errors,
+  };
+
+  return new Response(JSON.stringify(body), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+};
+
+export const config = { path: "/api/dashboard" };
