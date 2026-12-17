@@ -8,4 +8,5 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Cache-Control = "public, max-age=300"
+    # Check for a new version on every load, so deploys reach the iMac right away.
+    Cache-Control = "public, max-age=0, must-revalidate"

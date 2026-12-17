@@ -41,6 +41,7 @@ export default async (req, context) => {
 
   const body = {
     v: 1,
+    deploy: context.deploy?.id || process.env.DEPLOY_ID || "",
     now,
     place: name || "",
     tz,

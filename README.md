@@ -20,6 +20,7 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 - **Layout:** 12 columns with 16 px gutters, stretched to the full width of the screen. Text is sized for a 1680 × 1050 panel and grows or shrinks a little with the screen.
 - **Location:** taken from the iMac's IP address by Netlify, so the browser never asks for permission.
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
+- **Updates:** the page checks for a new deploy every 5 minutes and reloads itself, so the iMac never needs a manual refresh.
 - **Theme:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
 
 ## Deploy on Netlify

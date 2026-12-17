@@ -21,6 +21,7 @@
   var offset = -new Date().getTimezoneOffset();   // location UTC offset in minutes
   var lastOk = 0;
   var lastMinute = -1, lastDay = -1;
+  var deploy = null;                              // first deploy id seen; a new one means reload
 
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
@@ -381,6 +382,11 @@
       if (x.status !== 200) return failed();
       var d;
       try { d = JSON.parse(x.responseText); } catch (e) { return failed(); }
+      // A new version was deployed: reload to pick up the new page.
+      if (d.deploy) {
+        if (deploy === null) deploy = d.deploy;
+        else if (d.deploy !== deploy) { window.location.reload(); return; }
+      }
       data = d;
       skew = d.now - new Date().getTime();
       if (Math.abs(skew) < 3000) skew = 0;
