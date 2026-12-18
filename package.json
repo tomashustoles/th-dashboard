@@ -3,8 +3,13 @@
   "private": true,
   "type": "module",
   "description": "Bento dashboard for an old iMac, in the TH Design System",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
   }
 }

@@ -111,9 +111,11 @@
     place('mk0', 0, 4, y2, r2);
     place('mk1', 4, 4, y2, r2);
     place('weather', 8, 4, TOP, r1 + G + r2);
-    place('cal', 0, 4, y3, r3);
-    place('news0', 4, 4, y3, r3);
-    place('news1', 8, 4, y3, r3);
+    place('cal', 0, 3, y3, r3);
+    place('insp', 3, 3, y3, r3);
+    place('news0', 6, 3, y3, r3);
+    place('news1', 9, 3, y3, r3);
+    place('tasks', 9, 3, y3, r3);
   }
   // Inner width of a card, for the charts.
   function inner(id) { return Math.max(200, parseInt($(id).style.width, 10) - 64) || 464; }
@@ -158,6 +160,7 @@
       renderYear(d);
       applyTheme();
       renderStatus();
+      renderInspiration();
     }
     if (d.getUTCDate() !== lastDay) { lastDay = d.getUTCDate(); renderCalendar(d); }
   }
@@ -353,13 +356,116 @@
     fitList(el.lastChild);
   }
 
-  // ---------- data ----------
+  // ---------- inspiration ----------
+  // Images from the TH Inspiration artifact, one every 10 minutes.
+  // The order is a fixed shuffle, so every image shows once before any repeats.
+  var insp = null, inspStep = 0, inspShown = '';
+  var INSP_EVERY = 10 * 60 * 1000;
+  function loadInspiration() {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status !== 200) { setTimeout(loadInspiration, REFRESH); return; }
+      try { insp = JSON.parse(x.responseText); } catch (e) { return; }
+      renderInspiration();
+    };
+    x.open('GET', 'inspiration/index.json', true);
+    x.send(null);
+  }
+  // The list in use: the person's Drive folder when signed in and it has images, else the public set.
+  // Items are [id, name, tags, source, colour]; Drive items are [id, name].
+  function inspList() {
+    var mine = data && data.inspiration;
+    if (mine && mine.items && mine.items.length) return { items: mine.items, drive: true };
+    return { items: insp || [], drive: false, mine: mine };
+  }
+  function renderInspiration(force) {
+    var L = inspList(), list = L.items, n = list.length;
+    if (L.mine && !L.mine.error && !(L.mine.items && L.mine.items.length)) {
+      // Signed in, but no Drive images yet: say how to add them.
+      if (inspShown === -2 && !force) return;
+      inspShown = -2;
+      $('inspImg').style.backgroundImage = 'none';
+      $('inspImg').style.backgroundColor = 'transparent';
+      $('inspImg').innerHTML = '<div class="empty"><p class="heading">Your inspiration</p><span class="caption">' +
+        (L.mine.folder ? 'Your Google Drive folder \u201c' + esc(L.mine.folderName) + '\u201d has no images yet.' :
+          'Make a folder called \u201c' + esc(L.mine.folderName) + '\u201d in Google Drive and put images in it. They show up here within 10 minutes.') + '</span></div>';
+      $('inspCap').innerHTML = '';
+      $('inspCount').innerHTML = '';
+      return;
+    }
+    if (!n) return;
+    var slot = Math.floor((new Date().getTime() + skew) / INSP_EVERY) + inspStep;
+    var pos = ((slot % n) + n) % n;
+    var i = (pos * 7919) % n;    // 7919 is prime and shares no factor with n, so this visits every image
+    var key = (L.drive ? 'd' : 'p') + i;
+    if (key === inspShown && !force) return;
+    inspShown = key;
+    var it = list[i], img = $('inspImg');
+    img.innerHTML = '';
+    img.style.backgroundColor = L.drive ? 'transparent' : it[4];
+    img.style.backgroundImage = 'url(' + (L.drive ? 'api/insp-image?id=' + encodeURIComponent(it[0]) : 'inspiration/' + it[0] + '.jpg') + ')';
+    var sub = L.drive ? 'From your Google Drive' : esc(it[2]) + (it[3] ? ' \u00b7 ' + esc(it[3]) : '');
+    $('inspCap').innerHTML = '<b>' + esc(it[1]) + '</b><span class="caption">' + sub + '</span>';
+    $('inspCount').innerHTML = fmt(pos + 1, 0) + ' of ' + fmt(n, 0);
+  }
+
+  // ---------- reminders (signed in) ----------
+  function renderTasks() {
+    var t = data.tasks, signedIn = !!t;
+    $('tasks').style.display = signedIn ? 'block' : 'none';
+    $('news1').style.display = signedIn ? 'none' : 'block';
+    if (!signedIn) return;
+    var html = '<div class="hd"><span class="label">Reminders</span>' +
+      (t.items.length ? '<span class="caption hd-r">' + t.items.length + ' open</span>' : '') + '</div><div class="list">';
+    if (t.error) html += '<div class="empty"><p class="heading">Reminders unavailable</p><span class="caption">Google did not answer. Trying again in 5 minutes.</span></div>';
+    else if (!t.items.length) html += '<div class="empty"><p class="heading">All done</p><span class="caption">Nothing open in Google Tasks.</span></div>';
+    for (var i = 0; i < t.items.length; i++) {
+      var it = t.items[i];
+      var meta = it.label ? (it.overdue ? '<i class="dot down"></i>' : '') + esc(it.label) : '';
+      if (it.list && t.multiList) meta += (meta ? ' \u00b7 ' : '') + esc(it.list);
+      html += '<div class="item task"><span class="ring muted"></span><b>' + esc(it.title) + '</b>' + (meta ? '<span class="caption">' + meta + '</span>' : '') + '</div>';
+    }
+    $('tasks').innerHTML = html + '</div>';
+    fitList($('tasks').lastChild);
+  }
+
+  // ---------- account ----------
+  var signinNote = { failed: 'Sign-in failed', cancelled: 'Sign-in cancelled', off: 'Sign-in is not set up' }[q.signin] || '';
+  function renderAccount() {
+    var a = data && data.auth, el = $('account');
+    if (!a || !a.enabled) { el.innerHTML = signinNote; return; }
+    if (a.name) {
+      el.innerHTML = '<b>' + esc(a.name) + '</b> \u00b7 <a id="pairLink">Pair a device</a> \u00b7 <a href="api/auth/logout">Sign out</a>';
+      $('pairLink').onclick = openPair;
+    } else {
+      el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a href="api/auth/login">Sign in with Google</a>';
+    }
+  }
+  function openPair() {
+    $('pairHost').innerHTML = esc(window.location.host);
+    $('pairCode').innerHTML = '\u2026';
+    $('pair').style.display = 'block';
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      $('pairCode').innerHTML = j && j.code ? esc(j.code.slice(0, 3) + ' ' + j.code.slice(3)) : 'Try again';
+    };
+    x.open('POST', 'api/pair', true);
+    x.send(null);
+  }
+
   function render() {
     renderWeather();
     renderMarket($('mk0'), data.markets[0]);
     renderMarket($('mk1'), data.markets[1]);
     renderNews($('news0'), data.news[0]);
     renderNews($('news1'), data.news[1]);
+    renderTasks();
+    renderAccount();
+    renderInspiration(true);
     lastMinute = -1;
     tick();
   }
@@ -422,6 +528,8 @@
 
   // ---------- start ----------
   $('themeBtn').onclick = cycleTheme;
+  $('insp').onclick = function () { inspStep++; renderInspiration(); };
+  $('pairClose').onclick = function () { $('pair').style.display = 'none'; return false; };
   document.onkeydown = function (e) { e = e || window.event; if ((e.keyCode || e.which) === 84) cycleTheme(); };  // T
   document.onmousemove = wake;
   var resizeTimer;
@@ -433,6 +541,7 @@
   applyTheme();
   tick();
   load();
+  loadInspiration();
   browserLocation();
   wake();
   setInterval(tick, 1000);

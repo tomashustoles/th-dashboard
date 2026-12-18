@@ -2,7 +2,9 @@
 
 ![Dashboard, dark theme](preview-dark.png)
 
-A bento dashboard for a 2007 iMac, in the TH Design System v1.2. It shows the greeting with the time and date, world clocks, BTC-USD, the S&P 500, a calendar with year progress, the weather with advice and a 21-hour chart, and two news feeds.
+A bento dashboard for a 2007 iMac, in the TH Design System v1.2. It shows the greeting with the time and date, world clocks, BTC-USD, the S&P 500, a calendar with year progress, the weather with advice and a 21-hour chart, an inspiration image and two news feeds.
+
+Anyone who opens it sees the public dashboard. Signing in with Google adds your own cards: **Reminders** from Google Tasks (in place of the second news feed), and **Inspiration** from a Google Drive folder called `Inspiration`.
 
 ## How it works
 
@@ -11,7 +13,8 @@ iMac browser ──(one JSON request every 5 min)──▶ Netlify function /api
                                                    ├─ Open-Meteo (weather, no key)
                                                    ├─ Coinbase → CoinGecko (BTC)
                                                    ├─ Yahoo Finance → Stooq (S&P 500)
-                                                   └─ RSS feeds (news)
+                                                   ├─ RSS feeds (news)
+                                                   └─ signed in: Google Tasks, Google Drive
 ```
 
 All the fetching happens on Netlify. The iMac loads three static files and one JSON file from the same site. It needs no API keys, no CORS and no third-party scripts.
@@ -53,6 +56,30 @@ NEWS_FEEDS=[{"name":"BBC News","url":"https://feeds.bbci.co.uk/news/world/rss.xm
 ```
 
 The page has two news cards and two market cards. Any RSS or Atom feed works.
+
+## Inspiration
+
+Signed out, the card shows the 416 images from the TH Inspiration board that were saved from X (`public/inspiration`). A new one appears every 10 minutes, and every image shows once before any repeats. Click the card for the next one.
+
+Signed in, it shows the images in your Google Drive folder called `Inspiration`. Drive makes the thumbnails, so HEIC and WebP files work in old browsers too.
+
+## Google sign-in (optional)
+
+Without these settings the dashboard simply has no sign-in.
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and enable the **Google Tasks API** and the **Google Drive API**.
+2. **OAuth consent screen:** choose External, fill in the app name and your email, and add the scopes `tasks.readonly` and `drive.readonly`.
+3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://txh-dashboard.netlify.app/api/auth/callback`.
+4. In Netlify, under **Site configuration > Environment variables**, set:
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from step 3
+   - `SESSION_SECRET`: a long random string. It encrypts the stored Google tokens; changing it signs everyone out.
+5. Redeploy.
+
+**Who can sign in.** While the app is in Testing on the consent screen, only the Google accounts you add as test users can sign in (up to 100), and Google ends their sign-in after 7 days. Choosing **Publish app** removes the 7-day limit. People then see a "Google hasn't verified this app" warning they can click through, still up to 100 users. Removing the warning needs Google's verification, which for Drive access includes a paid security review.
+
+**Old browsers and pairing.** Google may refuse to sign in from a very old browser. In that case sign in on your phone or laptop, choose **Pair a device** in the top-right corner, then open `/pair` on the iMac and type the 6-character code. The code works once, for 10 minutes, and the iMac stays signed in until you choose Sign out there or **Sign out all devices**.
+
+Sessions and encrypted refresh tokens are kept in Netlify Blobs; the browser only holds a random session id.
 
 ## Other environment variables (optional)
 

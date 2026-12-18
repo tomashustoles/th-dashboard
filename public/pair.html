@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pair this device</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body { overflow: auto; }
+  .pairpage { position: relative; display: block; width: 420px; margin: 120px auto 0; padding: 32px; border-radius: 24px; }
+  .pairpage input { display: block; width: 100%; margin: 24px 0 16px; padding: 12px 16px; font: 700 40px/48px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; border: 1.5px solid #3A3A3A; border-radius: 16px; background: #000; color: #F5F5F5; -webkit-box-sizing: border-box; box-sizing: border-box; }
+  .pairpage button { height: 48px; padding: 0 24px; border-radius: 9999px; border: 0; background: #F5F5F5; color: #000; font: 600 17px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+  .pairpage .wrong { color: #FF453A; }
+  .pairpage a { color: inherit; }
+</style>
+</head>
+<body>
+  <form class="card pairpage" action="/api/pair/claim" method="get">
+    <span class="label">Pair this device</span>
+    <h1 class="heading" style="margin-top:12px">Type the code from your phone or laptop</h1>
+    <p class="caption" style="margin-top:8px">There: sign in to the dashboard, then choose Pair a device.</p>
+    <input name="code" maxlength="7" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" autofocus>
+    <p class="caption wrong" id="wrong" style="display:none;margin-bottom:16px">That code didn't work. Codes work once, for 10 minutes. Make a new one and try again.</p>
+    <button type="submit">Pair</button>
+    <p class="caption" style="margin-top:24px"><a href="/">Back to the dashboard</a></p>
+  </form>
+  <script>if (/wrong=1/.test(window.location.search)) document.getElementById('wrong').style.display = 'block';</script>
+</body>
+</html>

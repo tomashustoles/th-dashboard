@@ -4,7 +4,9 @@
 // then the visitor's IP location that Netlify provides. No browser prompt needed.
 
 import { CONFIG } from "../../lib/config.mjs";
-import { weather, market, feed, placeName, tzOffsetMin } from "../../lib/sources.mjs";
+import { weather, market, feed, placeName, tzOffsetMin, dueLabel } from "../../lib/sources.mjs";
+import { authEnabled, currentUser } from "../../lib/auth.mjs";
+import { googleTasks, driveInspiration, INSPIRATION_FOLDER } from "../../lib/google.mjs";
 
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
 
@@ -29,11 +31,15 @@ export default async (req, context) => {
   }
   const imperial = (q.get("units") || env.UNITS || "") === "f";
 
-  const [wx, name, markets, news] = await Promise.all([
+  const user = await currentUser(req).catch((e) => { errors.push(`session: ${e.message}`); return null; });
+
+  const [wx, name, markets, news, tasks, insp] = await Promise.all([
     settle(weather(lat, lon, imperial), errors, "weather"),
     place ? place : settle(placeName(lat, lon), errors, "place"),
     Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), errors, m.label).then((v) => v || { label: m.label, error: true }))),
     Promise.all(CONFIG.news.slice(0, 2).map((f) => settle(feed(f, CONFIG.newsItems), errors, f.name).then((v) => v || { name: f.name, items: [], error: true }))),
+    user ? settle(googleTasks(user), errors, "tasks") : null,
+    user ? settle(driveInspiration(user), errors, "drive") : null,
   ]);
 
   const tz = wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague";
@@ -53,6 +59,16 @@ export default async (req, context) => {
       name: n.name, error: !!n.error,
       items: n.items.map((i) => ({ title: i.title, ageMin: i.time ? Math.max(0, Math.round((now - i.time) / 60000)) : null })),
     })),
+    // Signed in: personal cards. Signed out: the public dashboard.
+    auth: { enabled: authEnabled(), name: user ? user.name : null },
+    tasks: user
+      ? (tasks
+        ? { multiList: tasks.multiList, items: tasks.items.map((t) => ({ title: t.title, list: t.list, ...dueLabel(t.due, tz) })) }
+        : { error: true, items: [] })
+      : null,
+    inspiration: user
+      ? (insp ? { folder: insp.folder, folderName: INSPIRATION_FOLDER, items: insp.items } : { error: true, items: [] })
+      : null,
     errors,
   };
 
