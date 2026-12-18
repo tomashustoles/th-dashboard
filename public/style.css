@@ -116,16 +116,25 @@ svg { display: block; overflow: visible; }
 .yp .bar { height: 2px; margin-top: 10px; overflow: hidden; }
 .yp .bar i { display: block; height: 2px; }
 
-/* ---------- inspiration ---------- */
-#insp { cursor: pointer; }
+/* ---------- inspiration: full-bleed image, text on small solid pills ---------- */
+#insp { cursor: pointer; padding: 0; }
 .insp-img {
-  position: absolute; left: 32px; right: 32px; top: 52px; bottom: 76px; border-radius: 16px;
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   background-repeat: no-repeat; background-position: center center;
-  -webkit-background-size: contain; -moz-background-size: contain; background-size: contain;
+  -webkit-background-size: cover; -moz-background-size: cover; background-size: cover;
 }
-.insp-cap { position: absolute; left: 32px; right: 32px; bottom: 20px; height: 44px; overflow: hidden; }
-.insp-cap b { display: block; font-size: 17px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.insp-cap .caption { display: block; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insp-img .empty { margin: 64px 32px 0; }
+.insp-pill { position: absolute; left: 16px; border-radius: 12px; padding: 8px 12px; }
+#inspLabel { top: 16px; border-radius: 9999px; padding: 8px 14px; }
+#inspCount { display: none; }
+.insp-cap { bottom: 16px; max-width: 75%; }
+.insp-cap:empty { display: none; }
+.insp-cap b { display: block; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insp-cap .caption { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.light .insp-pill { background: rgba(255,255,255,.9); }
+.light #inspLabel { color: #0A0A0A; }
+.dark .insp-pill { background: rgba(0,0,0,.78); }
+.dark #inspLabel { color: #F5F5F5; }
 
 /* ---------- lists (news) ---------- */
 .list { position: absolute; left: 32px; right: 32px; top: 52px; bottom: 16px; overflow: hidden; }
