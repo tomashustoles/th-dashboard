@@ -5,7 +5,7 @@
 
 import { CONFIG } from "../../lib/config.mjs";
 import { weather, market, feed, placeName, tzOffsetMin, dueLabel } from "../../lib/sources.mjs";
-import { authEnabled, currentUser } from "../../lib/auth.mjs";
+import { authEnabled, authMissing, currentUser } from "../../lib/auth.mjs";
 import { googleTasks, driveInspiration, INSPIRATION_FOLDER } from "../../lib/google.mjs";
 
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
@@ -60,7 +60,7 @@ export default async (req, context) => {
       items: n.items.map((i) => ({ title: i.title, ageMin: i.time ? Math.max(0, Math.round((now - i.time) / 60000)) : null })),
     })),
     // Signed in: personal cards. Signed out: the public dashboard.
-    auth: { enabled: authEnabled(), name: user ? user.name : null },
+    auth: { enabled: authEnabled(), name: user ? user.name : null, ...(authEnabled() ? {} : { missing: authMissing() }) },
     tasks: user
       ? (tasks
         ? { multiList: tasks.multiList, items: tasks.items.map((t) => ({ title: t.title, list: t.list, ...dueLabel(t.due, tz) })) }
