@@ -1,4 +1,6 @@
-# th-dashboard
+# AhoyBoard
+
+Live at **[ahoyboard.netlify.app](https://ahoyboard.netlify.app)**.
 
 ![Dashboard, dark theme](preview-dark.png)
 
@@ -69,7 +71,7 @@ Without these settings the dashboard simply has no sign-in.
 
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and enable the **Google Tasks API** and the **Google Drive API**.
 2. **OAuth consent screen:** choose External, fill in the app name and your email, and add the scopes `tasks.readonly` and `drive.readonly`.
-3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://txh-dashboard.netlify.app/api/auth/callback`.
+3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://ahoyboard.netlify.app/api/auth/callback`.
 4. In Netlify, under **Site configuration > Environment variables**, set:
    - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from step 3
    - `SESSION_SECRET`: a long random string. It encrypts the stored Google tokens; changing it signs everyone out.

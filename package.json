@@ -1,8 +1,8 @@
 {
-  "name": "imac-dashboard",
+  "name": "ahoyboard",
   "private": true,
   "type": "module",
-  "description": "Bento dashboard for an old iMac, in the TH Design System",
+  "description": "AhoyBoard: a bento dashboard for an old iMac, in the TH Design System",
   "engines": {
     "node": ">=18"
   },
