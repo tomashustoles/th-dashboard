@@ -72,6 +72,13 @@
       if (q[ks[i]] !== undefined) store(ks[i], q[ks[i]]);
       opts[ks[i]] = store(ks[i]) || '';
     }
+    // The options are saved on this machine now, so take them out of the address bar.
+    // Analytics then never sees a location. Kept when the browser can't save them.
+    var saved = true;
+    for (i = 0; i < ks.length; i++) if (q[ks[i]] !== undefined && store(ks[i]) !== q[ks[i]]) saved = false;
+    if (saved && window.location.search && window.history && window.history.replaceState) {
+      window.history.replaceState(null, document.title, window.location.pathname);
+    }
   })();
   var mode = opts.theme || 'auto';
 
@@ -470,28 +477,37 @@
     tick();
   }
 
-  // Google Analytics 4, once per page load, after the dashboard has drawn.
-  // Cookieless unless the site turns cookies on (GA_COOKIES=on), and the
-  // page address is sent without its ?options, so no location reaches Google.
+  // Google Tag Manager (d.gtm) and/or Google Analytics 4 (d.ga), once per page load,
+  // after the dashboard has drawn. Cookieless unless the site turns cookies on
+  // (GA_COOKIES=on). The address bar no longer has ?options by now, so no location
+  // reaches Google, and signed-in visits are marked only as signed_in: yes.
   var gaStarted = false;
+  function addScript(src) {
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = src;
+    document.getElementsByTagName('head')[0].appendChild(s);
+  }
   function analytics(d) {
-    if (gaStarted || !d.ga) return;
+    if (gaStarted || !(d.gtm || d.ga)) return;
     gaStarted = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
+    var dl = window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dl.push(arguments); };
     var storage = d.gaCookies ? 'granted' : 'denied';
     window.gtag('consent', 'default', { analytics_storage: storage, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     window.gtag('js', new Date());
     var loc = window.location;
-    window.gtag('config', d.ga, {
-      page_location: loc.protocol + '//' + loc.host + loc.pathname,
-      page_title: document.title,
-      signed_in: d.auth && d.auth.name ? 'yes' : 'no'
-    });
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(d.ga);
-    document.getElementsByTagName('head')[0].appendChild(s);
+    var pageLocation = loc.protocol + '//' + loc.host + loc.pathname;
+    var signedIn = d.auth && d.auth.name ? 'yes' : 'no';
+    dl.push({ page_location: pageLocation, signed_in: signedIn });
+    if (d.ga) {
+      window.gtag('config', d.ga, { page_location: pageLocation, page_title: document.title, signed_in: signedIn });
+      addScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(d.ga));
+    }
+    if (d.gtm) {
+      dl.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      addScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(d.gtm));
+    }
   }
 
   function url() {
