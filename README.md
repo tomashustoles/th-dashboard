@@ -83,6 +83,14 @@ Without these settings the dashboard simply has no sign-in.
 
 Sessions and encrypted refresh tokens are kept in Netlify Blobs; the browser only holds a random session id.
 
+## Google Analytics (optional)
+
+Set `GA_MEASUREMENT_ID` in Netlify to your GA4 Measurement ID (`G-…`) and redeploy.
+
+- **Cookieless by default.** Analytics runs in Google's Consent Mode with storage denied: it counts visits without cookies, and Google estimates part of the numbers. To use cookies, set `GA_COOKIES=on`, but in the EU that normally needs a consent banner first.
+- **No location or names.** The page address is sent without its `?options`, so a fixed location never reaches Google. Signed-in visits are marked only as `signed_in: yes`.
+- **Loads last.** The analytics script loads after the dashboard has drawn, so it can't slow the page down or break it on old browsers.
+
 ## Other environment variables (optional)
 
 - `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_PLACE`: a fixed home location for every device

@@ -470,6 +470,30 @@
     tick();
   }
 
+  // Google Analytics 4, once per page load, after the dashboard has drawn.
+  // Cookieless unless the site turns cookies on (GA_COOKIES=on), and the
+  // page address is sent without its ?options, so no location reaches Google.
+  var gaStarted = false;
+  function analytics(d) {
+    if (gaStarted || !d.ga) return;
+    gaStarted = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    var storage = d.gaCookies ? 'granted' : 'denied';
+    window.gtag('consent', 'default', { analytics_storage: storage, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    window.gtag('js', new Date());
+    var loc = window.location;
+    window.gtag('config', d.ga, {
+      page_location: loc.protocol + '//' + loc.host + loc.pathname,
+      page_title: document.title,
+      signed_in: d.auth && d.auth.name ? 'yes' : 'no'
+    });
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(d.ga);
+    document.getElementsByTagName('head')[0].appendChild(s);
+  }
+
   function url() {
     var p = [];
     if (opts.lat && opts.lon) { p.push('lat=' + encodeURIComponent(opts.lat), 'lon=' + encodeURIComponent(opts.lon)); }
@@ -499,6 +523,7 @@
       if (typeof d.offsetMin === 'number') offset = d.offsetMin;
       lastOk = new Date().getTime();
       try { render(); } catch (e) { if (window.console) console.log(e); }
+      try { analytics(d); } catch (e) {}
     };
     x.open('GET', url(), true);
     x.send(null);
