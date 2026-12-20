@@ -83,15 +83,14 @@ Without these settings the dashboard simply has no sign-in.
 
 Sessions and encrypted refresh tokens are kept in Netlify Blobs; the browser only holds a random session id.
 
-## Google Analytics (optional)
+## Google Analytics
 
-The page loads the Google Tag Manager container `GTM-56W6NSKC` (in `lib/config.mjs`; override with the `GTM_ID` environment variable, or set it to `off`). Add the Google Analytics tag inside that container: in Tag Manager, **Tags → New → Google tag**, enter your GA4 Measurement ID (`G-…`), trigger **Initialization – All Pages**, then **Submit → Publish**.
+The page loads Google Analytics 4 with the Measurement ID `G-HZKTM07KCE` (in `lib/config.mjs`; override with the `GA_MEASUREMENT_ID` environment variable, or set it to `off`).
 
-Without Tag Manager, set `GA_MEASUREMENT_ID` in Netlify to the GA4 ID instead and redeploy.
-
-- **Cookieless by default.** Analytics runs in Google's Consent Mode with storage denied: it counts visits without cookies, and Google estimates part of the numbers. To use cookies, set `GA_COOKIES=on`, but in the EU that normally needs a consent banner first.
+- **Asks first.** Each browser is asked once, with "Allow" or "No thanks", before Analytics may use cookies. Until then, and after "No thanks", visits are sent without cookies; for a site this small Google shows little or nothing for those. Set `GA_COOKIES=on` to skip the question and always use cookies.
 - **No location or names.** Once the page has saved its `?options` on the machine, it removes them from the address bar, so a fixed location never reaches Google. Signed-in visits are marked only as `signed_in: yes`.
 - **Loads last.** The analytics script loads after the dashboard has drawn, so it can't slow the page down or break it on old browsers.
+- **Tag Manager.** Off by default. Set `GTM_ID` to load a container too, but don't add a GA4 tag for the same ID inside it, or every visit counts twice.
 
 ## Other environment variables (optional)
 

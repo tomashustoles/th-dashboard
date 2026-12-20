@@ -55,8 +55,8 @@ export default async (req, context) => {
   const body = {
     v: 1,
     deploy: context.deploy?.id || process.env.DEPLOY_ID || "",
-    // Google Analytics 4: GA_MEASUREMENT_ID turns it on; cookies only with GA_COOKIES=on.
-    ga: /^G-[A-Z0-9]{4,}$/.test(env.GA_MEASUREMENT_ID || "") ? env.GA_MEASUREMENT_ID : null,
+    // Google Analytics 4. Cookies only after the visitor allows them, or always with GA_COOKIES=on.
+    ga: /^G-[A-Z0-9]{4,}$/.test(CONFIG.ga) ? CONFIG.ga : null,
     gtm: /^GTM-[A-Z0-9]{4,}$/.test(CONFIG.gtm) ? CONFIG.gtm : null,
     gaCookies: env.GA_COOKIES === "on",
     now,

@@ -61,6 +61,12 @@
   <!-- Reminders: signed in only, takes the second news slot -->
   <section class="card" id="tasks" style="display:none"></section>
 
+  <!-- Analytics consent: asked once per browser -->
+  <div class="card" id="consent" style="display:none">
+    <p class="small"><b>Count visits?</b> AhoyBoard uses Google Analytics cookies to see how often it's opened. Nothing about you or your location is sent.</p>
+    <div class="consent-btns"><a class="cbtn cbtn-primary" id="consentYes" href="#">Allow</a><a class="cbtn" id="consentNo" href="#">No thanks</a></div>
+  </div>
+
   <!-- Pair a device: shown after "Pair a device" -->
   <div id="pair" style="display:none">
     <div class="card" id="pairCard">
