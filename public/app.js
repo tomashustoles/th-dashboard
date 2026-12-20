@@ -388,15 +388,16 @@
   }
   function renderInspiration(force) {
     var L = inspList(), list = L.items, n = list.length;
-    if (L.mine && !L.mine.error && !(L.mine.items && L.mine.items.length)) {
-      // Signed in, but no Drive images yet: say how to add them.
+    if (L.mine && !(L.mine.items && L.mine.items.length)) {
+      // Signed in, but no Drive images (yet), or Drive failed: say why and what to do.
       if (inspShown === -2 && !force) return;
       inspShown = -2;
       $('inspImg').style.backgroundImage = 'none';
       $('inspImg').style.backgroundColor = 'transparent';
-      $('inspImg').innerHTML = '<div class="empty"><p class="heading">Your inspiration</p><span class="caption">' +
-        (L.mine.folder ? 'Your Google Drive folder \u201c' + esc(L.mine.folderName) + '\u201d has no images yet.' :
-          'Make a folder called \u201c' + esc(L.mine.folderName) + '\u201d in Google Drive and put images in it. They show up here within 10 minutes.') + '</span></div>';
+      var why = L.mine.error ? (L.mine.reason ? esc(L.mine.reason) : 'Google Drive did not answer.') + ' Trying again in 10 minutes.' :
+        L.mine.folder ? 'Your Google Drive folder \u201c' + esc(L.mine.folderName) + '\u201d has no images yet.' :
+          'Make a folder called \u201c' + esc(L.mine.folderName) + '\u201d in Google Drive and put images in it. They show up here within 10 minutes.';
+      $('inspImg').innerHTML = '<div class="empty"><p class="heading">' + (L.mine.error ? 'Drive unavailable' : 'Your inspiration') + '</p><span class="caption">' + why + '</span></div>';
       $('inspCap').innerHTML = '';
       $('inspCount').innerHTML = '';
       return;
@@ -425,7 +426,8 @@
     if (!signedIn) return;
     var html = '<div class="hd"><span class="label">Reminders</span>' +
       (t.items.length ? '<span class="caption hd-r">' + t.items.length + ' open</span>' : '') + '</div><div class="list">';
-    if (t.error) html += '<div class="empty"><p class="heading">Reminders unavailable</p><span class="caption">Google did not answer. Trying again in 5 minutes.</span></div>';
+    if (t.error) html += '<div class="empty"><p class="heading">Reminders unavailable</p><span class="caption">' +
+      (t.reason ? esc(t.reason) : 'Google did not answer.') + ' Trying again in 5 minutes.</span></div>';
     else if (!t.items.length) html += '<div class="empty"><p class="heading">All done</p><span class="caption">Nothing open in Google Tasks.</span></div>';
     for (var i = 0; i < t.items.length; i++) {
       var it = t.items[i];

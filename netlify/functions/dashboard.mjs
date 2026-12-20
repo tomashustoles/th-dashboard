@@ -8,6 +8,13 @@ import { weather, market, feed, placeName, tzOffsetMin, dueLabel } from "../../l
 import { authEnabled, authMissing, currentUser } from "../../lib/auth.mjs";
 import { googleTasks, driveInspiration, INSPIRATION_FOLDER } from "../../lib/google.mjs";
 
+// Why a personal card failed, in words the person can act on.
+const reasonOf = (errors, what) => (errors.find((e) => e.startsWith(what + ": ")) || "").slice(what.length + 2);
+const notAllowed = (user, scope, name) =>
+  user.scope && !user.scope.includes(scope)
+    ? `You didn't allow ${name} when you signed in. Sign out, sign in again and tick ${name} on Google's permission screen.`
+    : "";
+
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
 
 async function settle(promise, errors, what) {
@@ -68,10 +75,12 @@ export default async (req, context) => {
     tasks: user
       ? (tasks
         ? { multiList: tasks.multiList, items: tasks.items.map((t) => ({ title: t.title, list: t.list, ...dueLabel(t.due, tz) })) }
-        : { error: true, items: [] })
+        : { error: true, reason: notAllowed(user, "tasks.readonly", "Google Tasks") || reasonOf(errors, "tasks"), items: [] })
       : null,
     inspiration: user
-      ? (insp ? { folder: insp.folder, folderName: INSPIRATION_FOLDER, items: insp.items } : { error: true, items: [] })
+      ? (insp
+        ? { folder: insp.folder, folderName: INSPIRATION_FOLDER, items: insp.items }
+        : { error: true, reason: notAllowed(user, "drive.readonly", "Google Drive") || reasonOf(errors, "drive"), items: [] })
       : null,
     errors,
   };
