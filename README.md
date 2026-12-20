@@ -1,6 +1,6 @@
 # AhoyBoard
 
-Live at **[ahoyboard.com](https://ahoyboard.com)**. The Netlify address [ahoyboard.netlify.app](https://ahoyboard.netlify.app) forwards there.
+Live at **[ahoyboard.com](https://ahoyboard.com)**. The Netlify address [ahoyboard.netlify.app](https://ahoyboard.netlify.app) works too.
 
 ![Dashboard, dark theme](preview-dark.png)
 
@@ -111,4 +111,4 @@ The page loads Google Analytics 4 with the Measurement ID `G-HZKTM07KCE` (in `li
 
 The 2007 iMac can run at most OS X 10.11 El Capitan. Safari on older macOS may not trust current HTTPS certificates. If the page shows a certificate warning or stays on "Loading", install Firefox ESR on the iMac. Firefox brings its own up-to-date certificate list (version 78 ESR is the last that supports 10.9 to 10.11).
 
-Netlify gives ahoyboard.com a Let's Encrypt certificate, which older Safari is the most likely to distrust. If the iMac worked on ahoyboard.netlify.app but fails on ahoyboard.com, Firefox ESR is the fix: Netlify forwards the old address to the new one, so going back to it won't help.
+Netlify gives ahoyboard.com a Let's Encrypt certificate, which older Safari is the most likely to distrust. If the iMac fails on ahoyboard.com, try ahoyboard.netlify.app, which keeps working alongside it, or install Firefox ESR.
