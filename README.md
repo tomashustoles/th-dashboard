@@ -61,9 +61,9 @@ The page has two news cards and two market cards. Any RSS or Atom feed works.
 
 ## Inspiration
 
-Signed out, the card shows the 416 images from the TH Inspiration board that were saved from X (`public/inspiration`). A new one appears every 10 minutes, and every image shows once before any repeats. Click the card for the next one.
+Signed out, the card shows 86 graphical images picked from the TH Inspiration board, all saved from X (`public/inspiration`). The image fills the whole card. A new one appears every 10 minutes, and every image shows once before any repeats. Click the card for the next one.
 
-Signed in, it shows the images in your Google Drive folder called `Inspiration`. Drive makes the thumbnails, so HEIC and WebP files work in old browsers too.
+Signed in, it shows the images in your Google Drive folder called `Inspiration`. While that folder is empty or missing, it shows the public images instead. Drive makes the thumbnails, so HEIC and WebP files work in old browsers too.
 
 ## Google sign-in (optional)
 

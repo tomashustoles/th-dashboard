@@ -388,16 +388,15 @@
   }
   function renderInspiration(force) {
     var L = inspList(), list = L.items, n = list.length;
-    if (L.mine && !(L.mine.items && L.mine.items.length)) {
-      // Signed in, but no Drive images (yet), or Drive failed: say why and what to do.
+    // An empty or missing Drive folder falls through to the public images below.
+    if (L.mine && L.mine.error) {
+      // Signed in, but Drive failed: say why.
       if (inspShown === -2 && !force) return;
       inspShown = -2;
       $('inspImg').style.backgroundImage = 'none';
       $('inspImg').style.backgroundColor = 'transparent';
-      var why = L.mine.error ? (L.mine.reason ? esc(L.mine.reason) : 'Google Drive did not answer.') + ' Trying again in 10 minutes.' :
-        L.mine.folder ? 'Your Google Drive folder \u201c' + esc(L.mine.folderName) + '\u201d has no images yet.' :
-          'Make a folder called \u201c' + esc(L.mine.folderName) + '\u201d in Google Drive and put images in it. They show up here within 10 minutes.';
-      $('inspImg').innerHTML = '<div class="empty"><p class="heading">' + (L.mine.error ? 'Drive unavailable' : 'Your inspiration') + '</p><span class="caption">' + why + '</span></div>';
+      var why = (L.mine.reason ? esc(L.mine.reason) : 'Google Drive did not answer.') + ' Trying again in 10 minutes.';
+      $('inspImg').innerHTML = '<div class="empty"><p class="heading">Drive unavailable</p><span class="caption">' + why + '</span></div>';
       $('inspCap').innerHTML = '';
       $('inspCount').innerHTML = '';
       return;
