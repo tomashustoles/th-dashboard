@@ -4,6 +4,8 @@
 
 [functions]
   node_bundler = "esbuild"
+  # Native PNG renderer for /og.png: ship it as installed, not bundled.
+  external_node_modules = ["@resvg/resvg-js"]
 
 [[headers]]
   for = "/*"
