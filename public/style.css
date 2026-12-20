@@ -60,6 +60,10 @@ svg { display: block; overflow: visible; }
 .clock .label, .clock .value { display: block; }
 .clock .value { margin-top: 4px; }
 
+/* top left of the page: the name, in the TH wordmark style */
+#brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+#brand span { font-weight: 700; }
+
 /* top right of the page: status and theme switch */
 #topbar { position: absolute; top: 16px; right: 20px; height: 32px; line-height: 32px; white-space: nowrap; }
 #topbar #status, #topbar #account { float: left; line-height: 32px; margin-right: 16px; }
@@ -165,6 +169,8 @@ svg { display: block; overflow: visible; }
 /* =====================  THEMES  ===================== */
 /* Light */
 .light body { background: #FFFFFF; color: #0A0A0A; }
+.light #brand { color: #0A0A0A; }
+.light #brand span { color: #6B6B6B; }
 .light .card { background: #F2F2F2; }
 .light #pair { background: rgba(255,255,255,.86); }
 .light #pairCard { background: #FFFFFF; border: 1px solid #E0E0E0; }
@@ -187,6 +193,8 @@ svg { display: block; overflow: visible; }
 
 /* Dark */
 .dark body { background: #000000; color: #F5F5F5; }
+.dark #brand { color: #F5F5F5; }
+.dark #brand span { color: #8E8E8E; }
 .dark .card { background: #141414; }
 .dark #pair { background: rgba(0,0,0,.86); }
 .dark #pairCard { background: #141414; border: 1px solid #262626; }
