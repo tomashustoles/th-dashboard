@@ -1,6 +1,6 @@
 # AhoyBoard
 
-Live at **[ahoyboard.netlify.app](https://ahoyboard.netlify.app)**.
+Live at **[ahoyboard.com](https://ahoyboard.com)**. The Netlify address [ahoyboard.netlify.app](https://ahoyboard.netlify.app) forwards there.
 
 ![Dashboard, dark theme](preview-dark.png)
 
@@ -35,6 +35,16 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 3. Open the site on the iMac, switch the browser to full screen, and leave it running.
 
 To try it locally, run `npx netlify-cli dev`.
+
+## Domain (ahoyboard.com)
+
+1. In Netlify: **Domain management → Add a domain**, enter `ahoyboard.com`. Netlify offers to add `www.ahoyboard.com` too; accept, and keep `ahoyboard.com` as the primary domain.
+2. Point the domain at Netlify, one of two ways:
+   - **Netlify DNS (simplest):** in Netlify, choose to use Netlify DNS, then at your registrar replace the nameservers with the four Netlify shows.
+   - **Keep your registrar's DNS:** add an `A` record for `@` → `75.2.60.5`, and a `CNAME` record for `www` → `ahoyboard.netlify.app`. Delete any other `A`/`AAAA` records for `@` and `www`, such as a registrar's parking page.
+3. Wait for DNS (minutes to a few hours). Netlify then sets up HTTPS on its own (**Domain management → HTTPS**).
+
+Nothing in the code needs the domain: sign-in, pairing and the pages all use whatever address they're opened on. Sign-in is per address, though, so sign in again on ahoyboard.com.
 
 ## Page options
 
@@ -71,7 +81,7 @@ Without these settings the dashboard simply has no sign-in.
 
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and enable the **Google Tasks API** and the **Google Drive API**.
 2. **OAuth consent screen:** choose External, fill in the app name and your email, and add the scopes `tasks.readonly` and `drive.readonly`.
-3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://ahoyboard.netlify.app/api/auth/callback`.
+3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://ahoyboard.com/api/auth/callback`, and `https://ahoyboard.netlify.app/api/auth/callback` for the Netlify address. On the **Branding** page, add `ahoyboard.com` under Authorized domains.
 4. In Netlify, under **Site configuration > Environment variables**, set:
    - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from step 3
    - `SESSION_SECRET`: a long random string. It encrypts the stored Google tokens; changing it signs everyone out.
@@ -100,3 +110,5 @@ The page loads Google Analytics 4 with the Measurement ID `G-HZKTM07KCE` (in `li
 ## Old Macs and HTTPS
 
 The 2007 iMac can run at most OS X 10.11 El Capitan. Safari on older macOS may not trust current HTTPS certificates. If the page shows a certificate warning or stays on "Loading", install Firefox ESR on the iMac. Firefox brings its own up-to-date certificate list (version 78 ESR is the last that supports 10.9 to 10.11).
+
+Netlify gives ahoyboard.com a Let's Encrypt certificate, which older Safari is the most likely to distrust. If the iMac worked on ahoyboard.netlify.app but fails on ahoyboard.com, Firefox ESR is the fix: Netlify forwards the old address to the new one, so going back to it won't help.
