@@ -114,11 +114,10 @@ svg { display: block; overflow: visible; }
 .ranges { float: left; margin-left: 10px; }
 .ranges button { position: relative; float: left; margin: 0; padding: 0 6px; height: 16px; border: 0; background: transparent; cursor: pointer; }
 .ranges button:before { content: ""; position: absolute; left: -3px; right: -3px; top: -20px; bottom: -14px; }
-.ranges button:hover, .ranges .on { color: var(--text); }
 .ranges .on { font-weight: var(--medium); }
 .mk-note { position: absolute; right: 32px; top: 137px; }
 .mk-note.alone { position: static; margin-top: 8px; }
-.mk-note button { position: relative; margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--text); text-decoration: underline; cursor: pointer; }
+.mk-note button { position: relative; margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--market-text); text-decoration: underline; cursor: pointer; }
 .mk-note button:before { content: ""; position: absolute; left: -12px; right: -12px; top: -14px; bottom: -14px; }
 
 /* ---------- weather ---------- */
@@ -207,6 +206,38 @@ svg { display: block; overflow: visible; }
 .sky .fog0, .sky .fog1 { stop-color: var(--sky); }
 .sky .tx { fill: var(--sky-text); }
 .sky .tx2 { fill: var(--sky-muted); }
+
+/* so do the price cards, one ground each, and the news */
+.market { color: var(--market-text); }
+.one { background-color: var(--market-1); }
+.two { background-color: var(--market-2); }
+.market .label, .market .caption, .market .muted { color: var(--market-muted); }
+.market .ranges button:hover, .market .ranges .on { color: var(--market-text); }
+.market .dot.go { background: var(--market-up); }
+.market .dot.down { background: var(--market-down); }
+.market .ln { stroke: var(--market-chart-1); }
+.market .ln2 { stroke: var(--market-chart-2); }
+.market .lnx { stroke: var(--market-chart-3); }
+.market .fl { fill: var(--market-chart-1); }
+.market .fl2 { fill: var(--market-chart-2); }
+.market .flx, .market .dotfg, .market .tint { fill: var(--market-chart-3); }
+.market .dotbg { stroke: var(--market-chart-1); }
+.market .ringbg { stroke: var(--market-chart-3); }
+.one .dotbg, .one .ringbg { fill: var(--market-1); }
+.two .dotbg, .two .ringbg { fill: var(--market-2); }
+.one .hv-dot { stroke: var(--market-1); }
+.two .hv-dot { stroke: var(--market-2); }
+.one .fog0, .one .fog1 { stop-color: var(--market-1); }
+.two .fog0, .two .fog1 { stop-color: var(--market-2); }
+.market .tx { fill: var(--market-text); }
+.market .tx2 { fill: var(--market-muted); }
+.news { background-color: var(--news); color: var(--news-text); }
+.news .label, .news .caption, .news .muted { color: var(--news-muted); }
+.news .item { border-color: var(--news-rule); }
+.news a:focus-visible, .news button:focus-visible { outline-color: var(--news-text); }
+.market button:focus-visible { outline-color: var(--market-text); }
+.news .connect .dismiss { color: var(--news-muted); }
+.news .connect .dismiss:hover { color: var(--news-text); }
 
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,

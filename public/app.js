@@ -725,7 +725,7 @@
     return '<span class="brand">Ahoy<span>Board</span></span>' +
       card('hero', 28, 52, w1, h1, '<div class="hd"><span class="label">' + esc(data && data.place || 'Prague') + ' \u00b7 Week ' + isoWeek(d) + '</span></div>' +
         '<div class="display">' + greetingWord(d) + ',<br>it\u2019s <span class="accent">' + hm(d) + '</span>.</div>') +
-      card('market', 28, 52 + h1 + g, w1, h2, marketHtml(m && m.range ? m : SAMPLE, 'preview', { width: w1 - 64, style: t.chart })) +
+      card('market one', 28, 52 + h1 + g, w1, h2, marketHtml(m && m.range ? m : SAMPLE, 'preview', { width: w1 - 64, style: t.chart })) +
       card('sky', 28 + w1 + g, 52, w2, h, '<div class="hd"><span class="label">Weather</span></div><div class="wx-top"><div class="wx-temp"><span>' + deg(w ? w.now.temp : 9) + '</span></div>' +
         '<div class="wx-icon">' + icon(w ? w.now.icon : 'partly', icons) + '</div><div class="wx-cond"><span class="heading">' + esc(w ? w.now.text : 'Partly cloudy') + '</span></div></div>' +
         '<div class="wx-chart">' + Charts.hourly(t.chart, hours, w2 - 64, false, 240) + '</div>');
