@@ -126,14 +126,14 @@
 
     var G = Theme.now.gap, col = (lw - 2 * M - 11 * G) / 12;
     function x(c) { return M + c * (col + G); }
-    function span(n) { return n * col + (n - 1) * G; }
     var avail = lh - TOP - M - 2 * G;
     var r3 = Math.round(avail * 0.39);
     var r1 = Math.round((avail - r3) * 4 / 7), r2 = avail - r3 - r1;
     var y2 = TOP + r1 + G, y3 = y2 + r2 + G;
     function place(id, c, n, top, h) {
       var e = $(id).style;
-      e.left = Math.round(x(c)) + 'px'; e.width = Math.round(span(n)) + 'px';
+      var left = Math.round(x(c));
+      e.left = left + 'px'; e.width = Math.round(x(c + n)) - G - left + 'px';   // so neighbours always stay one gap apart
       e.top = top + 'px'; e.height = h + 'px';
     }
     place('greet', 0, 8, TOP, r1);

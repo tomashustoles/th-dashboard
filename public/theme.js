@@ -54,13 +54,14 @@
     for (k in look) t[k] = look[k];
     for (k in c) t[k] = c[k];
     function or(name, value) { if (t[name] === undefined) t[name] = value; }
+    or('pageText', t.text); or('pageMuted', t.muted); or('buttonText', t.bg);
     or('hero', t.surface); or('heroText', t.text); or('heroMuted', t.muted); or('heroAccent', t.accent);
     or('rule', t.border); or('active', t.text); or('activeText', t.bg);
-    or('panel', t.surface); or('panelBorder', t.border); or('pill', t.surface); or('focus', t.text);
-    or('scrim', rgba(t.bg, 0.86)); or('hover', rgba(t.text, 0.1)); or('shadow', 'none');
+    or('panel', t.surface); or('panelBorder', t.border); or('pill', t.surface); or('focus', t.pageText);
+    or('scrim', rgba(t.bg, 0.86)); or('hover', rgba(t.pageText, 0.1)); or('shadow', 'none');
     or('sky', t.surface); or('skyText', t.text); or('skyMuted', t.muted); or('skyRule', t.rule);
     or('skyChart1', t.chart1); or('skyChart2', t.chart2); or('skyChart3', t.chart3);
-    or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2);
+    or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2); or('cast', t.chart2);
     or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
@@ -160,7 +161,7 @@
       fonts(theme);
       if (hasVars) each(t, function (k, v) { el.style.setProperty(k, v); });
       else { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
-      el.style.background = t.bg; el.style.color = t.text; el.style.fontFamily = t.fontBody;
+      el.style.background = t.bg; el.style.color = t.pageText; el.style.fontFamily = t.fontBody;
     },
     tokens: function (id, dark) { return tokens(find(id), dark); },
     iconsOf: function (id) { return find(id).icons || {}; }

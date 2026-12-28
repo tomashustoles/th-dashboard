@@ -39,7 +39,10 @@ for (const theme of themes) {
         const c = contrast(t[fg], t[bg]);
         assert.ok(c >= min, `${fg} on ${bg} is ${c.toFixed(2)}, needs ${min}`);
       };
-      for (const ground of ["bg", "surface", "panel"]) {
+      need("pageText", "bg", 4.5);
+      need("pageMuted", "bg", 4.5);
+      need("buttonText", "text", 4.5);
+      for (const ground of ["surface", "panel"]) {
         need("text", ground, 4.5);
         need("muted", ground, 4.5);
         // Dots next to text. Default's green is 2.99 on its light card and stays as it was.

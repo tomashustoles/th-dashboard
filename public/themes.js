@@ -14,6 +14,8 @@
      light, dark   colours. Required: bg surface text muted border accent success warning danger
                    chart1 (line, fill) chart2 (reference, echoes) chart3 (latest value).
                    Optional, with the default in brackets:
+                     pageText pageMuted                   text outside the cards (text muted)
+                     buttonText                           on filled buttons (bg)
                      hero heroText heroMuted heroAccent   the greeting card (surface text muted accent)
                      sky skyText skyMuted skyRule         the weather card (surface text muted rule)
                      skyChart1 skyChart2 skyChart3        its graph (chart1 chart2 chart3)
@@ -22,11 +24,12 @@
                      active activeText                    today, progress bar (text, bg)
                      panel panelBorder                    dialogs (surface, border)
                      pill                                 labels on the inspiration image (surface)
-                     cardShadow                           light on the edges of the cards (none)
+                     cardShadow                           a box-shadow for every card (none)
                      wallTop wallSide wallFront           walls below the cards, as if they were rooftops
                                                           (none, see walls.js): facing up, sideways and down the page
+                     cast                                 long shadows in the icons (chart2)
                      chartFill chartFade                  gradient under a 'line' graph: colour and strength '0' to '1' (none)
-                     scrim hover shadow focus             (from bg and text)
+                     scrim hover shadow focus             (from bg and pageText)
 
    Colours become CSS variables (heroText -> --hero-text) that style.css uses. Plain ES5. */
 
@@ -46,7 +49,7 @@
     brandSize: 17, brandWeight: 700, brandTracking: '-0.02em',
     radius: '24px', radiusSmall: '12px', radiusField: '16px', radiusPill: '9999px',
     borderWidth: '0', gap: 16,
-    // graphs: 'line', 'blocks' or 'contour' (charts.js); iconSize is the weather icon and skyTop the room around it in px,
+    // graphs: 'line', 'blocks', 'contour', 'wall', 'guide' or 'stem' (charts.js); iconSize is the weather icon and skyTop the room around it in px,
     // todayShadow a box-shadow around today in the calendar
     chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none'
   };
@@ -137,21 +140,140 @@
     return i;
   }
 
+  // ---------- Skyline: flat shapes on top of long shadows ----------
+  // Every shape is a list of points, so its shadow is one simple outline: the shape swept along a line.
+  function skyline() {
+    var i = {}, k, s, V = 44, casts = 0;
+    function arc(x, y, r, from, to, n) { var o = []; for (var q = 0; q <= n; q++) { var a = (from + (to - from) * q / n) * Math.PI / 180; o.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } return o; }
+    function round(x, y, r) { return arc(x, y, r, 0, 351, 39); }
+    function move(p, x, y, z) { var o = []; for (var q = 0; q < p.length; q++) o.push([x + p[q][0] * z, y + p[q][1] * z]); return o; }
+    function poly(p) { var d = 'M'; for (var q = 0; q < p.length; q++) d += (q ? 'L' : '') + n1(p[q][0]) + ' ' + n1(p[q][1]); return d + 'z'; }
+    // The sides facing down and right, joined to the same sides v further on.
+    function sweep(p, v) {
+      var n = p.length, area = 0, q, d = '', run = [], start = 0;
+      for (q = 0; q < n; q++) area += p[q][0] * p[(q + 1) % n][1] - p[(q + 1) % n][0] * p[q][1];
+      function faces(q) { var a = p[q % n], b = p[(q + 1) % n]; return ((b[1] - a[1]) - (b[0] - a[0])) * (area > 0 ? 1 : -1) > 0.01; }
+      while (start < n && faces(start)) start++;
+      function end() {
+        if (run.length > 1) { var back = []; for (var m = run.length - 1; m >= 0; m--) back.push([run[m][0] + v, run[m][1] + v]); d += poly(run.concat(back)); }
+        run = [];
+      }
+      for (q = start; q <= start + n; q++) if (faces(q) && q < start + n) { if (!run.length) run.push(p[q % n]); run.push(p[(q + 1) % n]); } else end();
+      return d;
+    }
+    function tall(c, p, v) {
+      var id = 'cast' + (++casts), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (var q = 0; q < p.length; q++) { x0 = Math.min(x0, p[q][0]); y0 = Math.min(y0, p[q][1]); x1 = Math.max(x1, p[q][0]); y1 = Math.max(y1, p[q][1]); }
+      var x = (x0 + x1) / 2, y = (y0 + y1) / 2, far = v + (x1 - x0 + y1 - y0) / 5;
+      return '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + n1(x) + '" y1="' + n1(y) + '" x2="' + n1(x + far) + '" y2="' + n1(y + far) + '"><stop class="cast1" offset=".35"/><stop class="cast0" offset="1"/></linearGradient></defs>' +
+        '<path d="' + sweep(p, v) + '" fill="url(#' + id + ')" stroke="none"/>' + shape(c, poly(p));
+    }
+    var CLOUD = arc(22, 46, 22, 90, 262, 14).concat(arc(48, 30, 28, 192, 352, 16), arc(78, 46, 22, 282, 450, 14));
+    var BOLT = [[24, 0], [2, 34], [17, 34], [9, 62], [38, 22], [22, 22], [32, 0]];
+    function moon(x, y, z) { return move(arc(0, 0, 38, 24, 246, 30).concat(arc(17, -15, 31, 208, 62, 24)), x, y, z); }
+    function cloud(x, y, z, v) { return tall('a', move(CLOUD, x, y, z), v); }
+    function rod(x, y, h) { return [[x, y], [x + 7, y], [x + 7, y + h], [x, y + h]]; }
+    i.clear = art(120, tall('b', round(42, 42, 38), V));
+    i['clear-night'] = art(120, tall('a', moon(42, 44, 1), V) + tall('b', round(82, 18, 7), 26));
+    i.partly = art(120, tall('b', round(66, 30, 28), 40) + cloud(-2, 26, 0.86, 36));
+    i['partly-night'] = art(120, tall('b', moon(66, 32, 0.78), 40) + cloud(-2, 26, 0.86, 36));
+    i.cloud = art(120, cloud(34, -2, 0.6, 32) + cloud(-2, 20, 0.92, 38));
+    s = ''; for (k = 0; k < 4; k++) { var L = [[14, 58], [0, 84], [22, 66], [6, 50]][k]; s += tall(k === 1 ? 'a' : 'b', [[L[0], 6 + k * 23], [L[0] + L[1], 6 + k * 23], [L[0] + L[1], 16 + k * 23], [L[0], 16 + k * 23]], 26); }
+    i.fog = art(120, s);
+    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 3; k++) s += tall('b', round(17 + k * 27, 80 + (k % 2) * 10, 5), 14); i.drizzle = art(120, s);
+    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 4; k++) s += tall('b', rod(10 + k * 21, 72 + (k % 2) * 9, 20), 16); i.rain = art(120, s);
+    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 3; k++) s += tall('a', arc(17 + k * 27, 82 + (k % 2) * 12, 9, 0, 315, 7), 14); i.snow = art(120, s);
+    i.storm = art(120, cloud(0, -2, 0.88, 30) + tall('b', move(BOLT, 28, 48, 1.02), 26));
+    i.umbrella = art(24, shape('a', 'M1 13a11 11 0 0 1 22 0z') + shape('b', 'M11 13h2v6a1.5 1.5 0 0 0 3 0h2a3.5 3.5 0 0 1 -7 0z'));
+    i.check = art(24, disc('a', 12, 12, 11) + shape('gap', 'M10.2 17.2L5.6 12.6L7.4 10.8L10.2 13.6L16.6 7.2L18.4 9z'));
+    i.shirt = art(24, shape('a', 'M7.5 1.5L1 5L3.6 10L6 8.8V22.5H18V8.8L20.4 10L23 5L16.5 1.5a4.5 4.5 0 0 1 -9 0z'));
+    return i;
+  }
+
+  // ---------- Vermilion: letterforms under study ----------
+  // Solid black shapes with the circles, guides and leader lines they are built on.
+  function vermilion() {
+    var i = {}, k, s;
+    function guide(d) { return shape('guide', d); }
+    // A line that ends in a dot, like a label pointing at a part.
+    function leader(x1, y1, x2, y2, r) { return shape('leader', 'M' + n1(x1) + ' ' + n1(y1) + 'L' + n1(x2) + ' ' + n1(y2)) + disc('b', x2, y2, r || 3); }
+    function across(y) { return 'M-6 ' + y + 'H126'; }
+    var CLOUD = 'M26 84a23 23 0 0 1 -1 -46a32 32 0 0 1 60 -4a25.5 25.5 0 0 1 10 50z';
+    function cloud(y, body) {
+      return '<g transform="translate(0 ' + y + ')">' + (body || '') + shape('a', CLOUD) + '</g>';
+    }
+    function lines(y) { return guide(across(y + 15) + across(y + 84)); }
+    function rays(x, y, from, to, first, last) { var o = ''; for (var q = first; q <= last; q++) { var a = q * Math.PI / 4; o += leader(x + from * Math.cos(a), y + from * Math.sin(a), x + to * Math.cos(a), y + to * Math.sin(a), 3); } return o; }
+    i.clear = art(120, guide(across(28) + across(92)) + shape('a', 'M60 28a32 32 0 1 0 0.01 0zM60 45a15 15 0 1 1 -0.01 0z') + disc('part', 60, 60, 15) + rays(60, 60, 39, 55, 0, 7));
+    i['clear-night'] = art(120, guide(across(12) + across(108)) + '<circle class="guide" cx="58" cy="60" r="47"/>' + shape('a', crescent(58, 60, 48, 78, 46, 40)) + disc('part', 88, 42, 13) + leader(88, 6, 88, 42));
+    i.partly = art(120, lines(24) + rays(84, 38, 31, 44, -3, 0) + disc('part', 84, 38, 25) + cloud(24));
+    i['partly-night'] = art(120, lines(24) + '<circle class="guide" cx="84" cy="36" r="29"/>' + shape('b', crescent(84, 36, 30, 97, 27, 25)) + cloud(24));
+    i.cloud = art(120, lines(14) + cloud(14, '<circle class="guide" cx="56" cy="47" r="42"/>') + disc('lens', 56, 61, 19) + disc('gap', 56, 61, 3) + leader(56, 2, 56, 22));
+    s = guide(across(16) + across(104)); for (k = 0; k < 4; k++) s += '<rect class="a" x="' + [20, 2, 28, 10][k] + '" y="' + (21 + k * 21) + '" width="' + [78, 100, 88, 70][k] + '" height="13"/>';
+    i.fog = art(120, s + disc('lens', 60, 59, 27) + leader(60, -2, 60, 14));
+    s = lines(-10) + cloud(-10); for (k = 0; k < 4; k++) s += leader(24 + k * 24, 80, 24 + k * 24, k % 2 ? 100 : 91, 3); i.drizzle = art(120, s);
+    s = lines(-10) + cloud(-10); for (k = 0; k < 5; k++) s += leader(16 + k * 22, 80, 16 + k * 22, [104, 116, 98, 114, 106][k], 4); i.rain = art(120, s);
+    s = lines(-10) + cloud(-10); for (k = 0; k < 4; k++) { var x = 24 + k * 24, y = k % 2 ? 108 : 96; s += shape('leader', 'M' + x + ' 80V' + (y - 8)) + shape('leader', 'M' + (x - 8) + ' ' + y + 'h16M' + (x - 4) + ' ' + (y - 7) + 'l8 14M' + (x + 4) + ' ' + (y - 7) + 'l-8 14') + disc('b', x, y, 2.5); } i.snow = art(120, s);
+    i.storm = art(120, lines(-10) + cloud(-10) + '<g class="cover">' + shape('', 'M70 52H44L32 88H52L42 126L92 74H68L80 52z') + '</g>' + shape('b', 'M66 57H48L38 83H58L51 110L80 79H60L73 57z'));
+    i.umbrella = art(24, shape('a', 'M1 13a11 11 0 0 1 22 0z') + shape('leader', 'M12 13v6.500a2.3 2.3 0 0 0 4.6 0'));
+    i.check = art(24, disc('a', 12, 12, 11) + shape('gap', 'M10.2 17.200L5.6 12.600L7.4 10.800L10.2 13.600L16.6 7.200L18.4 9z'));
+    i.shirt = art(24, shape('a', 'M7.5 1.500L1 5L3.6 10L6 8.800V22.500H18V8.800L20.4 10L23 5L16.5 1.500a4.5 4.5 0 0 1 -9 0z') + shape('gap', 'M11.5 9h1v11h-1z'));
+    return i;
+  }
+
+  // ---------- Garden: the weather in flowers and leaves ----------
+  // The sun is a flower, rain is falling leaves, snow is blossom.
+  function garden() {
+    var i = {}, k, s;
+    function at(x, y, r, a) { return n1(x + r * Math.cos(a)) + ' ' + n1(y + r * Math.sin(a)); }
+    function flower(c, x, y, r, n) {
+      var d = '', o = '', b = Math.PI / n, a;
+      for (var q = 0; q < n; q++) {
+        a = q * 2 * b - Math.PI / 2;
+        d += 'M' + at(x, y, r * 0.1, a) + 'C' + at(x, y, r * 0.5, a - b * 1.1) + ' ' + at(x, y, r * 0.95, a - b) + ' ' + at(x, y, r, a - b * 0.4) + 'Q' + at(x, y, r * 0.86, a) + ' ' + at(x, y, r, a + b * 0.4) + 'C' + at(x, y, r * 0.95, a + b) + ' ' + at(x, y, r * 0.5, a + b * 1.1) + ' ' + at(x, y, r * 0.1, a) + 'z';
+        if (r > 18) o += disc('a', x + r * 0.33 * Math.cos(a), y + r * 0.33 * Math.sin(a), r * 0.035 + 0.5);
+      }
+      return shape(c, d) + disc('gap', x, y, r * 0.26) + o;
+    }
+    // A leaf with its middle rib cut out, hanging from x y and pointing down.
+    function leaf(c, x, y, len, turn) {
+      return '<g transform="translate(' + x + ' ' + y + ') rotate(' + turn + ') scale(' + len / 24 + ')">' + shape(c, 'M0 0C9 5 10 15 0 24C-10 15 -9 5 0 0z') + shape('gap', 'M-0.6 6H0.600L0.2 19H-0.200z') + '</g>';
+    }
+    function vine(d, w) { return '<path class="vine" d="' + d + '" stroke-width="' + (w || 2.4) + '"/>'; }
+    // A cloud with a scalloped edge, like petals.
+    function cloud(c, x, y, z) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + z + ')">' + shape(c, 'M20 62A18 18 0 0 1 11 30A20 20 0 0 1 36 12A22 22 0 0 1 73 9A19 19 0 0 1 98 27A18 18 0 0 1 94 62z') + '</g>'; }
+    function behind(x, y, z) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + z + ')">' + shape('edge', 'M20 62A18 18 0 0 1 11 30A20 20 0 0 1 36 12A22 22 0 0 1 73 9A19 19 0 0 1 98 27A18 18 0 0 1 94 62z') + '</g>'; }
+    i.clear = art(120, flower('b', 60, 60, 56, 9));
+    i['clear-night'] = art(120, shape('a', crescent(54, 60, 50, 77, 44, 42)) + flower('b', 90, 30, 17, 7) + vine('M88 48C84 70 92 88 108 98') + leaf('c', 90, 74, 20, -62));
+    i.partly = art(120, flower('b', 79, 35, 34, 8) + behind(-4, 46, 0.98) + cloud('a', -4, 46, 0.98));
+    i['partly-night'] = art(120, shape('b', crescent(82, 36, 34, 97, 26, 28)) + behind(-4, 46, 0.98) + cloud('a', -4, 46, 0.98));
+    i.cloud = art(120, cloud('c', 42, 6, 0.72) + behind(-4, 42, 1) + cloud('a', -4, 42, 1));
+    s = ''; for (k = 0; k < 4; k++) { var y = 24 + k * 24, x = k % 2 ? 10 : 0; s += vine('M' + x + ' ' + y + 'q11 -13 22 0t22 0t22 0t22 0', 4.5) + leaf(k === 2 ? 'b' : 'c', x + 87, y + 1, 20, -112); }
+    i.fog = art(120, s);
+    s = cloud('a', 2, -2, 1); for (k = 0; k < 4; k++) s += leaf('c', 24 + k * 25, 72 + (k % 2) * 14, 17, 18); i.drizzle = art(120, s);
+    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += leaf('c', 30 + k * 30, 66, 26, 20) + leaf(k === 1 ? 'b' : 'c', 16 + k * 30, 92, 26, 20); i.rain = art(120, s);
+    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += flower(k === 1 ? 'b' : 'a', 26 + k * 34, 78 + (k % 2) * 6, 13, 6) + (k < 2 ? flower('a', 43 + k * 34, 104 - (k % 2) * 4, 11, 6) : ''); i.snow = art(120, s);
+    i.storm = art(120, cloud('a', 2, -2, 1) + '<g class="cover">' + shape('', 'M72 44H42L28 86H50L38 126L94 74H70L84 44z') + '</g>' + shape('b', 'M66 50H47L36 80H58L49 112L82 80H61L74 50z') + leaf('c', 96, 70, 24, 14) + leaf('c', 20, 72, 24, 22));
+    i.umbrella = art(24, shape('b', 'M1 13.500C1 6.5 6 1.5 12 1.500S23 6.5 23 13.500Q19.3 10.5 15.7 13.500Q12 10.5 8.3 13.500Q4.7 10.5 1 13.500z') + vine('M12 12v7.500a2.2 2.2 0 0 0 4.4 0', 1.8));
+    i.check = art(24, flower('b', 12, 12, 12, 8) + disc('b', 12, 12, 6) + shape('gap', 'M10.7 16L7 12.300L8.4 10.900L10.7 13.200L15.7 8.200L17.1 9.600z'));
+    i.shirt = art(24, shape('a', 'M7.5 1.500L1 5L3.6 10L6 8.800V22.500H18V8.800L20.4 10L23 5L16.5 1.500a4.5 4.5 0 0 1 -9 0z') + shape('gap', 'M12 9.500a3.5 3.5 0 1 0 0.01 0z') + flower('b', 12, 13, 4.2, 6));
+    return i;
+  }
+
   window.AHOY_THEMES = [
     {
       id: 'default', name: 'Default',
-      look: { gap: 24 },
       light: {
         bg: '#FFFFFF', surface: '#F2F2F2', text: '#0A0A0A', muted: '#6B6B6B', border: '#E0E0E0', accent: '#D7261E',
         success: '#0E9F7E', warning: '#8A5200', danger: '#D7261E', chart1: '#0A0A0A', chart2: '#BDBDBD', chart3: '#0A0A0A',
         panel: '#FFFFFF', pill: 'rgba(255,255,255,.9)', shadow: '0 12px 32px -12px rgba(0,0,0,.25)',
-        cardShadow: 'inset 0 1px 0 #FFFFFF', wallTop: '#CFCFCF', wallSide: '#A6A6A6', wallFront: '#7E7E7E', chartFill: '#FFFFFF', chartFade: '1'
+        cardShadow: 'inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(0,0,0,.08), 0 6px 14px -4px rgba(0,0,0,.12), 0 18px 32px -12px rgba(0,0,0,.18)', chartFill: '#FFFFFF', chartFade: '1'
       },
       dark: {
         bg: '#000000', surface: '#141414', text: '#F5F5F5', muted: '#8E8E8E', border: '#262626', accent: '#FF453A',
         success: '#63E6BE', warning: '#FFB340', danger: '#FF453A', chart1: '#F5F5F5', chart2: '#3A3A3A', chart3: '#F5F5F5',
         panelBorder: '#3A3A3A', pill: 'rgba(0,0,0,.78)', hover: 'rgba(255,255,255,.1)', shadow: '0 12px 32px -12px rgba(0,0,0,.8)',
-        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.18)', wallTop: '#4C4C4C', wallSide: '#3A3A3A', wallFront: '#2A2A2A', chartFill: '#FFFFFF', chartFade: '.24'
+        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.6), 0 16px 32px -12px rgba(0,0,0,.8)', chartFill: '#FFFFFF', chartFade: '.24'
       }
     },
     {
@@ -201,6 +323,75 @@
         bg: '#0C0B0B', surface: '#171413', text: '#FFDBB7', muted: '#AE937B', border: '#2F2722', accent: '#FF7A4D',
         success: '#9CCFA0', warning: '#FFC27A', danger: '#FF7A4D', chart1: '#FFDBB7', chart2: '#7A6350', chart3: '#FF612F',
         art1: '#FFDBB7', art2: '#FF612F', art3: '#FF612F', active: '#FF612F', activeText: '#0C0B0B'
+      }
+    },
+    {
+      id: 'skyline', name: 'Skyline',
+      look: {
+        fontDisplay: '"Barlow Condensed", "Arial Narrow", sans-serif', fontNumber: '"Barlow Condensed", "Arial Narrow", sans-serif', fontBrand: '"Barlow Condensed", "Arial Narrow", sans-serif',
+        displaySize: 74, displayLine: 74, displayWeight: 600, displayTracking: '-0.015em', headingWeight: 600, headingTracking: '-0.005em',
+        priceSize: 56, priceWeight: 600, priceTracking: '-0.01em', tempSize: 132, tempWeight: 600, tempTracking: '-0.03em',
+        labelCase: 'none', labelTracking: '0', brandWeight: 600, brandSize: 22, brandTracking: '0',
+        gap: 24, chart: 'wall', iconSize: 124, skyTop: 172
+      },
+      fonts: [['Barlow Condensed', 'barlow-condensed-600', 600, 'normal']],
+      icons: skyline(),
+      light: {
+        bg: '#DDE6FF', surface: '#2347E6', text: '#FFF9EA', muted: '#D3DBFF', border: '#5674FF', accent: '#FFAECC',
+        success: '#7DF0B5', warning: '#FFD98A', danger: '#FFB3A6', chart1: '#FFF9EA', chart2: '#0A1A7D', chart3: '#FFAECC',
+        pageText: '#0E1C6B', pageMuted: '#46559C', buttonText: '#0E1C6B', panelBorder: '#5674FF',
+        art1: '#FFF9EA', art2: '#FFAECC', art3: '#FFAECC', cast: '#0A1A7D', active: '#FFAECC', activeText: '#0E1C6B',
+        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.35)', wallTop: '#6F8BFF', wallSide: '#1A36B8', wallFront: '#0B1B80'
+      },
+      dark: {
+        bg: '#070818', surface: '#1B1F4E', text: '#F5F0D8', muted: '#A9AFDB', border: '#343B85', accent: '#FFAECC',
+        success: '#7DE3B0', warning: '#FFCF7D', danger: '#FF9F92', chart1: '#F5F0D8', chart2: '#5059BE', chart3: '#FFAECC',
+        art1: '#F5F0D8', art2: '#FFAECC', art3: '#FFAECC', cast: '#4A53B5', active: '#FFAECC', activeText: '#14173F',
+        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.16)', wallTop: '#6E78E8', wallSide: '#434CB0', wallFront: '#333A8E'
+      }
+    },
+    {
+      id: 'vermilion', name: 'Vermilion',
+      look: {
+        displaySize: 64, displayLine: 68, displayWeight: 400, displayTracking: '-0.055em', headingWeight: 400, headingTracking: '-0.035em',
+        priceSize: 52, priceWeight: 400, priceTracking: '-0.05em', tempSize: 132, tempTracking: '-0.07em',
+        labelWeight: 400, labelCase: 'none', labelTracking: '0', brandWeight: 400, brandSize: 18, brandTracking: '-0.03em',
+        radius: '0', radiusSmall: '0', radiusField: '0', radiusPill: '0', borderWidth: '1px', gap: -1,
+        chart: 'guide', iconSize: 124, skyTop: 172
+      },
+      icons: vermilion(),
+      light: {
+        bg: '#EE3B22', surface: '#EE3B22', text: '#000000', muted: '#240700', border: '#9E1C0B', accent: '#FFFFFF',
+        success: '#063A20', warning: '#240D00', danger: '#5E000F', chart1: '#000000', chart2: '#9E1C0B', chart3: '#5E000F',
+        art1: '#000000', art2: '#5E000F', art3: '#5E000F', rule: '#B32612', active: '#000000', activeText: '#FFFFFF'
+      },
+      dark: {
+        bg: '#5A0F0A', surface: '#5A0F0A', text: '#FFE9DF', muted: '#E3A99A', border: '#96392B', accent: '#FF9A7A',
+        success: '#8FE0A8', warning: '#FFC97A', danger: '#FFB0A0', chart1: '#FFE9DF', chart2: '#96392B', chart3: '#FF9A7A',
+        art1: '#FFE9DF', art2: '#FF8460', art3: '#FF8460', rule: '#7E2A1F', active: '#FF8460', activeText: '#2E0603'
+      }
+    },
+    {
+      id: 'garden', name: 'Garden',
+      look: {
+        // registered as an upright font, so nothing else has to know it is an italic
+        fontDisplay: '"Garamond Italic", Georgia, serif', fontNumber: '"Garamond Italic", Georgia, serif', fontBrand: '"Garamond Italic", Georgia, serif',
+        displaySize: 70, displayLine: 76, displayWeight: 500, displayTracking: '-0.025em', headingWeight: 500, headingTracking: '-0.01em',
+        priceSize: 56, priceWeight: 500, priceTracking: '-0.02em', tempSize: 138, tempWeight: 500, tempTracking: '-0.04em',
+        labelCase: 'none', labelTracking: '0', brandWeight: 500, brandSize: 24, brandTracking: '-0.01em',
+        radius: '32px', radiusSmall: '16px', chart: 'stem', iconSize: 128, skyTop: 172
+      },
+      fonts: [['Garamond Italic', 'eb-garamond-500i', 500, 'normal']],
+      icons: garden(),
+      light: {
+        bg: '#A8C7B4', surface: '#C3DBCA', text: '#0C2A1D', muted: '#35523F', border: '#8FB39D', accent: '#B01E50',
+        success: '#0E6B3C', warning: '#6B3A00', danger: '#B01E50', chart1: '#1C6B45', chart2: '#7FA890', chart3: '#C22A60',
+        art1: '#0C2A1D', art2: '#C22A60', art3: '#1C6B45', rule: '#9DBFA9', active: '#B01E50', activeText: '#FFFFFF'
+      },
+      dark: {
+        bg: '#0B271D', surface: '#123E30', text: '#FBF2CE', muted: '#A9C4AE', border: '#2B5F4B', accent: '#FAACC3',
+        success: '#82D781', warning: '#F4C667', danger: '#FF9C94', chart1: '#82D781', chart2: '#4F7F6B', chart3: '#FAACC3',
+        art1: '#FBF2CE', art2: '#FAACC3', art3: '#82D781', rule: '#2B5F4B', active: '#FAACC3', activeText: '#0C3226'
       }
     }
   ];

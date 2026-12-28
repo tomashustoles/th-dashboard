@@ -28,7 +28,7 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
 - **Updates:** the page checks for a new deploy every 5 minutes and reloads itself, so the iMac never needs a manual refresh.
 - **Light and dark:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
-- **Themes:** the button with three shapes next to it opens the themes: Default, Brut (solid shapes) and Echo (contour lines), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
+- **Themes:** the button with three shapes next to it opens the six themes: Default, Brut (solid shapes), Echo (contour lines), Skyline (blue, the cards are the roofs of skyscrapers), Vermilion (red, guides and leader lines) and Garden (green, flowers and leaves), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
 
 ## Deploy on Netlify
 
@@ -68,7 +68,7 @@ All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`
 
 - `public/theme.js` turns the active theme into CSS variables in the page head, before anything is drawn, so the saved theme never flashes in late.
 - `public/charts.js` draws the graphs in three styles: `line`, `blocks` and `contour`.
-- `public/walls.js` draws the buildings below the cards in Default, whose cards are the roofs. Any theme gets them by setting `wallTop`, `wallSide` and `wallFront`.
+- `public/walls.js` draws the buildings below the cards in Skyline, whose cards are the roofs. Any theme gets them by setting `wallTop`, `wallSide` and `wallFront`.
 - `public/style.css` has no colours of its own and no rules for a particular theme.
 - Fonts are in `public/fonts` with their licences (`LICENSES.txt`). They load only for the active theme and the previews on screen.
 
