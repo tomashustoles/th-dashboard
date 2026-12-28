@@ -33,6 +33,7 @@ svg { display: block; overflow: visible; }
   -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
   padding: 24px 32px; border-radius: var(--radius); background-color: var(--surface);
   border: solid var(--border); border-width: var(--border-width);
+  -webkit-box-shadow: var(--card-shadow); box-shadow: var(--card-shadow);
 }
 /* the greeting card */
 .hero { color: var(--hero-text); background-color: var(--hero); }
@@ -135,6 +136,8 @@ svg { display: block; overflow: visible; }
 .tx    { fill: var(--text); }
 .tx2   { fill: var(--muted); }
 .lnx   { stroke: var(--chart-3); }
+.fade1 { stop-color: var(--chart-fill); stop-opacity: var(--chart-fade); }
+.fade0 { stop-color: var(--chart-fill); stop-opacity: 0; }
 .ringbg { fill: var(--surface); stroke: var(--chart-3); }
 .fl    { fill: var(--chart-1); }
 .fl2   { fill: var(--chart-2); }

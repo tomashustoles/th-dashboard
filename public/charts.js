@@ -47,6 +47,14 @@
     return s;
   }
 
+  // The area under a line, fading out downwards. Its colour and strength are the theme's (chartFill, chartFade).
+  var fades = 0;
+  function fade(d, x0, x1, base) {
+    var id = 'fade' + (++fades);
+    return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop class="fade1" offset="0"/><stop class="fade0" offset="1"/></linearGradient></defs>' +
+      '<path d="' + d + ' L' + x1.toFixed(1) + ' ' + base + ' L' + x0.toFixed(1) + ' ' + base + 'z" fill="url(#' + id + ')"/>';
+  }
+
   var hourly = {
     line: function (pts, w, phone) {
       var h = 132, n = pts.length, r = span(pts, 'temp', 4), lo = r[0], hi = r[1], i;
@@ -55,6 +63,7 @@
       function Y(t) { return yBot - (t - lo) / (hi - lo) * (yBot - yTop); }
       var d = '', s = '';
       for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i].temp).toFixed(1);
+      s += fade(d, X(0), X(n - 1), 86);
       s += '<path class="ln" d="' + d + '" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
       for (i = 0; i < n; i++) {
         var x = X(i).toFixed(1), y = Y(pts[i].temp);
@@ -114,7 +123,7 @@
       function Y(v) { return 2 + (hi - v) / (hi - lo) * (h - 4); }
       var d = '';
       for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i]).toFixed(1);
-      return svg(w, h, '<path class="ln2" d="M0 ' + Y(prev).toFixed(1) + ' H' + w + '" stroke-width="1" stroke-dasharray="2 4" fill="none"/>' +
+      return svg(w, h, fade(d, 0, w, h) + '<path class="ln2" d="M0 ' + Y(prev).toFixed(1) + ' H' + w + '" stroke-width="1" stroke-dasharray="2 4" fill="none"/>' +
         '<path class="ln" d="' + d + '" stroke-width="1.6" fill="none" stroke-linejoin="round"/>' +
         '<circle class="dotfg" cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(pts[n - 1]).toFixed(1) + '" r="3.5"/>');
     },

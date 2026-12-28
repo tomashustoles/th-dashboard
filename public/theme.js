@@ -47,6 +47,7 @@
     or('sky', t.surface); or('skyText', t.text); or('skyMuted', t.muted); or('skyRule', t.rule);
     or('skyChart1', t.chart1); or('skyChart2', t.chart2); or('skyChart3', t.chart3);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2);
+    or('cardShadow', 'none'); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
     t.displayLinePhone = Math.round(t.displayLine * 0.68);
