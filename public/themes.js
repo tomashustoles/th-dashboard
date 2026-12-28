@@ -22,7 +22,9 @@
                      active activeText                    today, progress bar (text, bg)
                      panel panelBorder                    dialogs (surface, border)
                      pill                                 labels on the inspiration image (surface)
-                     cardShadow                           depth of the cards (none)
+                     cardShadow                           light on the edges of the cards (none)
+                     wallTop wallSide wallFront           walls below the cards, as if they were rooftops
+                                                          (none, see walls.js): facing up, sideways and down the page
                      chartFill chartFade                  gradient under a 'line' graph: colour and strength '0' to '1' (none)
                      scrim hover shadow focus             (from bg and text)
 
@@ -138,17 +140,18 @@
   window.AHOY_THEMES = [
     {
       id: 'default', name: 'Default',
+      look: { gap: 24 },
       light: {
         bg: '#FFFFFF', surface: '#F2F2F2', text: '#0A0A0A', muted: '#6B6B6B', border: '#E0E0E0', accent: '#D7261E',
         success: '#0E9F7E', warning: '#8A5200', danger: '#D7261E', chart1: '#0A0A0A', chart2: '#BDBDBD', chart3: '#0A0A0A',
         panel: '#FFFFFF', pill: 'rgba(255,255,255,.9)', shadow: '0 12px 32px -12px rgba(0,0,0,.25)',
-        cardShadow: 'inset 0 2px 1px #FFFFFF, inset 0 -6px 10px -4px rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.05), 0 1px 0 #DADADA, 0 4px 0 #D2D2D2, 0 5px 1px rgba(0,0,0,.12), 0 14px 18px -6px rgba(0,0,0,.18)', chartFill: '#FFFFFF', chartFade: '1'
+        cardShadow: 'inset 0 1px 0 #FFFFFF', wallTop: '#CFCFCF', wallSide: '#A6A6A6', wallFront: '#7E7E7E', chartFill: '#FFFFFF', chartFade: '1'
       },
       dark: {
         bg: '#000000', surface: '#141414', text: '#F5F5F5', muted: '#8E8E8E', border: '#262626', accent: '#FF453A',
         success: '#63E6BE', warning: '#FFB340', danger: '#FF453A', chart1: '#F5F5F5', chart2: '#3A3A3A', chart3: '#F5F5F5',
         panelBorder: '#3A3A3A', pill: 'rgba(0,0,0,.78)', hover: 'rgba(255,255,255,.1)', shadow: '0 12px 32px -12px rgba(0,0,0,.8)',
-        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.18), inset 0 -8px 12px -6px rgba(0,0,0,.5), 0 4px 0 #262626, 0 5px 0 #0C0C0C', chartFill: '#FFFFFF', chartFade: '.24'
+        cardShadow: 'inset 0 1px 0 rgba(255,255,255,.18)', wallTop: '#4C4C4C', wallSide: '#3A3A3A', wallFront: '#2A2A2A', chartFill: '#FFFFFF', chartFade: '.24'
       }
     },
     {

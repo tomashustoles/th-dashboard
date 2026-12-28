@@ -30,6 +30,20 @@
   }
 
   // ---------- tokens ----------
+  // One wall below a card, for cards that stand alone or in one column (phones). walls.js draws the others.
+  function drop(t) {
+    if (!t.wallFront) return t.cardShadow;
+    var s = t.cardShadow, n = 28;
+    for (var i = 1; i <= n; i++) {
+      var c = '#';
+      for (var k = 1; k < 7; k += 2) {
+        var a = parseInt(t.wallFront.slice(k, k + 2), 16), b = parseInt(t.bg.slice(k, k + 2), 16);
+        c += ('0' + Math.round(a + (b - a) * i / (n + 4)).toString(16)).slice(-2);
+      }
+      s += ', 0 ' + 2 * i + 'px 0 ' + -i + 'px ' + c;
+    }
+    return s;
+  }
   function rgba(hex, a) {
     return 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + a + ')';
   }
@@ -47,7 +61,7 @@
     or('sky', t.surface); or('skyText', t.text); or('skyMuted', t.muted); or('skyRule', t.rule);
     or('skyChart1', t.chart1); or('skyChart2', t.chart2); or('skyChart3', t.chart3);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2);
-    or('cardShadow', 'none'); or('chartFill', t.surface); or('chartFade', '0');
+    or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
     t.displayLinePhone = Math.round(t.displayLine * 0.68);

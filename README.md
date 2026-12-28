@@ -68,6 +68,7 @@ All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`
 
 - `public/theme.js` turns the active theme into CSS variables in the page head, before anything is drawn, so the saved theme never flashes in late.
 - `public/charts.js` draws the graphs in three styles: `line`, `blocks` and `contour`.
+- `public/walls.js` draws the buildings below the cards in Default, whose cards are the roofs. Any theme gets them by setting `wallTop`, `wallSide` and `wallFront`.
 - `public/style.css` has no colours of its own and no rules for a particular theme.
 - Fonts are in `public/fonts` with their licences (`LICENSES.txt`). They load only for the active theme and the previews on screen.
 

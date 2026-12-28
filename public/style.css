@@ -33,8 +33,13 @@ svg { display: block; overflow: visible; }
   -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
   padding: 24px 32px; border-radius: var(--radius); background-color: var(--surface);
   border: solid var(--border); border-width: var(--border-width);
-  -webkit-box-shadow: var(--card-shadow); box-shadow: var(--card-shadow);
+  -webkit-box-shadow: var(--card-drop); box-shadow: var(--card-drop);
 }
+/* on the page the walls below the cards are drawn by walls.js */
+#stage > .card, .pv-stage > .card { -webkit-box-shadow: var(--card-shadow); box-shadow: var(--card-shadow); }
+.phone #stage > .card { -webkit-box-shadow: var(--card-drop); box-shadow: var(--card-drop); }
+.walls { position: absolute; left: 0; top: 0; pointer-events: none; }
+.phone #stage > .walls { display: none; }
 /* the greeting card */
 .hero { color: var(--hero-text); background-color: var(--hero); }
 .hero .label { color: var(--hero-muted); }

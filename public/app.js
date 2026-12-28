@@ -145,6 +145,16 @@
     place('news0', 6, 3, y3, r3);
     place('news1', 9, 3, y3, r3);
     place('tasks', 9, 3, y3, r3);
+    walls(s);
+  }
+  // The buildings below the cards. s: the scale of the page, kept for when only the colours change.
+  var pageScale = 1;
+  function walls(s) {
+    if (isPhone()) return;
+    var shown = [];
+    for (var i = 0; i < CARDS.length; i++) if ($(CARDS[i]).offsetWidth) shown.push($(CARDS[i]));
+    pageScale = s || pageScale;
+    window.AhoyWalls($('stage'), shown, Theme.now, Math.min(2, pageScale * (window.devicePixelRatio || 1)));
   }
   // Inner width of a card, for the charts.
   function inner(id) { return Math.max(200, Math.floor($(id).clientWidth - 64)) || 464; }
@@ -160,6 +170,7 @@
   function applyTheme() {
     Theme.apply(Theme.id, mode === 'dark' || (mode === 'auto' && isNight()));
     $('themeLabel').innerHTML = mode.charAt(0).toUpperCase() + mode.slice(1);
+    walls();
     refreshPreviews();
   }
   function cycleTheme() {
@@ -550,6 +561,7 @@
         st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
         fitPreview(p);
       }
+      window.AhoyWalls(p.stage, p.stage.querySelectorAll('.card'), Theme.tokens(p.id, p.dark), p.el.clientWidth / PV_W * (window.devicePixelRatio || 1));
     }
   }
   function fitPreview(p) {
