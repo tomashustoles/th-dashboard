@@ -1,7 +1,7 @@
 /* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide' or 'stem'.
 
      hourly   the next hours: temperature, time and chance of rain
-     spark    a price against its previous close
+     spark    a price against the start of its range
      year     how much of the year is gone
 
    Every function gets numbers and a width and returns SVG. Colours come from the classes in
@@ -89,30 +89,43 @@
   function hair(d, dash) { return '<path class="hair" d="' + d + '" fill="none" stroke-width="1"' + (dash ? ' stroke-dasharray="2 4"' : '') + '/>'; }
   function dot(x, y, r) { return '<circle class="dotfg" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
 
+  // Where the readings of the weather graph sit. base: where the times below begin. h: the height, for all but the line.
+  function spots(style, pts, w, h) {
+    var n = pts.length, r = span(pts, 'temp', 4), base = style === 'line' ? 86 : style === 'blocks' ? h - 50 : h - 46, gap = 4, bw = (w - gap * (n - 1)) / n;
+    var rad = Math.min(bw / 2, (base - 18) * 0.6), dx = (w - 32) / Math.max(1, n - 1), top, low, xs = [], ys = [];
+    if (style === 'line') { top = 26; low = 70; }
+    else if (style === 'blocks') { top = 18; low = base - rad - 4; }
+    else if (style === 'contour') { top = 24; low = base - 22; }
+    else if (style === 'wall') { top = 26; low = base - (base - 24) * 0.52; }
+    else if (style === 'guide') { top = 38; low = base - 16; }
+    else { top = 34; low = base - Math.max(24, (base - top) * 0.34); }
+    for (var i = 0; i < n; i++) {
+      xs.push(style === 'blocks' ? i * (bw + gap) + bw / 2 : 16 + i * dx);
+      ys.push(low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - top));
+    }
+    return { xs: xs, ys: ys, base: base, top: top, low: low, dx: dx, bw: bw, gap: gap, rad: rad };
+  }
+
   var hourly = {
     line: function (pts, w, phone) {
-      var h = 132, n = pts.length, r = span(pts, 'temp', 4), lo = r[0], hi = r[1], i;
-      var x0 = 16, dx = (w - 32) / Math.max(1, n - 1), yTop = 26, yBot = 70;
-      function X(k) { return x0 + k * dx; }
-      function Y(t) { return yBot - (t - lo) / (hi - lo) * (yBot - yTop); }
-      var d = '', s = '';
-      for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i].temp).toFixed(1);
-      s += fade(d, X(0), X(n - 1), 86);
+      var h = 132, n = pts.length, q = spots('line', pts, w, h), d = '', s = '', i;
+      for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + q.xs[i].toFixed(1) + ' ' + q.ys[i].toFixed(1);
+      s += fade(d, q.xs[0], q.xs[n - 1], q.base);
       s += '<path class="ln" d="' + d + '" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
       for (i = 0; i < n; i++) {
-        var x = X(i).toFixed(1), y = Y(pts[i].temp);
+        var x = q.xs[i].toFixed(1), y = q.ys[i];
         s += '<circle class="' + (i ? 'dotbg' : 'dotfg') + '" cx="' + x + '" cy="' + y.toFixed(1) + '" r="4.5" stroke-width="2"/>';
         s += '<text class="tx t" x="' + x + '" y="' + (y - 12).toFixed(1) + '" text-anchor="middle">' + deg(pts[i].temp) + '</text>';
         s += '<text class="tx2" x="' + x + '" y="100" text-anchor="middle">' + esc(pts[i].label) + '</text>';
-        s += rain(pts[i], X(i), 126, phone && dx < 50);
+        s += rain(pts[i], q.xs[i], 126, phone && q.dx < 50);
       }
       return svg(w, h, s);
     },
     // One arch per reading, standing side by side. Now is in the accent colour.
     blocks: function (pts, w, phone, h) {
-      var n = pts.length, r = span(pts, 'temp', 4), gap = 4, bw = (w - gap * (n - 1)) / n, s = '', base = h - 50, rad = Math.min(bw / 2, (base - 18) * 0.6);
+      var n = pts.length, q = spots('blocks', pts, w, h), bw = q.bw, rad = q.rad, base = q.base, s = '';
       for (var i = 0; i < n; i++) {
-        var x = i * (bw + gap), hgt = rad + 4 + (pts[i].temp - r[0]) / (r[1] - r[0]) * (base - 18 - rad - 4), y = base - hgt, cx = x + bw / 2;
+        var x = i * (bw + q.gap), y = q.ys[i], cx = q.xs[i];
         s += '<path class="' + (i ? 'fl' : 'flx') + '" d="M' + f(x) + ' ' + base + 'V' + f(y + rad) + 'a' + f(bw / 2) + ' ' + f(rad) + ' 0 0 1 ' + f(bw) + ' 0V' + base + 'z"/>';
         s += text('tx t', cx, y - 6, deg(pts[i].temp)) + text('tx2', cx, h - 30, esc(pts[i].label)) + rain(pts[i], cx, h - 6, phone && bw < 48, 'M4 -0.5L0.7 4.2a4 4 0 1 0 6.6 0z');
       }
@@ -120,9 +133,7 @@
     },
     // The curve, and its echoes settling down to a flat line.
     contour: function (pts, w, phone, h) {
-      var n = pts.length, r = span(pts, 'temp', 4), xs = [], ys = [], i, s = '', dx = (w - 32) / Math.max(1, n - 1);
-      var base = h - 46, low = base - 22, m = Math.round((base - 24) / 6.5);
-      for (i = 0; i < n; i++) { xs.push(16 + i * dx); ys.push(low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - 24)); }
+      var n = pts.length, q = spots('contour', pts, w, h), xs = q.xs, ys = q.ys, base = q.base, dx = q.dx, i, s = '', m = Math.round((base - 24) / 6.5);
       var c = curve(xs, ys);
       for (i = m; i > 0; i--) s += '<path class="ln2" d="' + path(c, base, i / m) + '" fill="none" stroke-width="1"/>';
       s += '<path class="ln" d="' + path(c, base, 0) + '" fill="none" stroke-width="2" stroke-linecap="round"/>';
@@ -132,8 +143,7 @@
     },
     // The line is the top edge of a tall folded wall.
     wall: function (pts, w, phone, h) {
-      var n = pts.length, r = span(pts, 'temp', 4), xs = [], ys = [], i, dx = (w - 32) / Math.max(1, n - 1), base = h - 46, low = base - (base - 24) * 0.52;
-      for (i = 0; i < n; i++) { xs.push(16 + i * dx); ys.push(low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - 26)); }
+      var n = pts.length, q = spots('wall', pts, w, h), xs = q.xs, ys = q.ys, base = q.base, dx = q.dx, i;
       var s = folded(xs, ys, w, base) + '<path class="ln" d="' + edge(xs, ys) + '" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
       for (i = 0; i < n; i++) {
         s += i ? '<circle class="fl" cx="' + f(xs[i]) + '" cy="' + f(ys[i]) + '" r="4.5"/>' : dot(xs[0], ys[0], 7);
@@ -144,8 +154,7 @@
     // Measured like a letter: guides at the highest and lowest reading, a leader line to every point.
     // The bars are the chance of rain: 100% reaches the top guide.
     guide: function (pts, w, phone, h) {
-      var n = pts.length, r = span(pts, 'temp', 4), xs = [], ys = [], i, dx = (w - 32) / Math.max(1, n - 1), base = h - 46, top = 38, low = base - 16, bw = Math.min(26, dx * 0.5);
-      for (i = 0; i < n; i++) { xs.push(16 + i * dx); ys.push(low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - top)); }
+      var n = pts.length, q = spots('guide', pts, w, h), xs = q.xs, ys = q.ys, base = q.base, top = q.top, low = q.low, dx = q.dx, i, bw = Math.min(26, dx * 0.5);
       var s = '';
       for (i = 0; i < n; i++) if (pts[i].rain >= 10) { var bh = pts[i].rain / 100 * (base - top); s += '<rect class="tint" x="' + f(xs[i] - bw / 2) + '" y="' + f(base - bh) + '" width="' + f(bw) + '" height="' + f(bh) + '"/>'; }
       s += hair('M0 ' + top + '.5H' + w + 'M0 ' + f(low) + 'H' + w, 1) + hair('M0 ' + base + '.5H' + w);
@@ -156,10 +165,10 @@
     },
     // A plant for every reading: the warmer, the taller it grows. Only now is in flower.
     stem: function (pts, w, phone, h) {
-      var n = pts.length, r = span(pts, 'temp', 4), i, dx = (w - 32) / Math.max(1, n - 1), base = h - 46, top = 34, low = base - Math.max(24, (base - top) * 0.34), s = '';
+      var n = pts.length, q = spots('stem', pts, w, h), base = q.base, dx = q.dx, i, s = '';
       var big = Math.min(13, dx * 0.36), tip = Math.min(13, dx * 0.36);
       for (i = 0; i < n; i++) {
-        var x = 16 + i * dx, y = low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - top), way = i % 2 ? 1 : -1, tall = base - y, bend = Math.min(9, tall * 0.12) * way, size = Math.min(17, tall * 0.3);
+        var x = q.xs[i], y = q.ys[i], way = i % 2 ? 1 : -1, tall = base - y, bend = Math.min(9, tall * 0.12) * way, size = Math.min(17, tall * 0.3);
         s += '<path class="ln" d="M' + f(x) + ' ' + base + 'C' + f(x + bend) + ' ' + f(base - tall * 0.35) + ' ' + f(x - bend) + ' ' + f(base - tall * 0.65) + ' ' + f(x) + ' ' + f(y) + '" fill="none" stroke-width="2" stroke-linecap="round"/>';
         s += leaf('fl', x + bend * 0.35, base - tall * 0.22, size, way > 0 ? -0.55 : Math.PI + 0.55) + (tall > 40 ? leaf('fl', x + bend * 0.1, base - tall * 0.45, size * 0.85, way > 0 ? Math.PI + 0.6 : -0.6) : '');
         s += i ? leaf('fl', x, y + tip * 0.6, tip, -Math.PI / 2) : flower('flx', x, y, big, 8);
@@ -169,91 +178,90 @@
     }
   };
 
-  function frame(pts, prev) {
-    var lo = prev, hi = prev;
-    for (var i = 0; i < pts.length; i++) { lo = Math.min(lo, pts[i]); hi = Math.max(hi, pts[i]); }
+  // ---------- prices ----------
+  // pts are real prices in order, prev is the price at the start of the range (the dotted line).
+  // room: how far the line stays from the left, right, top and bottom of its 64 px.
+  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], stem: [2, 6, 10, 10] };
+  function columns(w) { return Math.max(12, Math.round(w / 13)); }
+  // Where every price sits, also those a simplified line leaves out. z: the start of the range.
+  function place(style, pts, prev, w) {
+    var m = ROOM[style], n = pts.length, lo = prev, hi = prev, xs = [], ys = [], i;
+    for (i = 0; i < n; i++) { lo = Math.min(lo, pts[i]); hi = Math.max(hi, pts[i]); }
     if (hi === lo) { hi += 1; lo -= 1; }
-    return [lo, hi];
-  }
-  // The average of each of n equal parts; the last one is the latest value.
-  function thin(pts, n) {
-    if (pts.length <= n) return pts;
-    var out = [];
-    for (var i = 0; i < n; i++) {
-      var a = Math.floor(i * pts.length / n), b = Math.max(a + 1, Math.floor((i + 1) * pts.length / n)), t = 0;
-      for (var k = a; k < b; k++) t += pts[k];
-      out.push(t / (b - a));
+    function Y(v) { return m[2] + (hi - v) / (hi - lo) * (H - m[2] - m[3]); }
+    for (i = 0; i < n; i++) {
+      xs.push(style === 'blocks' ? (i + 0.5) / n * w : m[0] + i / (n - 1) * (w - m[0] - m[1]));
+      ys.push(Y(pts[i]));
     }
-    out[n - 1] = pts[pts.length - 1];
+    return { xs: xs, ys: ys, z: Y(prev) };
+  }
+  // At most n of the points, for a calmer line: the first, the last and one real price from each equal part
+  // between them, the one furthest from the middle of its part, so peaks stay.
+  function pick(pts, n) {
+    var out = [], i, k, N = pts.length;
+    if (N <= n) { for (i = 0; i < N; i++) out.push(i); return out; }
+    out.push(0);
+    for (i = 0; i < n - 2; i++) {
+      var a = 1 + Math.floor(i * (N - 2) / (n - 2)), b = 1 + Math.floor((i + 1) * (N - 2) / (n - 2)), mean = 0, best = a;
+      for (k = a; k < b; k++) mean += pts[k] / (b - a);
+      for (k = a; k < b; k++) if (Math.abs(pts[k] - mean) > Math.abs(pts[best] - mean)) best = k;
+      out.push(best);
+    }
+    out.push(N - 1);
     return out;
+  }
+  // The simplified line of a style: positions of the picked points.
+  function simple(style, pts, prev, w, n) {
+    var q = place(style, pts, prev, w), at = pick(pts, n), xs = [], ys = [];
+    for (var i = 0; i < at.length; i++) { xs.push(q.xs[at[i]]); ys.push(q.ys[at[i]]); }
+    return { xs: xs, ys: ys, z: q.z, at: at };
   }
   var spark = {
     line: function (pts, prev, w) {
-      var h = 64, n = pts.length, r = frame(pts, prev), lo = r[0], hi = r[1], i;
-      function X(k) { return k / (n - 1) * w; }
-      function Y(v) { return 2 + (hi - v) / (hi - lo) * (h - 4); }
-      var d = '';
-      for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i]).toFixed(1);
-      return svg(w, h, fade(d, 0, w, h) + '<path class="ln2" d="M0 ' + Y(prev).toFixed(1) + ' H' + w + '" stroke-width="1" stroke-dasharray="2 4" fill="none"/>' +
-        '<path class="ln" d="' + d + '" stroke-width="1.6" fill="none" stroke-linejoin="round"/>' +
-        '<circle class="dotfg" cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(pts[n - 1]).toFixed(1) + '" r="3.5"/>');
+      var q = place('line', pts, prev, w), n = pts.length, d = edge(q.xs, q.ys);
+      return svg(w, H, fade(d, 0, w, H) + '<path class="ln2" d="M0 ' + f(q.z) + 'H' + w + '" stroke-width="1" stroke-dasharray="2 4" fill="none"/>' +
+        '<path class="ln" d="' + d + '" stroke-width="1.6" fill="none" stroke-linejoin="round"/>' + dot(q.xs[n - 1], q.ys[n - 1], 3.5));
     },
-    // Columns standing on the previous close: up is a gain, hanging down is a loss.
+    // Columns standing on the start of the range: up is a gain, hanging down is a loss.
     blocks: function (pts, prev, w) {
-      var n = Math.max(12, Math.round(w / 13)), h = 64, i, s = '';
-      pts = thin(pts, n); n = pts.length;
-      var r = frame(pts, prev), gap = 3, bw = (w - gap * (n - 1)) / n;
-      function Y(v) { return (r[1] - v) / (r[1] - r[0]) * h; }
-      for (i = 0; i < n; i++) {
-        var y = Y(pts[i]), z = Y(prev), top = Math.min(y, z), hgt = Math.max(3, Math.abs(y - z));
-        if (top + hgt > h) top = h - hgt;
-        s += '<rect class="' + (i === n - 1 ? 'flx' : pts[i] >= prev ? 'fl' : 'fl2') + '" x="' + f(i * (bw + gap)) + '" y="' + f(top) + '" width="' + f(bw) + '" height="' + f(hgt) + '"/>';
+      var q = simple('blocks', pts, prev, w, columns(w)), n = q.at.length, gap = 3, bw = (w - gap * (n - 1)) / n, s = '';
+      for (var i = 0; i < n; i++) {
+        var y = q.ys[i], top = Math.min(y, q.z), hgt = Math.max(3, Math.abs(y - q.z));
+        if (top + hgt > H) top = H - hgt;
+        s += '<rect class="' + (i === n - 1 ? 'flx' : pts[q.at[i]] >= prev ? 'fl' : 'fl2') + '" x="' + f(i * (bw + gap)) + '" y="' + f(top) + '" width="' + f(bw) + '" height="' + f(hgt) + '"/>';
       }
-      return svg(w, h, s);
+      return svg(w, H, s);
     },
-    // The price, with its echoes settling on the previous close: the wider they fan, the further it moved.
+    // The price, with its echoes settling on the start of the range: the wider they fan, the further it moved.
     contour: function (pts, prev, w) {
-      var h = 64, i, s = '', xs = [], ys = [];
-      pts = thin(pts, 30);
-      var n = pts.length, r = frame(pts, prev);
-      for (i = 0; i < n; i++) { xs.push(i / (n - 1) * (w - 4)); ys.push(4 + (r[1] - pts[i]) / (r[1] - r[0]) * (h - 6)); }
-      var z = 4 + (r[1] - prev) / (r[1] - r[0]) * (h - 6), c = curve(xs, ys);
-      for (i = 8; i > 0; i--) s += '<path class="ln2" d="' + path(c, z, i / 8) + '" fill="none" stroke-width="1"/>';
-      s += '<path class="ln" d="' + path(c, z, 0) + '" fill="none" stroke-width="1.8" stroke-linecap="round"/>';
-      s += '<circle class="ringbg" cx="' + f(w - 4) + '" cy="' + f(ys[n - 1]) + '" r="7" stroke-width="1.2"/><circle class="dotfg" cx="' + f(w - 4) + '" cy="' + f(ys[n - 1]) + '" r="3.5"/>';
-      return svg(w, h, s);
+      var q = simple('contour', pts, prev, w, 30), n = q.at.length, c = curve(q.xs, q.ys), s = '', i, end = f(q.ys[n - 1]);
+      for (i = 8; i > 0; i--) s += '<path class="ln2" d="' + path(c, q.z, i / 8) + '" fill="none" stroke-width="1"/>';
+      s += '<path class="ln" d="' + path(c, q.z, 0) + '" fill="none" stroke-width="1.8" stroke-linecap="round"/>';
+      s += '<circle class="ringbg" cx="' + f(w - 4) + '" cy="' + end + '" r="7" stroke-width="1.2"/><circle class="dotfg" cx="' + f(w - 4) + '" cy="' + end + '" r="3.5"/>';
+      return svg(w, H, s);
     },
     wall: function (pts, prev, w) {
-      var q = points(pts, prev, w, 24, 6, 30);
-      return svg(w, 64, folded(q.xs, q.ys, w, 64) + hair('M0 ' + f(q.z) + 'H' + w, 1) +
+      var q = simple('wall', pts, prev, w, 24);
+      return svg(w, H, folded(q.xs, q.ys, w, H) + hair('M0 ' + f(q.z) + 'H' + w, 1) +
         '<path class="ln" d="' + edge(q.xs, q.ys) + '" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + dot(w - 6, q.ys[q.ys.length - 1], 5));
     },
-    // Guides at the high and the low, a leader line at the latest price; the tint is the distance to the previous close.
+    // Guides at the high and the low, a leader line at the latest price; the tint is the distance to the start of the range.
     guide: function (pts, prev, w) {
-      var q = points(pts, prev, w, 30, 5, 5), c = curve(q.xs, q.ys), n = q.xs.length, end = f(q.xs[n - 1]);
-      return svg(w, 64, '<path class="tint" d="' + path(c, 0, 0) + 'V' + f(q.z) + 'H' + f(q.xs[0]) + 'z"/>' + hair('M0 5.5H' + w + 'M0 59.5H' + w, 1) + hair('M0 ' + f(q.z) + 'H' + w) +
+      var q = simple('guide', pts, prev, w, 30), c = curve(q.xs, q.ys), n = q.xs.length, end = f(q.xs[n - 1]);
+      return svg(w, H, '<path class="tint" d="' + path(c, 0, 0) + 'V' + f(q.z) + 'H' + f(q.xs[0]) + 'z"/>' + hair('M0 5.5H' + w + 'M0 59.5H' + w, 1) + hair('M0 ' + f(q.z) + 'H' + w) +
         '<path class="ln" d="' + path(c, 0, 0) + '" fill="none" stroke-width="3" stroke-linecap="round"/><path class="lnx" d="M' + end + ' -2V66" stroke-width="1"/>' + dot(q.xs[n - 1], q.ys[n - 1], 4.5));
     },
-    // A vine with a leaf at every step and a berry at the latest price. The dotted line is the previous close.
+    // A vine with a leaf at every step and a berry at the latest price. The dotted line is the start of the range.
     stem: function (pts, prev, w) {
-      var q = points(pts, prev, w, Math.max(12, Math.round(w / 21)), 6, 10), n = q.xs.length, s = hair('M0 ' + f(q.z) + 'H' + w, 1);
+      var q = simple('stem', pts, prev, w, Math.max(12, Math.round(w / 21))), n = q.xs.length, s = hair('M0 ' + f(q.z) + 'H' + w, 1);
       s += '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="1.8" stroke-linecap="round"/>';
       for (var i = 1; i < n - 1; i++) {
         var a = Math.atan2(q.ys[i + 1] - q.ys[i - 1], q.xs[i + 1] - q.xs[i - 1]);
         s += leaf('fl', q.xs[i], q.ys[i], 11, a + (i % 2 ? -0.95 : 0.95));
       }
-      return svg(w, 64, s + dot(q.xs[n - 1], q.ys[n - 1], 5));
+      return svg(w, H, s + dot(q.xs[n - 1], q.ys[n - 1], 5));
     }
   };
-  // At most n points of a price, end px from the right edge and pad px from the top and bottom. z: the previous close.
-  function points(pts, prev, w, n, end, pad) {
-    pts = thin(pts, n);
-    var r = frame(pts, prev), xs = [], ys = [], top = Math.min(pad, 10);
-    function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * (64 - top - pad); }
-    for (var i = 0; i < pts.length; i++) { xs.push(2 + i / (pts.length - 1) * (w - end - 2)); ys.push(Y(pts[i])); }
-    return { xs: xs, ys: ys, z: Y(prev) };
-  }
-
   var year = {
     line: function (part) { return '<div class="bar"><i style="width:' + (part * 100).toFixed(2) + '%"></i></div>'; },
     // Twelve months.
@@ -297,6 +305,9 @@
     // h: the height there is room for, at least 132. The line keeps its own.
     hourly: function (style, pts, w, phone, h) { return pts.length ? hourly[style](pts, w, phone, h || 132) : ''; },
     spark: function (style, pts, prev, w) { return pts.length < 2 ? '' : spark[style](pts, prev, w); },
+    // For pointing at a graph: where each of its points is.
+    sparkAt: function (style, pts, prev, w) { return place(style, pts, prev, w); },
+    hourlyAt: function (style, pts, w, h) { return spots(style, pts, w, h || 132); },
     year: function (style, part, w) { return year[style](part, w); }
   };
 })();

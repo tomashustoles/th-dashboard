@@ -109,6 +109,17 @@ svg { display: block; overflow: visible; }
 .market .hl div { margin-bottom: 4px; }
 .market .spark { position: absolute; left: 32px; bottom: 24px; }
 .market .err { margin-top: 20px; }
+/* the range switch: two words next to the name. The padding is there for fingers */
+.market .hd { overflow: visible; }
+.ranges { float: left; margin-left: 10px; }
+.ranges button { position: relative; float: left; margin: 0; padding: 0 6px; height: 16px; border: 0; background: transparent; cursor: pointer; }
+.ranges button:before { content: ""; position: absolute; left: -3px; right: -3px; top: -20px; bottom: -14px; }
+.ranges button:hover, .ranges .on { color: var(--text); }
+.ranges .on { font-weight: var(--medium); }
+.mk-note { position: absolute; right: 32px; top: 137px; }
+.mk-note.alone { position: static; margin-top: 8px; }
+.mk-note button { position: relative; margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--text); text-decoration: underline; cursor: pointer; }
+.mk-note button:before { content: ""; position: absolute; left: -12px; right: -12px; top: -14px; bottom: -14px; }
 
 /* ---------- weather ---------- */
 .wx-top { position: relative; height: var(--sky-top); margin-top: 12px; }
@@ -154,6 +165,30 @@ svg { display: block; overflow: visible; }
 .flx   { fill: var(--chart-3); }
 .fl0   { fill: var(--rule); }
 .year  { margin-top: 8px; }
+
+/* pointing at a graph (chart-hover.js): the area around it counts too, and dragging up or down still scrolls */
+.graph { position: relative; outline: none; -ms-touch-action: pan-y; touch-action: pan-y; }
+.graph[data-hv]:before { content: ""; position: absolute; left: -16px; right: -16px; top: -8px; bottom: -16px; }
+.graph:focus-visible, .yp:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
+.card .graph:focus-visible, .card .yp:focus-visible { outline-color: currentColor; }
+.graph svg { position: relative; }
+.hv-mark { position: absolute; left: 0; top: 0; pointer-events: none; }
+.hv-line { stroke: currentColor; stroke-width: 1; stroke-opacity: .5; fill: none; }
+.hv-inside { stroke: var(--sky); stroke-opacity: 1; }
+.hv-dot { fill: currentColor; stroke: var(--surface); stroke-width: 1.5; }
+.swap svg { -webkit-animation: swap .2s ease-out; animation: swap .2s ease-out; }
+@-webkit-keyframes swap { from { opacity: 0; } }
+@keyframes swap { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .swap svg { -webkit-animation: none; animation: none; } }
+#tip {
+  position: fixed; z-index: 6; display: none; padding: .6em .85em; pointer-events: none; white-space: nowrap;
+  font-size: 13px; line-height: 1.45; color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius-small);
+  -webkit-box-shadow: var(--shadow); box-shadow: var(--shadow);
+}
+#tip b { display: block; font-size: 1.15em; }
+#tip div { overflow: hidden; color: var(--muted); }
+#tip span { float: left; margin-right: 1.5em; }
+#tip i { float: right; font-style: normal; color: var(--text); }
 
 /* the weather card has its own ground and inks */
 .sky { background-color: var(--sky); color: var(--sky-text); }

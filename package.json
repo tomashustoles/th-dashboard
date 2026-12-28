@@ -8,13 +8,17 @@
   },
   "scripts": {
     "dev": "netlify dev",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@netlify/blobs": "^8.2.0",
     "@resvg/resvg-js": "^2.6.2"
   },
   "devDependencies": {
-    "acorn": "^8.19.2"
+    "@eslint/js": "^10.0.1",
+    "acorn": "^8.19.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }

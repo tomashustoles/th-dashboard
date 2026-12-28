@@ -4,7 +4,8 @@
 // then the visitor's IP location that Netlify provides. No browser prompt needed.
 
 import { CONFIG } from "../../lib/config.mjs";
-import { weather, market, placeName, tzOffsetMin, dueLabel, ymdIn } from "../../lib/sources.mjs";
+import { weather, placeName, tzOffsetMin, dueLabel, ymdIn } from "../../lib/sources.mjs";
+import { market, rangeOf, parseRanges } from "../../lib/markets.mjs";
 import { newsCards } from "../../lib/news.mjs";
 import { authEnabled, authMissing, currentUser, connection } from "../../lib/auth.mjs";
 import { googleTasks } from "../../lib/google.mjs";
@@ -60,6 +61,9 @@ export default async (req, context) => {
 
   const user = await currentUser(req).catch((e) => { console.log("session:", e.message); return null; });
 
+  // The range of each market tile: from the account, or from this browser when signed out.
+  const ranges = user ? getSettings(user).then((s) => s.ranges).catch(() => null) : Promise.resolve(parseRanges(q.get("ranges")));
+
   // The day changes at midnight where the person is.
   const wxSoon = settle(weather(lat, lon, imperial), "weather");
   const tzSoon = wxSoon.then((wx) => wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague");
@@ -67,7 +71,7 @@ export default async (req, context) => {
   const [wx, tz, name, markets, news, tasks, insp] = await Promise.all([
     wxSoon, tzSoon,
     place ? place : settle(placeName(lat, lon), "place"),
-    Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), m.label).then((v) => v || { label: m.label, error: true }))),
+    Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(ranges.then((r) => market(m, rangeOf(r, m))), m.label).then((v) => v || { label: m.label, error: true }))),
     newsCards(),
     user ? tzSoon.then((t) => settle(tasksCard(user, t), "tasks card")) : null,
     tzSoon.then((t) => settle(inspirationCard(user, ymdIn(t)), "inspiration card")),
