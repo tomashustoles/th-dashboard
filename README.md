@@ -75,6 +75,22 @@ All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`
 
 `npm run lint` checks the code. `npm test` checks that every theme is complete, that its text meets WCAG AA contrast in both modes, and that the page still runs in old browsers.
 
+## Customize
+
+Signed-in people choose **Customize** in the top bar to hide, replace and swap tiles. Drag a tile by its handle, or use the arrow keys on the handle and the menu next to it. On phones it is a list. Nothing is saved before **Done**.
+
+| Tiles | Swap | Hide |
+|---|---|---|
+| Greeting | no | no |
+| Weather | no | yes |
+| The two markets | with each other | yes |
+| Calendar, Inspiration, the first news card, Reminders | with each other | yes |
+
+- The tiles that are left share their row evenly, and the rows that are left share the height. Phones keep their own order until someone changes the bottom row.
+- The layout is saved with the account as tile ids, order and visibility: `{ v, markets, bottom, hidden }`. Paired devices show it after their next update, within 5 minutes, and can't change it. `lib/layout.mjs` checks it on every read and write; anything invalid or unknown gives the default.
+- **To add a tile** to the bottom row, add its id in `lib/layout.mjs`, `public/layout.js` and `CARD` and `tileName` in `public/app.js`. It starts out under Hidden tiles for everyone who has a saved layout.
+- The page asks `/api/layout` before it shows its tiles, so nothing moves while loading. Browsers that are signed out show the default right away.
+
 ## Graphs
 
 Point at a graph, tap it or drag sideways across it, or Tab to it and use the arrow keys: a tooltip shows the values of the nearest point. Esc or a tap outside closes it. `public/chart-hover.js` does this for every graph, `public/charts.js` says where the points are.

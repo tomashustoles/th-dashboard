@@ -117,7 +117,7 @@ globalThis.Date = class extends RealDate {
 if (process.env.QUIET !== "0") console.log = () => {};
 
 const ORIGIN = "https://ahoyboard.com";
-const fns = [["/api/dashboard", dashboard], ["/api/insp-image", inspImage], ["/api/design-image", designImage], ["/api/settings", settings], ["/api/drive-folders", settings], ["/api/disconnect", settings], ["/api/auth", auth], ["/api/pair", auth]];
+const fns = [["/api/dashboard", dashboard], ["/api/insp-image", inspImage], ["/api/design-image", designImage], ["/api/settings", settings], ["/api/layout", settings], ["/api/drive-folders", settings], ["/api/disconnect", settings], ["/api/auth", auth], ["/api/pair", auth]];
 
 // One browser: keeps its cookies like a real one.
 export function browser() {

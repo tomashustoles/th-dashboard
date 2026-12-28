@@ -24,6 +24,7 @@
     <button type="submit">Pair</button>
     <p class="caption" style="margin-top:24px"><a href="/">Back to the dashboard</a></p>
   </form>
-  <script>if (/wrong=1/.test(window.location.search)) document.getElementById('wrong').style.display = 'block';</script>
+  <script>try { window.localStorage.removeItem('dash.layout'); } catch (e) {}
+  if (/wrong=1/.test(window.location.search)) document.getElementById('wrong').style.display = 'block';</script>
 </body>
 </html>

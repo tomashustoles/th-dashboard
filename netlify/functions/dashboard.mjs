@@ -10,6 +10,7 @@ import { newsCards } from "../../lib/news.mjs";
 import { authEnabled, authMissing, currentUser, connection } from "../../lib/auth.mjs";
 import { googleTasks } from "../../lib/google.mjs";
 import { getSettings } from "../../lib/settings.mjs";
+import { getLayout } from "../../lib/layout.mjs";
 import { inspiration } from "../../lib/inspiration/index.mjs";
 
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
@@ -68,13 +69,14 @@ export default async (req, context) => {
   const wxSoon = settle(weather(lat, lon, imperial), "weather");
   const tzSoon = wxSoon.then((wx) => wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague");
 
-  const [wx, tz, name, markets, news, tasks, insp] = await Promise.all([
+  const [wx, tz, name, markets, news, tasks, insp, layout] = await Promise.all([
     wxSoon, tzSoon,
     place ? place : settle(placeName(lat, lon), "place"),
     Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(ranges.then((r) => market(m, rangeOf(r, m))), m.label).then((v) => v || { label: m.label, error: true }))),
     newsCards(),
     user ? tzSoon.then((t) => settle(tasksCard(user, t), "tasks card")) : null,
     tzSoon.then((t) => settle(inspirationCard(user, ymdIn(t)), "inspiration card")),
+    user ? settle(getLayout(user), "layout") : null,
   ]);
 
   const now = Date.now();
@@ -102,6 +104,8 @@ export default async (req, context) => {
     // { items } or { news: true, link }: then the second news card takes the place of Reminders.
     tasks: user ? tasks || { news: true, link: null } : null,
     inspiration: insp,
+    // { base, saved } from layout.mjs. Null: signed out, or not known right now.
+    layout,
   };
 
   return new Response(JSON.stringify(body), {

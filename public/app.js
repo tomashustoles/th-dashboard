@@ -88,6 +88,72 @@
   // Phones get the same cards in one column (.phone in style.css), 424 layout pixels wide.
   var M = 32, TOP = 64, PHONE = 700, PHONE_W = 424;
   var CARDS = ['greet', 'mk0', 'mk1', 'weather', 'cal', 'insp', 'news0', 'news1', 'tasks'];
+  // Which tiles there are and in what order: layout.js has the rules, customize.js changes them.
+  //   base   the default. The market cards mk0 and mk1 are in its order
+  //   own    this person's layout, or null for the default
+  //   draft  what is on screen while customizing, else null
+  var Layout = window.AhoyLayout, base = Layout.BASE, own = null, draft = null, editor = null, STRIP = 24;
+  var layoutKnown = false, layoutSaves = 0;       // signed in and the layout is here; how often it was saved from this page
+  var CARD = { greet: ['greet'], weather: ['weather'], calendar: ['cal'], inspiration: ['insp'], news: ['news0'], reminders: ['news1', 'tasks'] };
+  function tilesNow() { return draft || own || base; }
+  function cardsOf(id) {
+    var ids = CARD[id] || ['mk' + base.markets.indexOf(id)], out = [];
+    for (var i = 0; i < ids.length; i++) out.push($(ids[i]));
+    return out;
+  }
+  // Reminders and the second news card share one place.
+  function ownTasks() { return !!(data && data.tasks && !data.tasks.news); }
+  function showCards() {
+    var l = tilesNow(), all = Layout.all(l), order = isPhone() && l.bottom.join() !== base.bottom.join();
+    for (var i = 0; i < all.length; i++) {
+      var els = cardsOf(all[i]), off = Layout.isHidden(l, all[i]), at = l.bottom.indexOf(all[i]), n = '';
+      // Phones have their own order (style.css) until someone changes the bottom row.
+      if (order && at >= 0) n = 5 + at;
+      if (isPhone() && all[i] === base.markets[0] && l.markets[0] !== all[i]) n = 4;
+      for (var k = 0; k < els.length; k++) {
+        // Two cards in one place: the second one is for the person's own tasks.
+        var none = off || (els.length > 1 && (k === 1) !== ownTasks()), st = els[k].style;
+        st.display = none ? 'none' : 'block';
+        st.webkitOrder = st.order = n;
+      }
+    }
+  }
+  // What the server says about the layout: { base, saved }, or null when signed out. since: layoutSaves
+  // when it was asked, because an answer from before the last save is old news.
+  function takeLayout(answer, signed, since) {
+    if (since !== undefined && since !== layoutSaves) return false;
+    if (signed && !answer) return false;            // couldn't be read: keep what is here
+    var was = JSON.stringify([base, own]);
+    layoutKnown = !!signed;
+    base = answer ? answer.base : Layout.BASE; own = answer ? answer.saved : null;
+    store('layout', signed ? JSON.stringify(answer) : 'out');
+    return was !== JSON.stringify([base, own]);
+  }
+  // Before the first tile is shown. A browser that is signed out shows the default right away, as
+  // does one that got no answer in 2 seconds and doesn't remember a layout either.
+  function firstLayout() {
+    var kept = store('layout'), released = false;
+    if (kept === 'out') return;
+    Theme.cls('holding', true);
+    function end() {
+      if (released) return;
+      released = true; release = null;
+      Theme.cls('holding', false);
+      redraw();
+    }
+    release = end;
+    setTimeout(function () {
+      if (released) return;
+      try { var l = JSON.parse(kept); if (l && l.saved && Layout.valid(l.saved, l.base)) { base = l.base; own = l.saved; } } catch (e) {}
+      end();
+    }, 2000);
+    api('GET', 'api/layout', null, function (err, j) {
+      if (err || released) return;
+      takeLayout(j.layout, j.signedIn, 0);
+      end();
+    });
+  }
+  var release = null;
   // Not innerWidth: phones report the width of an overflowing page there, not of the screen.
   function screenWidth() { return document.documentElement.clientWidth || window.innerWidth; }
   function layout() {
@@ -96,6 +162,7 @@
     var zooms = 'zoom' in st && !/Firefox/.test(navigator.userAgent);
     var phone = vw < PHONE;
     Theme.cls('phone', phone);
+    showCards();
     if (phone) {
       Theme.cls('scrolls', true);
       st.width = (zooms ? PHONE_W : vw) + 'px'; st.height = 'auto';
@@ -104,6 +171,7 @@
         var cs = $(CARDS[i]).style;
         cs.left = cs.top = cs.width = cs.height = '';
       }
+      if (editor) editor.sync();
       return;
     }
     var s = opts.scale ? parseFloat(opts.scale) : Math.min(vw / W, vh / H);
@@ -120,28 +188,16 @@
       st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
     }
 
-    var G = Theme.now.gap, col = (lw - 2 * M - 11 * G) / 12;
-    function x(c) { return M + c * (col + G); }
-    var avail = lh - TOP - M - 2 * G;
-    var r3 = Math.round(avail * 0.39);
-    var r1 = Math.round((avail - r3) * 4 / 7), r2 = avail - r3 - r1;
-    var y2 = TOP + r1 + G, y3 = y2 + r2 + G;
-    function place(id, c, n, top, h) {
-      var e = $(id).style;
-      var left = Math.round(x(c));
-      e.left = left + 'px'; e.width = Math.round(x(c + n)) - G - left + 'px';   // so neighbours always stay one gap apart
-      e.top = top + 'px'; e.height = h + 'px';
+    var at = Layout.place(tilesNow(), { width: lw, height: lh, gap: Theme.now.gap, top: TOP, bottom: draft ? M + STRIP : M, side: M });
+    for (var id in at) {
+      var els = cardsOf(id);
+      for (i = 0; i < els.length; i++) {
+        var e = els[i].style;
+        e.left = at[id].left + 'px'; e.width = at[id].width + 'px'; e.top = at[id].top + 'px'; e.height = at[id].height + 'px';
+      }
     }
-    place('greet', 0, 8, TOP, r1);
-    place('mk0', 0, 4, y2, r2);
-    place('mk1', 4, 4, y2, r2);
-    place('weather', 8, 4, TOP, r1 + G + r2);
-    place('cal', 0, 3, y3, r3);
-    place('insp', 3, 3, y3, r3);
-    place('news0', 6, 3, y3, r3);
-    place('news1', 9, 3, y3, r3);
-    place('tasks', 9, 3, y3, r3);
     walls(s);
+    if (editor) editor.sync();
   }
   // The buildings below the cards. s: the scale of the page, kept for when only the colours change.
   var pageScale = 1;
@@ -661,10 +717,9 @@
   // ---------- reminders (signed in) ----------
   // Without access to Google Tasks the second news card keeps this place.
   function renderTasks() {
-    var t = data.tasks, own = !!(t && !t.news);
-    $('tasks').style.display = own ? 'block' : 'none';
-    $('news1').style.display = own ? 'none' : 'block';
-    if (!own) { renderNews($('news1'), data.news[1], t && t.link); return; }
+    var t = data.tasks;
+    showCards();
+    if (!ownTasks()) { renderNews($('news1'), data.news[1], t && t.link); return; }
     var html = '<div class="hd"><span class="label">Reminders</span>' +
       (t.items.length ? '<span class="caption hd-r">' + t.items.length + ' open</span>' : '') + '</div><div class="list">';
     if (!t.items.length) html += '<div class="empty"><p class="heading">No reminders</p></div>';
@@ -685,16 +740,63 @@
     if (!a || !a.enabled) { el.innerHTML = signinNote; return; }
     if (a.name) {
       // The status refreshes every 5 minutes: don't take the focus away from the links.
-      if (el.getAttribute('data-name') === a.name) return;
-      el.setAttribute('data-name', a.name);
+      var custom = !a.paired && layoutKnown && !!window.AhoyCustomize, key = a.name + (custom ? '+' : '');
+      if (!a.paired) loadCustomize();
+      if (el.getAttribute('data-name') === key) return;
+      el.setAttribute('data-name', key);
       el.innerHTML = '<b>' + esc(a.name) + '</b> \u00b7 ' + (a.paired ? '' : '<a id="settingsLink" href="#">Settings</a> \u00b7 ') +
-        '<a id="pairLink" href="#">Pair a device</a> \u00b7 <a href="api/auth/logout">Sign out</a>';
+        (custom ? '<a id="customizeLink" href="#">Customize</a> \u00b7 ' : '') + '<a id="pairLink" href="#">Pair a device</a> \u00b7 <a href="api/auth/logout">Sign out</a>';
       $('pairLink').onclick = function () { openPair(); return false; };
       if (!a.paired) $('settingsLink').onclick = function () { openSettings(); return false; };
+      if (custom) $('customizeLink').onclick = function () { openCustomize(); return false; };
     } else {
-      el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a href="api/auth/login">Sign in with Google</a>';
+      el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a id="signInLink" href="api/auth/login">Sign in with Google</a>';
+      el.removeAttribute('data-name');
+      // Back from Google this browser has to ask for the layout again.
+      $('signInLink').onclick = function () { store('layout', null); };
     }
   }
+
+  // ---------- customize ----------
+  // customize.js is only loaded for people who can use it, never on paired devices.
+  var customizing = false, reloadLater = false;
+  function loadCustomize() {
+    if (customizing) return;
+    customizing = true;
+    addScript('customize.js').onload = function () { renderAccount(); };
+  }
+  function tileName(id) {
+    var m = base.markets.indexOf(id);
+    if (m >= 0) return data.markets[m] ? data.markets[m].label : id;
+    return { weather: 'Weather', calendar: 'Calendar', inspiration: 'Inspiration', news: data.news[0].name, reminders: ownTasks() ? 'Reminders' : data.news[1].name }[id];
+  }
+  function openCustomize() {
+    if (editor) return;
+    Hover.hide();
+    draft = tilesNow();
+    editor = window.AhoyCustomize({
+      layout: tilesNow, base: function () { return base; }, name: tileName, phone: isPhone,
+      card: function (id) { var els = cardsOf(id); return els[1] && ownTasks() ? els[1] : els[0]; },
+      change: function (l) { draft = l; redraw(); },
+      save: function (l, done) {
+        if (Layout.same(l, own || base)) return done(null);
+        api('POST', 'api/settings', { layout: l }, function (err, j) {
+          if (!err) { layoutSaves++; takeLayout(j.layout, true); }
+          done(err);
+        });
+      },
+      close: function () {
+        draft = editor = null;
+        redraw();
+        if (reloadLater) { window.location.reload(); return; }
+        if ($('customizeLink')) $('customizeLink').focus();
+      }
+    });
+    redraw();
+    editor.focus();
+  }
+  // A reload would throw away unsaved changes.
+  function reload() { if (editor) reloadLater = true; else window.location.reload(); }
   function openPair() {
     $('pairHost').innerHTML = esc(window.location.host);
     $('pairCode').innerHTML = '\u2026';
@@ -1061,6 +1163,7 @@
     s.async = true;
     s.src = src;
     document.getElementsByTagName('head')[0].appendChild(s);
+    return s;
   }
   function askConsent() {
     var box = $('consent');
@@ -1110,7 +1213,7 @@
   }
 
   function load() {
-    var x = new XMLHttpRequest(), done = false;
+    var x = new XMLHttpRequest(), done = false, since = layoutSaves;
     var timer = setTimeout(function () { if (!done) { done = true; x.abort(); failed(); } }, 30000);
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || done) return;
@@ -1121,7 +1224,7 @@
       // A new version was deployed: reload to pick up the new page.
       if (d.deploy) {
         if (deploy === null) deploy = d.deploy;
-        else if (d.deploy !== deploy) { window.location.reload(); return; }
+        else if (d.deploy !== deploy) { reload(); if (!editor) return; }
       }
       data = d;
       for (var i = 0; i < d.markets.length; i++) takeMarket(i, d.markets[i]);
@@ -1132,6 +1235,8 @@
       lastOk = new Date().getTime();
       // For theme.js: light or dark from the first paint of the next visit.
       if (d.weather && d.weather.today && d.weather.today.sunrise) store('sun', d.weather.today.sunrise + ',' + d.weather.today.sunset);
+      var signed = !!(d.auth && d.auth.name), moved = takeLayout(d.layout, signed, since);
+      if (release) release(); else if (moved && !draft) layout();
       try { render(); } catch (e) { if (window.console) console.log(e); }
       loadOthers();
       try { analytics(d); } catch (e) {}
@@ -1184,6 +1289,7 @@
     if (settingsOpen()) return settingsKey(e, key);
     if (key === 84 && !e.ctrlKey && !e.metaKey && !e.altKey) cycleTheme();  // T
     else if (themesOpen()) return themesKey(e, key);
+    else if (editor) return editor.key(e, key);
   };
   document.onmousemove = wake;
   var resizeTimer, lastWidth = screenWidth();
@@ -1199,6 +1305,7 @@
     document.fonts.addEventListener('loadingdone', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { redraw(); for (var i = 0; i < previews.length; i++) if (previews[i].stage) fitPreview(previews[i]); }, 50); });
   }
   Hover.start();
+  firstLayout();
   layout();
   applyTheme();
   tick();
@@ -1208,5 +1315,5 @@
   setInterval(tick, 1000);
   setInterval(load, REFRESH);
   // Reload the whole page every 6 hours: picks up new deploys and keeps an old browser fresh.
-  setTimeout(function () { window.location.reload(); }, 6 * 3600 * 1000);
+  setTimeout(reload, 6 * 3600 * 1000);
 })();
