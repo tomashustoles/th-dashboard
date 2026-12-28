@@ -74,7 +74,12 @@ for (const theme of themes) {
     const graphs = [AhoyCharts.hourly(style, hours, 400, false, 180), AhoyCharts.hourly(style, hours.slice(0, 1), 300, true), AhoyCharts.year(style, 1, 300), AhoyCharts.year(style, 0, 300)];
     for (const points of [[5, 9, 2], [7, 7], Array.from({ length: 90 }, (_, i) => Math.sin(i))]) graphs.push(AhoyCharts.spark(style, points, points[0], 400));
     for (const g of graphs) { assert.ok(g.length > 40); assert.doesNotMatch(g, /NaN|undefined|Infinity|(width|height)="-/); }
-    const names = [...read("app.js").match(/var ICON = \{([\s\S]*?)\n  \};/)[1].matchAll(/^    '?([a-z-]+)'?: /gm)].map((m) => m[1]);
+    // Every price can be pointed at, inside the graph, also those a simplified line leaves out.
+    const year = Array.from({ length: 366 }, (_, i) => 100 + Math.sin(i / 9) * 20), q = AhoyCharts.sparkAt(style, year, 100, 400);
+    assert.equal(q.xs.length, 366);
+    assert.ok(q.xs.every((x, i) => x >= 0 && x <= 400 && (!i || x > q.xs[i - 1])) && q.ys.every((y) => y >= 0 && y <= 64));
+    assert.equal(AhoyCharts.hourlyAt(style, hours, 400, 180).xs.length, hours.length);
+    const names = [...read("app.js").match(/var ICON = \{([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}'?([a-z-]+)'?: /gm)].map((m) => m[1]);
     assert.ok(names.length > 10);
     if (theme.icons) assert.deepEqual(Object.keys(theme.icons).sort(), names.sort());
     for (const svg of Object.values(theme.icons || {})) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
@@ -94,9 +99,9 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "charts.js", "walls.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "charts.js", "walls.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
 });

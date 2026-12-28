@@ -70,7 +70,7 @@
   // ---------- Brut: solid discs, arches and quarter circles, a hairline apart ----------
   // Classes: a b c are the three inks as fills, gap is a shape in the colour of the card.
   function brut() {
-    var k, sun = '', sunSmall = '', i = {};
+    var k, sun = '', i = {};
     for (k = 0; k < 8; k++) sun += '<rect class="a" x="53" y="3" width="14" height="19" transform="rotate(' + k * 45 + ' 60 60)"/>';
     // A cloud is a quarter circle, an arch and a quarter circle.
     function cloud(x, y, c1, c2, c3) {

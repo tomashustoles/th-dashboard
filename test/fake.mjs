@@ -105,6 +105,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (u.host === "www.theguardian.com") return world.guardianDown ? no(500) : reply(rss(world.news.guardian));
   if (u.host === "rss.nytimes.com") return world.nytDown ? no(500) : reply(rss(world.news.nyt));
+  if (u.host === "api.exchange.coinbase.com" && world.coinbase) return reply(world.coinbase(u));
   return no(503); // weather, markets, place names
 };
 

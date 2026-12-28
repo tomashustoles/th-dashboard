@@ -1,7 +1,7 @@
 // The Settings dialog. Signed in only, and never from a paired device.
 //
 // GET  /api/settings          everything the dialog shows
-// POST /api/settings          any of { source, topic, folder, dismiss }, saved at once
+// POST /api/settings          any of { source, topic, folder, dismiss, ranges }, saved at once
 // GET  /api/drive-folders     ?q=part of a name: folders to choose from
 // POST /api/disconnect        { service: "drive" | "tasks" }
 

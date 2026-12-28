@@ -46,12 +46,8 @@
     }
     return out;
   }
-  function fmt(n, d) {
-    if (n == null || isNaN(n)) return '–';
-    var neg = n < 0, s = Math.abs(n).toFixed(d), parts = s.split('.');
-    var whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return (neg ? '−' : '') + whole + (parts[1] ? '.' + parts[1] : '');
-  }
+  var Format = window.AhoyFormat, Hover = window.AhoyHover;   // numbers and dates, and pointing at the graphs, from chart-hover.js
+  var fmt = Format.num;
   // "Now" at the dashboard's location. Read it with getUTC* methods only.
   function now() { return new Date(new Date().getTime() + skew + offset * 60000); }
   function deg(t) { return (t < 0 ? '\u2212' + (-t) : '' + t) + '\u00b0'; }
@@ -66,7 +62,7 @@
   // ---------- options ----------
   var q = query();
   var OPTIONS = ['lat', 'lon', 'place', 'geo', 'theme', 'style', 'units', 'scale'];
-  if (q.reset) { var ks = OPTIONS; for (var r = 0; r < ks.length; r++) store(ks[r], null); }
+  if (q.reset) { var ks = OPTIONS.concat('ranges'); for (var r = 0; r < ks.length; r++) store(ks[r], null); }
   var opts = {};
   (function () {
     var ks = OPTIONS;
@@ -267,9 +263,8 @@
       var cls = day === today ? 'today' : day < today ? 'muted' : (col > 4 ? 'muted' : '');
       html += '<td><span class="' + cls + '">' + day + '</span></td>';
     }
-    html += '</tr></table><div class="yp" id="yp"></div>';
-    $('cal').innerHTML = html;
-    renderYear(d);
+    html += '</tr></table><div class="yp" id="yp" data-f="year"></div>';
+    Hover.redraw($('cal'), function () { $('cal').innerHTML = html; renderYear(d); });
   }
 
   function renderYear(d) {
@@ -282,6 +277,10 @@
     el.innerHTML = '<div><span class="value">' + pct.toFixed(2) + '%</span> <span class="muted small">of ' + y + '</span>' +
       '<span class="caption" style="float:right;line-height:24px">Day ' + doy + ' of ' + total + '</span></div>' +
       Charts.year(Theme.now.chart, pct / 100, inner('cal'));
+    var tip = Format.yearTip(doy, total, isoWeek(d), y), live = pointing();
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Year progress ' + pct.toFixed(2) + '%. ' + Format.tipText(tip));
+    if (live) { el.setAttribute('data-hv', 'year'); el.setAttribute('tabindex', '0'); } else { el.removeAttribute('data-hv'); el.removeAttribute('tabindex'); }
+    Hover.set('year', live ? { xs: [inner('cal') / 2], ys: null, w: inner('cal'), h: el.offsetHeight, whole: true, tip: function () { return tip; } } : null);
   }
 
   function renderStatus() {
@@ -312,7 +311,8 @@
   function icon(name, set) { return (set || Theme.icons)[name] || '<svg viewBox="0 0 24 24">' + (ICON[name] || ICON.cloud) + '</svg>'; }
 
   // ---------- weather ----------
-  function renderWeather() {
+  function renderWeather() { Hover.redraw($('weather'), drawWeather); }
+  function drawWeather() {
     var w = data.weather, el = $('weather');
     var head = '<div class="hd"><span class="label">' + esc(data.place || 'Weather') + '</span>';
     if (!w) {
@@ -339,7 +339,15 @@
     el.innerHTML = html;
     // The graph takes the room down to the last row.
     var box = el.querySelector('.wx-chart'), room = el.querySelector('.wx-stats').offsetTop - box.offsetTop - 20;
-    box.innerHTML = Charts.hourly(Theme.now.chart, w.hourly, inner('weather'), isPhone(), Math.max(132, Math.min(240, room)));
+    var style = Theme.now.chart, wide = inner('weather'), high = style === 'line' ? 132 : Math.max(132, Math.min(240, room)), hours = w.hourly;
+    var about = 'Forecast for the next hours. ', i;
+    for (i = 0; i < hours.length; i++) about += (i ? ', ' : '') + hours[i].label + ' ' + deg(hours[i].temp);
+    box.innerHTML = graphHtml('weather', Charts.hourly(style, hours, wide, isPhone(), high), wide, high, about + '.', pointing());
+    var at = hours.length && Charts.hourlyAt(style, hours, wide, high);
+    Hover.set('weather', pointing() && at ? {
+      xs: at.xs, ys: at.ys, w: wide, h: high, down: at.base, inside: style === 'blocks', gap: 26,
+      tip: function (k) { return Format.weatherTip(hours[k], w.windUnit); }, key: function (k) { return hours[k].label; }
+    } : null);
     fitWeather(el, Theme.now.tempSize);
   }
 
@@ -353,22 +361,167 @@
     shrink(el.querySelector('.wx-temp'), pic, size);
   }
 
-  // ---------- markets ----------
-  function marketHtml(m, width, style) {
-    var head = '<div class="hd"><span class="label">' + esc(m.label) + '</span>';
-    if (m.error) return head + '</div><div class="err"><p class="title">Price unavailable</p><span class="caption">Trying again in 5 minutes.</span></div>';
-    var up = m.change >= 0, d = m.decimals;
-    return head + '<span class="caption hd-r">' + esc(m.source) + (m.open ? '' : ' \u00b7 Market closed') + '</span></div>' +
-      '<div class="price"><span>' + esc(m.prefix) + fmt(m.price, d) + '</span></div>' +
-      '<div class="chg small"><i class="dot ' + (up ? 'go' : 'down') + '"></i>' + esc(m.period) + ' ' +
-        (up ? '+' : '\u2212') + esc(m.prefix) + fmt(Math.abs(m.change), d) + ' (' + (up ? '+' : '\u2212') + Math.abs(m.changePct).toFixed(2) + '%)</div>' +
-      '<div class="hl caption"><div>High ' + esc(m.prefix) + fmt(m.high, d) + '</div><div>Low ' + esc(m.prefix) + fmt(m.low, d) + '</div></div>' +
-      '<div class="spark">' + Charts.spark(style || Theme.now.chart, m.points, m.prev, width) + '</div>';
+  // ---------- graphs you can point at ----------
+  // Paired devices only show things: no switch, no tooltip.
+  function pointing() { return !(data && data.auth && data.auth.paired); }
+  // live: a stop for Tab, moved through with the arrow keys. Else just an image with a description.
+  function graphHtml(id, svg, w, h, about, live) {
+    return '<div class="graph"' + (live ? ' data-hv="' + id + '" data-f="' + id + '" tabindex="0" role="slider" aria-orientation="horizontal"' : ' role="img"') +
+      ' aria-label="' + esc(about) + '" style="width:' + w + 'px;height:' + h + 'px">' + svg + '</div>';
   }
-  function renderMarket(el, m) {
-    if (!m) return;
-    el.innerHTML = marketHtml(m, inner(el.id));
-    if (!m.error) shrink(el.querySelector('.price'), el.querySelector('.hl'), Theme.now.priceSize);
+
+  // ---------- markets ----------
+  // Each tile has two ranges, 24h and 12m. The dashboard request brings the chosen one, loadRange the other.
+  // tile: what /api/dashboard sent for it, and
+  //   views    { '12m': {...}, '24h': {...} }, as far as they are here
+  //   range    the one on screen
+  //   want     the one asked for that is still loading
+  //   problem  { text, range }: a message, with Retry when there is a range to try again
+  var tiles = [], SLOW = 400, GIVE_UP = 15000;
+  var unsaved = {};        // key -> range: chosen here, not yet confirmed by the account
+  function otherRange(r) { return r === '12m' ? '24h' : '12m'; }
+  function signedIn() { return !!(data && data.auth && data.auth.name); }
+
+  // In this browser: "BTC-USD:24h,^GSPC:12m"
+  function savedRanges() {
+    var out = {}, list = (store('ranges') || '').split(',');
+    for (var i = 0; i < list.length; i++) { var at = list[i].lastIndexOf(':'); if (at > 0) out[list[i].slice(0, at)] = list[i].slice(at + 1); }
+    return out;
+  }
+  function saveRange(key, range) {
+    if (signedIn()) {
+      var patch = { ranges: {} };
+      patch.ranges[key] = unsaved[key] = range;
+      api('POST', 'api/settings', patch, function (err) {
+        if (unsaved[key] !== range) return;             // changed again since
+        if (!err) { delete unsaved[key]; return; }
+        for (var i = 0; i < tiles.length; i++) if (tiles[i].key === key) { tiles[i].problem = { text: 'Couldn\u2019t save' }; drawMarket(i); }
+      });
+      return;
+    }
+    var all = savedRanges(), list = [];
+    all[key] = range;
+    for (var k in all) list.push(k + ':' + all[k]);
+    store('ranges', list.join(','));
+  }
+
+  function takeMarket(i, m) {
+    var old = tiles[i], t = {}, k;
+    if (m.error) { tiles[i] = { label: m.label, error: true, views: {} }; return; }
+    for (k in m) if (k !== 'view' && k !== 'range') t[k] = m[k];
+    var same = old && old.key === m.key && old.session === m.session;   // a new session: yesterday's lines are no use
+    t.views = {};
+    if (same) for (k in old.views) t.views[k] = old.views[k];
+    if (Format.usable(m.view)) t.views[m.range] = m.view;
+    t.want = same ? old.want : null;
+    t.loading = old && old.key === m.key ? old.loading : {};
+    var choice = unsaved[m.key] || (signedIn() ? '' : savedRanges()[m.key]) || m.range;
+    if (choice !== '24h' && choice !== '12m') choice = m.range;
+    t.range = t.views[choice] ? choice : t.views[otherRange(choice)] ? otherRange(choice) : null;
+    if (t.range !== choice) t.problem = { text: 'Couldn\u2019t load', range: choice };
+    else if (same && old.problem && old.problem.range && !t.views[old.problem.range]) t.problem = old.problem;
+    tiles[i] = t;
+  }
+  function loadRange(i, range) {
+    var key = tiles[i].key, loading = tiles[i].loading, done = false;
+    if (loading[range]) return;
+    loading[range] = true;
+    function end(err, m) {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      loading[range] = false;
+      var t = tiles[i];
+      if (t.key !== key) return;
+      var good = !err && Format.usable(m.view) && m.session === t.session;
+      if (good) t.views[range] = m.view;
+      if (t.want === range) {
+        t.want = null;
+        if (good) showRange(i, range); else { t.problem = { text: 'Couldn\u2019t load', range: range }; drawMarket(i); }
+      } else if (good && !t.range) { t.range = range; drawMarket(i); }   // nothing on screen yet: better this than nothing
+    }
+    var timer = setTimeout(function () { end('slow'); }, GIVE_UP);
+    api('GET', 'api/market?key=' + encodeURIComponent(key) + '&range=' + range, null, end);
+  }
+  function showRange(i, range) {
+    var t = tiles[i];
+    t.range = range; t.want = null; t.problem = null;
+    drawMarket(i, true);
+    saveRange(t.key, range);
+  }
+  function chooseRange(i, range) {
+    var t = tiles[i];
+    if (range === t.range) { if (t.want || t.problem) { t.want = t.problem = null; drawMarket(i); } return; }
+    if (t.views[range]) return showRange(i, range);
+    t.want = range; t.problem = null;
+    drawMarket(i);
+    setTimeout(function () { if (tiles[i].want === range) drawMarket(i); }, SLOW);
+    t.wantedAt = new Date().getTime();
+    loadRange(i, range);
+  }
+
+  // o: { width, style, live }. Without o.live there is no switch and nothing to point at.
+  function marketHtml(t, id, o) {
+    var head = '<div class="hd"><span class="label">' + esc(t.label) + '</span>', d = t.decimals, range = t.range, v = range && Format.latest(t, range);
+    if (t.error) return head + '</div><div class="err"><p class="title">Price unavailable</p><span class="caption">Trying again in 5 minutes.</span></div>';
+    if (o.live) {
+      head += '<span class="ranges" role="group" aria-label="' + esc(t.label) + ' range">';
+      for (var i = 0, all = ['24h', '12m']; i < 2; i++) {
+        head += '<button type="button" class="caption' + (all[i] === range ? ' on' : '') + '" data-range="' + all[i] + '" data-f="range-' + all[i] + '" aria-pressed="' + (all[i] === range) + '"' +
+          (t.want === all[i] ? ' aria-busy="true"' : '') + ' title="' + (all[i] === '12m' ? 'Last 12 months' : t.allDay ? 'Last 24 hours' : 'Latest trading day') + '">' + Format.rangeName(t, all[i]) + '</button>';
+      }
+      head += '</span>';
+    }
+    var html = head + '<span class="caption hd-r">' + esc(t.source) + (t.open ? '' : ' \u00b7 Market closed') + '</span></div>' +
+      '<div class="price"><span>' + esc(t.prefix) + fmt(t.price, d) + '</span></div>';
+    if (v) {
+      html += '<div class="chg small"><i class="dot ' + (t.price >= v.start ? 'go' : 'down') + '"></i>' + esc(Format.period(t, range)) + ' ' + esc(Format.changeText(t.price, v.start, t.prefix, d)) + '</div>' +
+        '<div class="hl caption"><div>High ' + esc(t.prefix) + fmt(v.high, d) + '</div><div>Low ' + esc(t.prefix) + fmt(v.low, d) + '</div></div>' +
+        '<div class="spark">' + graphHtml(id, Charts.spark(o.style, v.p, v.start, o.width), o.width, 64, Format.marketSummary(t, range), o.live) + '</div>';
+    }
+    if (!o.live) return html;
+    if (t.problem) {
+      html += '<div class="mk-note caption' + (v ? '' : ' alone') + '" role="alert">' + t.problem.text + (t.problem.range ? ' <button type="button" class="caption" data-range="' + t.problem.range + '" data-retry="1" data-f="retry">Retry</button>' : '') + '</div>';
+    } else if (t.want && new Date().getTime() - t.wantedAt >= SLOW) html += '<div class="mk-note caption" role="status">Loading</div>';
+    return html;
+  }
+  function drawMarket(i, swap) {
+    var t = tiles[i], el = $('mk' + i), id = 'mk' + i, w = inner(id), live = pointing();
+    if (!t) return;
+    Hover.redraw(el, function () {
+      el.innerHTML = marketHtml(t, id, { width: w, style: Theme.now.chart, live: live });
+      if (t.error) { Hover.set(id, null); return; }
+      if (swap) { Hover.hide(); el.querySelector('.graph').className += ' swap'; }
+      fitHead(el, t);
+      var hl = el.querySelector('.hl');
+      if (hl) shrink(el.querySelector('.price'), hl, Theme.now.priceSize);
+      if (!live || !t.range) { Hover.set(id, null); return; }
+      var v = Format.latest(t, t.range), at = Charts.sparkAt(Theme.now.chart, v.p, v.start, w), range = t.range;
+      Hover.set(id, {
+        xs: at.xs, ys: at.ys, w: w, h: 64,
+        tip: function (k) { return Format.marketTip(t, range, k, { tz: data.tz, offset: offset }); },
+        key: function (k) { return range + v.t[k]; }
+      });
+    });
+  }
+  // Name, switch and source share one line. On narrow cards the source gets shorter, not the switch.
+  function fitHead(el, t) {
+    var r = el.querySelector('.hd-r'), left = r.previousSibling, shorter = t.open ? [] : [t.source + ' \u00b7 Closed', 'Closed'];
+    while (shorter.length && (r.offsetTop > left.offsetTop + 4 || r.offsetLeft < left.offsetLeft + left.offsetWidth + 8)) r.innerHTML = esc(shorter.shift());
+  }
+  function clickMarket(i) {
+    return function (e) {
+      e = e || window.event;
+      var b = e.target || e.srcElement, range = b.getAttribute && b.getAttribute('data-range');
+      if (!range) return;
+      // Retry goes away with the message: keep the focus on the switch.
+      if (b.getAttribute('data-retry')) { var s = $('mk' + i).querySelector('[data-f="range-' + range + '"]'); if (s) s.focus(); }
+      chooseRange(i, range);
+    };
+  }
+  // The chosen range is on screen: get the other one, so switching needs no waiting.
+  function loadOthers() {
+    if (!pointing()) return;
+    for (var i = 0; i < tiles.length; i++) if (!tiles[i].error && !(tiles[i].problem && !tiles[i].range && tiles[i].loading[otherRange(tiles[i].problem.range)])) loadRange(i, otherRange(tiles[i].range || (tiles[i].problem && tiles[i].problem.range) || '12m'));
   }
   // A big number next to something on its right: make it smaller until both fit.
   function shrink(el, right, size) {
@@ -561,18 +714,18 @@
   // Every card shows a small dashboard made of the real cards, with that theme's variables set on it.
   // A preview is built when it scrolls into view, so fonts load only for previews you can see.
   var PV_W = 960, PV_H = 624, returnFocus = null, previews = [];
-  var SAMPLE = { label: 'BTC-USD', prefix: '$', decimals: 0, price: 97412, prev: 96320, change: 1092, changePct: 1.13, high: 97834, low: 95523, source: 'Coinbase', period: '24h', open: true,
-    points: [96320, 96180, 95900, 96050, 96420, 96300, 96750, 96640, 97050, 96900, 97200, 97010, 97380, 97250, 97600, 97412] };
+  var SAMPLE = { label: 'BTC-USD', prefix: '$', decimals: 0, price: 97412, source: 'Coinbase', open: true, allDay: true, range: '24h', views: { '24h': { start: 96320, high: 97834, low: 95523,
+    p: [96320, 96180, 95900, 96050, 96420, 96300, 96750, 96640, 97050, 96900, 97200, 97010, 97380, 97250, 97600, 97412], t: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } } };
   var SAMPLE_HOURS = [['Now', 9, 0], ['14:00', 12, 0], ['17:00', 11, 20], ['20:00', 7, 60], ['23:00', 5, 80], ['02:00', 4, 40]];
   function previewHtml(id) {
     var t = Theme.tokens(id, Theme.dark), g = t.gap, icons = Theme.iconsOf(id), w1 = 488, w2 = PV_W - 56 - w1 - g, h = PV_H - 80, h1 = h - 268 - g, h2 = 268;
-    var d = now(), w = data && data.weather, m = data && data.markets && data.markets[0], hours = [];
+    var d = now(), w = data && data.weather, m = tiles[0], hours = [];
     for (var i = 0; i < 6; i++) hours.push(w && w.hourly[i] || { label: SAMPLE_HOURS[i][0], temp: SAMPLE_HOURS[i][1], rain: SAMPLE_HOURS[i][2] });
     function card(cls, x, y, wd, h, html) { return '<div class="card ' + cls + '" style="left:' + x + 'px;top:' + y + 'px;width:' + wd + 'px;height:' + h + 'px">' + html + '</div>'; }
     return '<span class="brand">Ahoy<span>Board</span></span>' +
       card('hero', 28, 52, w1, h1, '<div class="hd"><span class="label">' + esc(data && data.place || 'Prague') + ' \u00b7 Week ' + isoWeek(d) + '</span></div>' +
         '<div class="display">' + greetingWord(d) + ',<br>it\u2019s <span class="accent">' + hm(d) + '</span>.</div>') +
-      card('market', 28, 52 + h1 + g, w1, h2, marketHtml(m && !m.error ? m : SAMPLE, w1 - 64, t.chart)) +
+      card('market', 28, 52 + h1 + g, w1, h2, marketHtml(m && m.range ? m : SAMPLE, 'preview', { width: w1 - 64, style: t.chart })) +
       card('sky', 28 + w1 + g, 52, w2, h, '<div class="hd"><span class="label">Weather</span></div><div class="wx-top"><div class="wx-temp"><span>' + deg(w ? w.now.temp : 9) + '</span></div>' +
         '<div class="wx-icon">' + icon(w ? w.now.icon : 'partly', icons) + '</div><div class="wx-cond"><span class="heading">' + esc(w ? w.now.text : 'Partly cloudy') + '</span></div></div>' +
         '<div class="wx-chart">' + Charts.hourly(t.chart, hours, w2 - 64, false, 240) + '</div>');
@@ -876,8 +1029,8 @@
 
   function render() {
     renderWeather();
-    renderMarket($('mk0'), data.markets[0]);
-    renderMarket($('mk1'), data.markets[1]);
+    drawMarket(0);
+    drawMarket(1);
     renderNews($('news0'), data.news[0]);
     renderTasks();
     renderAccount();
@@ -940,6 +1093,7 @@
     if (opts.lat && opts.lon) { p.push('lat=' + encodeURIComponent(opts.lat), 'lon=' + encodeURIComponent(opts.lon)); }
     if (opts.place) p.push('place=' + encodeURIComponent(opts.place));
     if (opts.units) p.push('units=' + encodeURIComponent(opts.units));
+    if (store('ranges')) p.push('ranges=' + encodeURIComponent(store('ranges')));
     p.push('_=' + new Date().getTime());
     return (window.DASHBOARD_API || 'api/dashboard') + '?' + p.join('&');
   }
@@ -959,6 +1113,7 @@
         else if (d.deploy !== deploy) { window.location.reload(); return; }
       }
       data = d;
+      for (var i = 0; i < d.markets.length; i++) takeMarket(i, d.markets[i]);
       inspBad = {};                 // an image that didn't load gets another chance
       skew = d.now - new Date().getTime();
       if (Math.abs(skew) < 3000) skew = 0;
@@ -967,6 +1122,7 @@
       // For theme.js: light or dark from the first paint of the next visit.
       if (d.weather && d.weather.today && d.weather.today.sunrise) store('sun', d.weather.today.sunrise + ',' + d.weather.today.sunset);
       try { render(); } catch (e) { if (window.console) console.log(e); }
+      loadOthers();
       try { analytics(d); } catch (e) {}
     };
     x.open('GET', url(), true);
@@ -996,6 +1152,8 @@
 
   // ---------- start ----------
   $('themeBtn').onclick = cycleTheme;
+  $('mk0').onclick = clickMarket(0);
+  $('mk1').onclick = clickMarket(1);
   $('insp').onclick = nextInspiration;
   $('inspImg').onkeydown = function (e) {
     e = e || window.event;
@@ -1029,6 +1187,7 @@
   if (document.fonts && document.fonts.addEventListener) {
     document.fonts.addEventListener('loadingdone', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { redraw(); for (var i = 0; i < previews.length; i++) if (previews[i].stage) fitPreview(previews[i]); }, 50); });
   }
+  Hover.start();
   layout();
   applyTheme();
   tick();

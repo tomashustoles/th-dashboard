@@ -400,3 +400,40 @@ test("signing out everywhere ends old sessions for good and drops the connection
   assert.deepEqual((await b.board()).tasks.link, { service: "tasks", again: true });
   assert.equal((await b.get("/api/settings")).source, "mine");
 });
+
+// ---------- chart ranges ----------
+
+test("chart range: saved to the account next to the other settings, 12 months by default", async () => {
+  const b = await ready("anna");
+  assert.equal((await b.post("/api/settings", { ranges: { "BTC-USD": "24h" } })).status, 200);
+  assert.equal((await b.post("/api/settings", { ranges: { "^GSPC": "12m" } })).status, 200);
+  assert.equal((await b.post("/api/settings", { topic: "nature" })).status, 200);
+  const s = JSON.parse(blobs.settings.get("anna").value);
+  assert.deepEqual(s.ranges, { "BTC-USD": "24h", "^GSPC": "12m" });
+  assert.equal(s.topic, "nature");
+});
+
+test("chart range: nonsense is refused, and a paired device can't change it", async () => {
+  const b = await ready("anna");
+  for (const ranges of [{ "BTC-USD": "5y" }, { DOGE: "24h" }]) assert.equal((await b.post("/api/settings", { ranges })).status, 400);
+  const d = await paired(b);
+  assert.equal((await d.post("/api/settings", { ranges: { "BTC-USD": "24h" } })).status, 403);
+});
+
+test("chart range: the dashboard sends the account's, or the browser's when signed out", async () => {
+  const b = await ready("anna"), d = await paired(b), out = browser(), day = 86400, now = world.now / 1000;
+  world.coinbase = (u) => {
+    if (u.pathname.endsWith("/ticker")) return { price: "110", time: new Date(world.now).toISOString() };
+    const step = +u.searchParams.get("granularity"), from = step === day ? Date.parse(u.searchParams.get("start")) / 1000 : now - day;
+    return Array.from({ length: step === day ? 250 : 96 }, (_, i) => [from + i * step, 90, 120, 100, 105, 1]);
+  };
+  await b.post("/api/settings", { ranges: { "BTC-USD": "24h" } });
+  for (const who of [b, d]) {
+    const m = (await who.get("/api/dashboard?ranges=BTC-USD:12m")).markets[0];
+    assert.equal(m.range, "24h");
+    assert.ok(m.view.p.length > 90);
+  }
+  assert.equal((await d.board()).auth.paired, true);
+  assert.equal((await out.board()).markets[0].range, "12m");
+  assert.equal((await out.get("/api/dashboard?ranges=BTC-USD:24h")).markets[0].range, "24h");
+});

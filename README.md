@@ -13,8 +13,8 @@ Anyone who opens it sees the public dashboard. Signing in with Google adds your 
 ```
 iMac browser ──(one JSON request every 5 min)──▶ Netlify function /api/dashboard
                                                    ├─ Open-Meteo (weather, no key)
-                                                   ├─ Coinbase → CoinGecko (BTC)
-                                                   ├─ Yahoo Finance → Stooq (S&P 500)
+                                                   ├─ Coinbase (BTC; latest price from CoinGecko if it fails)
+                                                   ├─ Yahoo Finance (S&P 500; latest price from Stooq if it fails)
                                                    ├─ RSS feeds (news)
                                                    └─ signed in: Google Tasks, Google Drive
 ```
@@ -72,7 +72,24 @@ All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`
 - `public/style.css` has no colours of its own and no rules for a particular theme.
 - Fonts are in `public/fonts` with their licences (`LICENSES.txt`). They load only for the active theme and the previews on screen.
 
-`npm test` checks that every theme is complete, that its text meets WCAG AA contrast in both modes, and that the page still runs in old browsers.
+`npm run lint` checks the code. `npm test` checks that every theme is complete, that its text meets WCAG AA contrast in both modes, and that the page still runs in old browsers.
+
+## Graphs
+
+Point at a graph, tap it or drag sideways across it, or Tab to it and use the arrow keys: a tooltip shows the values of the nearest point. Esc or a tap outside closes it. `public/chart-hover.js` does this for every graph, `public/charts.js` says where the points are.
+
+Each market tile has two ranges, chosen next to its name:
+
+| Range | Points | Starts at (dotted line) |
+|---|---|---|
+| `24H` (BTC) | every 15 minutes | the price 24 hours ago |
+| `1D` (S&P 500) | every 5 minutes of the latest session | the close before it |
+| `12M` (default) | one close a day, and the latest price | the close on the same date last year, or the last trading day before it |
+
+- High and Low are the real ones of the range, from every day or interval. Missing prices are left out, never filled in.
+- The daily history is asked for once a day and kept in Netlify Blobs (`markets`). The latest price is at most a minute old when the page asks, every 5 minutes.
+- If a source fails, the last good line stays for up to an hour with the backup's latest price. After that the tile shows the price and "Couldn't load".
+- The choice is saved with the account, or in the browser when signed out. Paired devices show the account's choice, without a switch or tooltips.
 
 ## Swap news, markets or clocks
 
