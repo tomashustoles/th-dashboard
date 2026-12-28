@@ -84,12 +84,13 @@
   })();
   var mode = opts.theme || 'auto';        // light or dark
   var Theme = window.AhoyTheme;           // the look, from theme.js and themes.js
+  var Charts = window.AhoyCharts;         // the graphs, from charts.js
 
   // ---------- layout ----------
-  // 12 columns with gutters and 32 px margins, stretched to the full screen width.
+  // 12 columns with the theme's gutters and 32 px margins, stretched to the full screen width.
   // Text size follows the screen too (1.0 on a 1680 x 1050 panel), within limits.
   // Phones get the same cards in one column (.phone in style.css), 424 layout pixels wide.
-  var M = 32, G = 16, TOP = 64, PHONE = 700, PHONE_W = 424;
+  var M = 32, TOP = 64, PHONE = 700, PHONE_W = 424;
   var CARDS = ['greet', 'mk0', 'mk1', 'weather', 'cal', 'insp', 'news0', 'news1', 'tasks'];
   // Not innerWidth: phones report the width of an overflowing page there, not of the screen.
   function screenWidth() { return document.documentElement.clientWidth || window.innerWidth; }
@@ -123,10 +124,9 @@
       st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
     }
 
-    var gx = Theme.now.gap;                   // themes without boxes need more room between columns
-    var col = (lw - 2 * M - 11 * gx) / 12;
-    function x(c) { return M + c * (col + gx); }
-    function span(n) { return n * col + (n - 1) * gx; }
+    var G = Theme.now.gap, col = (lw - 2 * M - 11 * G) / 12;
+    function x(c) { return M + c * (col + G); }
+    function span(n) { return n * col + (n - 1) * G; }
     var avail = lh - TOP - M - 2 * G;
     var r3 = Math.round(avail * 0.39);
     var r1 = Math.round((avail - r3) * 4 / 7), r2 = avail - r3 - r1;
@@ -147,8 +147,7 @@
     place('tasks', 9, 3, y3, r3);
   }
   // Inner width of a card, for the charts.
-  // Dots and labels reach a little past it: into the padding, or 5 px in from the edge without padding.
-  function inner(id) { return Math.max(200, Math.floor($(id).clientWidth - 2 * Theme.now.padX) - (Theme.now.padX < 5 ? 5 : 0)) || 464; }
+  function inner(id) { return Math.max(200, Math.floor($(id).clientWidth - 64)) || 464; }
 
   // ---------- light and dark, and the theme ----------
   // Two separate settings: mode (auto, light, dark) and theme. Changing one never touches the other.
@@ -218,31 +217,14 @@
   function fitGreeting() {
     var el = $('greeting'), card = $('greet'), size = Theme.now.displaySize, line = Theme.now.displayLine / size;
     el.style.fontSize = el.style.lineHeight = '';
-    if (isPhone()) return fitMotif(card, Theme.now);     // the card grows with the text there
+    if (isPhone()) return;                               // the card grows with the text there
     var room = card.clientHeight - 24 - 40 - 12;         // bottom padding, clocks, air
     while (size > 32 && el.offsetTop + el.offsetHeight > room) {
       size -= 4;
       el.style.fontSize = size + 'px'; el.style.lineHeight = Math.round(size * line) + 'px';
     }
-    fitMotif(card, Theme.now);
   }
   function isPhone() { return /(^| )phone( |$)/.test(document.documentElement.className); }
-  // The shape in the corner gives way to the greeting and the clocks: smaller when they need the room, gone when they need it all.
-  function fitMotif(card, tokens) {
-    var full = tokens.motifSize.split(' '), w = parseFloat(full[0]), h = parseFloat(full[1]), k = 1;
-    card.style.backgroundSize = '';
-    if (!w || !document.createRange) return;
-    var range = document.createRange(), box = card.getBoundingClientRect(), z = box.width / card.offsetWidth || 1;
-    range.selectNodeContents(card.querySelector('.display'));
-    var i, rects = [].slice.call(range.getClientRects()), clocks = card.querySelectorAll('.clock');
-    for (i = 0; i < clocks.length; i++) rects.push(clocks[i].getBoundingClientRect());
-    // For each piece of text: what is left beside it, or below it, whichever is more.
-    for (i = 0; i < rects.length; i++) {
-      k = Math.min(k, Math.max(((box.right - rects[i].right) / z - 12) / w, ((box.bottom - rects[i].bottom) / z - 4) / h));
-    }
-    if (k < 1) card.style.backgroundSize = k < 0.35 ? '0 0' : Math.round(w * k) + 'px ' + Math.round(h * k) + 'px';
-  }
-
   function renderClocks() {
     if (!data || !data.clocks) return;
     var t = new Date().getTime() + skew, html = '';
@@ -283,7 +265,7 @@
     var doy = Math.floor((d.getTime() - start) / 864e5) + 1, total = Math.round((end - start) / 864e5);
     el.innerHTML = '<div><span class="value">' + pct.toFixed(2) + '%</span> <span class="muted small">of ' + y + '</span>' +
       '<span class="caption" style="float:right;line-height:24px">Day ' + doy + ' of ' + total + '</span></div>' +
-      '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>';
+      Charts.year(Theme.now.chart, pct / 100, inner('cal'));
   }
 
   function renderStatus() {
@@ -310,37 +292,10 @@
     check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
     shirt: '<path d="M8 3L3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>'
   };
-  function icon(name) { return '<svg viewBox="0 0 24 24">' + (ICON[name] || ICON.cloud) + '</svg>'; }
+  // The theme's own drawing if it has one. set: another theme's icons, for the previews.
+  function icon(name, set) { return (set || Theme.icons)[name] || '<svg viewBox="0 0 24 24">' + (ICON[name] || ICON.cloud) + '</svg>'; }
 
   // ---------- weather ----------
-  function hourlyChart(pts, w) {
-    var h = 132, n = pts.length;
-    if (!n) return '';
-    var lo = 1e9, hi = -1e9, i;
-    for (i = 0; i < n; i++) { lo = Math.min(lo, pts[i].temp); hi = Math.max(hi, pts[i].temp); }
-    if (hi - lo < 4) { hi += 2; lo -= 2; }
-    var x0 = 16, dx = (w - 32) / Math.max(1, n - 1), yTop = 26, yBot = 70;
-    function X(k) { return x0 + k * dx; }
-    function Y(t) { return yBot - (t - lo) / (hi - lo) * (yBot - yTop); }
-    var path = '', svg = '';
-    for (i = 0; i < n; i++) path += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i].temp).toFixed(1);
-    svg += '<path class="ln" d="' + path + '" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    for (i = 0; i < n; i++) {
-      var x = X(i).toFixed(1), y = Y(pts[i].temp);
-      svg += '<circle class="' + (i ? 'dotbg' : 'dotfg') + '" cx="' + x + '" cy="' + y.toFixed(1) + '" r="4.5" stroke-width="2"/>';
-      svg += '<text class="tx t" x="' + x + '" y="' + (y - 12).toFixed(1) + '" text-anchor="middle">' + deg(pts[i].temp) + '</text>';
-      svg += '<text class="tx2" x="' + x + '" y="100" text-anchor="middle">' + esc(pts[i].label) + '</text>';
-      if (pts[i].rain >= 10 && dx < 50 && isPhone()) {  // no room for the drops
-        svg += '<text class="tx2" x="' + x + '" y="126" text-anchor="middle">' + pts[i].rain + '%</text>';
-      } else if (pts[i].rain >= 10) {
-        var sx = X(i) - (pts[i].rain >= 100 ? 23 : 19);
-        svg += '<path class="tx2" transform="translate(' + sx.toFixed(1) + ',116)" d="M4 0C4 0 0 4.5 0 7a4 4 0 0 0 8 0C8 4.5 4 0 4 0z"/>';
-        svg += '<text class="tx2" x="' + (sx + 11).toFixed(1) + '" y="126">' + pts[i].rain + '%</text>';
-      }
-    }
-    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + svg + '</svg>';
-  }
-
   function renderWeather() {
     var w = data.weather, el = $('weather');
     var head = '<div class="hd"><span class="label">' + esc(data.place || 'Weather') + '</span>';
@@ -358,7 +313,7 @@
         '<div>' + icon(a.rain.icon) + '<b>' + esc(a.rain.text) + '</b><span class="caption">' + esc(a.rain.sub) + '</span></div>' +
         '<div>' + icon('shirt') + '<b>' + esc(a.wear.text) + '</b><span class="caption">' + esc(a.wear.sub) + '</span></div>' +
       '</div>' +
-      '<div class="wx-chart">' + hourlyChart(w.hourly, inner('weather')) + '</div>' +
+      '<div class="wx-chart"></div>' +
       '<div class="wx-stats">' +
         '<div><span class="label">Humidity</span><span class="value">' + nw.humidity + '%</span></div>' +
         '<div><span class="label">Wind</span><span class="value">' + nw.wind + ' ' + w.windUnit + '</span></div>' +
@@ -366,28 +321,24 @@
         '<div><span class="label">Sunset</span><span class="value">' + t.sunsetLabel + '</span></div>' +
       '</div>';
     el.innerHTML = html;
-    shrink(el.querySelector('.wx-temp'), el.querySelector('.wx-icon'), Theme.now.tempSize);
+    // The graph takes the room down to the last row.
+    var box = el.querySelector('.wx-chart'), room = el.querySelector('.wx-stats').offsetTop - box.offsetTop - 20;
+    box.innerHTML = Charts.hourly(Theme.now.chart, w.hourly, inner('weather'), isPhone(), Math.max(132, Math.min(240, room)));
+    fitWeather(el, Theme.now.tempSize);
+  }
+
+  // A tall icon stays above the description when that is long, and the temperature beside the icon.
+  function fitWeather(el, size) {
+    var pic = el.querySelector('.wx-icon'), cond = el.querySelector('.wx-cond'), text = cond.firstChild.firstChild, r = document.createRange();
+    pic.style.width = pic.style.height = '';
+    r.selectNodeContents(cond.firstChild);
+    var end = text ? r.getBoundingClientRect().right : 0;
+    if (end > pic.getBoundingClientRect().left - 8 && pic.offsetHeight > cond.offsetTop) pic.style.width = pic.style.height = cond.offsetTop - 4 + 'px';
+    shrink(el.querySelector('.wx-temp'), pic, size);
   }
 
   // ---------- markets ----------
-  function spark(pts, prev, w) {
-    var h = 64, n = pts.length;
-    if (n < 2) return '';
-    var lo = prev, hi = prev, i;
-    for (i = 0; i < n; i++) { lo = Math.min(lo, pts[i]); hi = Math.max(hi, pts[i]); }
-    if (hi === lo) { hi += 1; lo -= 1; }
-    function X(k) { return k / (n - 1) * w; }
-    function Y(v) { return 2 + (hi - v) / (hi - lo) * (h - 4); }
-    var d = '';
-    for (i = 0; i < n; i++) d += (i ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(pts[i]).toFixed(1);
-    var yp = Y(prev).toFixed(1);
-    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
-      '<path class="ln2" d="M0 ' + yp + ' H' + w + '" stroke-width="1" stroke-dasharray="2 4" fill="none"/>' +
-      '<path class="ln" d="' + d + '" stroke-width="1.6" fill="none" stroke-linejoin="round"/>' +
-      '<circle class="dotfg" cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(pts[n - 1]).toFixed(1) + '" r="3.5"/></svg>';
-  }
-
-  function marketHtml(m, width) {
+  function marketHtml(m, width, style) {
     var head = '<div class="hd"><span class="label">' + esc(m.label) + '</span>';
     if (m.error) return head + '</div><div class="err"><p class="title">Price unavailable</p><span class="caption">Trying again in 5 minutes.</span></div>';
     var up = m.change >= 0, d = m.decimals;
@@ -396,7 +347,7 @@
       '<div class="chg small"><i class="dot ' + (up ? 'go' : 'down') + '"></i>' + esc(m.period) + ' ' +
         (up ? '+' : '\u2212') + esc(m.prefix) + fmt(Math.abs(m.change), d) + ' (' + (up ? '+' : '\u2212') + Math.abs(m.changePct).toFixed(2) + '%)</div>' +
       '<div class="hl caption"><div>High ' + esc(m.prefix) + fmt(m.high, d) + '</div><div>Low ' + esc(m.prefix) + fmt(m.low, d) + '</div></div>' +
-      '<div class="spark">' + spark(m.points, m.prev, width) + '</div>';
+      '<div class="spark">' + Charts.spark(style || Theme.now.chart, m.points, m.prev, width) + '</div>';
   }
   function renderMarket(el, m) {
     if (!m) return;
@@ -540,18 +491,22 @@
   // ---------- themes dialog ----------
   // Every card shows a small dashboard made of the real cards, with that theme's variables set on it.
   // A preview is built when it scrolls into view, so fonts load only for previews you can see.
-  var PV_W = 860, PV_H = 562, returnFocus = null, previews = [];
+  var PV_W = 960, PV_H = 624, returnFocus = null, previews = [];
   var SAMPLE = { label: 'BTC-USD', prefix: '$', decimals: 0, price: 97412, prev: 96320, change: 1092, changePct: 1.13, high: 97834, low: 95523, source: 'Coinbase', period: '24h', open: true,
     points: [96320, 96180, 95900, 96050, 96420, 96300, 96750, 96640, 97050, 96900, 97200, 97010, 97380, 97250, 97600, 97412] };
-  function previewHtml(gap) {
-    var w2 = (804 - gap) / 2, d = now(), w = data && data.weather, m = data && data.markets && data.markets[0];
+  var SAMPLE_HOURS = [['Now', 9, 0], ['14:00', 12, 0], ['17:00', 11, 20], ['20:00', 7, 60], ['23:00', 5, 80], ['02:00', 4, 40]];
+  function previewHtml(id) {
+    var t = Theme.tokens(id, Theme.dark), g = t.gap, icons = Theme.iconsOf(id), w1 = 488, w2 = PV_W - 56 - w1 - g, h = PV_H - 80, h1 = h - 268 - g, h2 = 268;
+    var d = now(), w = data && data.weather, m = data && data.markets && data.markets[0], hours = [];
+    for (var i = 0; i < 6; i++) hours.push(w && w.hourly[i] || { label: SAMPLE_HOURS[i][0], temp: SAMPLE_HOURS[i][1], rain: SAMPLE_HOURS[i][2] });
     function card(cls, x, y, wd, h, html) { return '<div class="card ' + cls + '" style="left:' + x + 'px;top:' + y + 'px;width:' + wd + 'px;height:' + h + 'px">' + html + '</div>'; }
     return '<span class="brand">Ahoy<span>Board</span></span>' +
-      card('hero', 28, 52, 804, 240, '<div class="hd"><span class="label">' + esc(data && data.place || 'Prague') + ' \u00b7 Week ' + isoWeek(d) + '</span></div>' +
-        '<div class="display">' + greetingWord(d) + ', it\u2019s <span class="accent">' + hm(d) + '</span>.<br>Today is ' + DAYS[d.getUTCDay()] + '.</div>') +
-      card('market', 28, 308, w2, 226, marketHtml(m && !m.error ? m : SAMPLE, w2 - 72)) +
-      card('pv-wx', 28 + w2 + gap, 308, w2, 226, '<div class="hd"><span class="label">Weather</span></div><div class="wx-top"><div class="wx-temp"><span>' + deg(w ? w.now.temp : 12) + '</span></div>' +
-        '<div class="wx-icon">' + icon(w ? w.now.icon : 'partly') + '</div><div class="wx-cond"><span class="heading">' + esc(w ? w.now.text : 'Partly cloudy') + '</span></div></div>');
+      card('hero', 28, 52, w1, h1, '<div class="hd"><span class="label">' + esc(data && data.place || 'Prague') + ' \u00b7 Week ' + isoWeek(d) + '</span></div>' +
+        '<div class="display">' + greetingWord(d) + ',<br>it\u2019s <span class="accent">' + hm(d) + '</span>.</div>') +
+      card('market', 28, 52 + h1 + g, w1, h2, marketHtml(m && !m.error ? m : SAMPLE, w1 - 64, t.chart)) +
+      card('sky', 28 + w1 + g, 52, w2, h, '<div class="hd"><span class="label">Weather</span></div><div class="wx-top"><div class="wx-temp"><span>' + deg(w ? w.now.temp : 9) + '</span></div>' +
+        '<div class="wx-icon">' + icon(w ? w.now.icon : 'partly', icons) + '</div><div class="wx-cond"><span class="heading">' + esc(w ? w.now.text : 'Partly cloudy') + '</span></div></div>' +
+        '<div class="wx-chart">' + Charts.hourly(t.chart, hours, w2 - 64, false, 240) + '</div>');
   }
   function buildThemes() {
     var html = '';
@@ -573,6 +528,13 @@
       p.el.style.height = Math.round(PV_H * s) + 'px';
       if (p.stage) { var t = 'scale(' + s + ')', st = p.stage.style; st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t; }
     }
+    // The dialog is as tall as its content, unless it fills the screen (phones).
+    var d = $('themesDialog'), last = $('themesBody').lastChild;
+    d.style.top = d.style.bottom = '';
+    if (d.offsetLeft > 0) {
+      var spare = Math.floor(($('themesBody').clientHeight - last.offsetTop - last.offsetHeight - 24) / 2);
+      if (spare > 0) d.style.top = d.style.bottom = d.offsetTop + spare + 'px';
+    }
     showPreviews();
   }
   function showPreviews() {
@@ -582,7 +544,7 @@
       if (r.bottom < box.top || r.top > box.bottom) continue;
       if (p.dark !== Theme.dark) { p.dark = Theme.dark; Theme.scope(p.el, p.id, Theme.dark); }
       if (!p.stage) {
-        p.el.innerHTML = '<span class="pv-stage">' + previewHtml(Theme.tokens(p.id, Theme.dark).gap) + '</span>';
+        p.el.innerHTML = '<span class="pv-stage">' + previewHtml(p.id) + '</span>';
         p.stage = p.el.firstChild;
         var t = 'scale(' + p.el.clientWidth / PV_W + ')', st = p.stage.style;
         st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
@@ -592,9 +554,8 @@
   }
   function fitPreview(p) {
     var t = Theme.tokens(p.id, Theme.dark), el = p.stage;
-    fitMotif(el.querySelector('.hero'), t);
     shrink(el.querySelector('.price'), el.querySelector('.hl'), t.priceSize);
-    shrink(el.querySelector('.wx-temp'), el.querySelector('.wx-icon'), t.tempSize);
+    fitWeather(el, t.tempSize);
   }
   function themesOpen() { return $('themes').style.display !== 'none'; }
   function refreshPreviews() { if (themesOpen()) showPreviews(); }

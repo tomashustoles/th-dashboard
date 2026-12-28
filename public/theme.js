@@ -33,11 +33,6 @@
   function rgba(hex, a) {
     return 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + a + ')';
   }
-  function picture(svg, t) {
-    if (!svg || svg === 'none') return 'none';
-    svg = svg.replace(/\{(\w+)\}/g, function (m, k) { return t[k]; });
-    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-  }
   // Every token of a theme in one mode, as plain values.
   function tokens(theme, dark) {
     var t = {}, k, c = dark ? theme.dark : theme.light, look = theme.look || {};
@@ -49,14 +44,12 @@
     or('rule', t.border); or('active', t.text); or('activeText', t.bg);
     or('panel', t.surface); or('panelBorder', t.border); or('pill', t.surface); or('focus', t.text);
     or('scrim', rgba(t.bg, 0.86)); or('hover', rgba(t.text, 0.1)); or('shadow', 'none');
-    var motif = c.motif || theme.motif;
-    t.motif = picture(motif, t);
-    t.pattern = picture(theme.pattern, t);
-    // On a phone the greeting is smaller, and the motif gets its own strip under the clocks.
+    or('sky', t.surface); or('skyText', t.text); or('skyMuted', t.muted); or('skyRule', t.rule);
+    or('skyChart1', t.chart1); or('skyChart2', t.chart2); or('skyChart3', t.chart3);
+    or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2);
+    // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
     t.displayLinePhone = Math.round(t.displayLine * 0.68);
-    t.heroSpacePhone = motif ? 148 : 12;
-    t.tempInset = -Math.min(6, t.padX);
     return t;
   }
   // heroText -> --hero-text, chart1 -> --chart-1. Numbers are px, except font weights.
@@ -103,7 +96,7 @@
     var css = '', list = theme.fonts || [];
     for (var i = 0; i < list.length; i++) {
       var f = list[i], o = f[4] || {};
-      if (preload && hasVars && !o.fallback) {
+      if (preload && hasVars) {
         var l = document.createElement('link');
         l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous'; l.href = '/fonts/' + f[1] + '.woff2';
         document.getElementsByTagName('head')[0].appendChild(l);
@@ -131,12 +124,12 @@
   }
 
   var api = window.AhoyTheme = {
-    list: THEMES, id: null, dark: null, now: null, cls: cls, night: night,
+    list: THEMES, id: null, dark: null, now: null, icons: {}, cls: cls, night: night,
     // Show a theme on the whole page. An unknown id gives the default theme.
     apply: function (id, dark, first) {
       var theme = find(id), t;
       if (theme.id === api.id && !!dark === api.dark) return false;
-      api.id = theme.id; api.dark = !!dark; t = api.now = tokens(theme, dark);
+      api.id = theme.id; api.dark = !!dark; t = api.now = tokens(theme, dark); api.icons = theme.icons || {};
       fonts(theme, first);
       cls('dark', dark); cls('light', !dark);
       html.setAttribute('data-theme', theme.id);
@@ -154,7 +147,8 @@
       else { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
       el.style.background = t.bg; el.style.color = t.text; el.style.fontFamily = t.fontBody;
     },
-    tokens: function (id, dark) { return tokens(find(id), dark); }
+    tokens: function (id, dark) { return tokens(find(id), dark); },
+    iconsOf: function (id) { return find(id).icons || {}; }
   };
 
   var reset = param('reset');

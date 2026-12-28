@@ -28,7 +28,7 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
 - **Updates:** the page checks for a new deploy every 5 minutes and reloads itself, so the iMac never needs a manual refresh.
 - **Light and dark:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
-- **Themes:** the palette button next to it opens 12 themes, each with a light and a dark version. Theme and mode are separate settings.
+- **Themes:** the palette button next to it opens the themes: Default, Brut (solid shapes) and Echo (contour lines), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
 
 ## Deploy on Netlify
 
@@ -57,16 +57,17 @@ Add these to the URL once. The iMac remembers them.
 | `?lat=52.52&lon=13.40&place=Berlin` | Fixed location instead of the IP location |
 | `?geo=browser` | Ask the browser for its location |
 | `?theme=dark` | Start in `auto`, `light` or `dark` |
-| `?style=garden` | Start with a theme (its `id` in `public/themes.js`) |
+| `?style=echo` | Start with a theme (its `id` in `public/themes.js`) |
 | `?units=f` | Fahrenheit and mph |
 | `?scale=1` | Fixed text size instead of following the screen |
 | `?reset=1` | Forget the saved options |
 
 ## Themes
 
-All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`: a name, the light and dark colours, and whatever differs from the default type and shape. The comment at the top of the file lists every field. The picker, its live previews, the fonts and the tests pick it up from there; nothing else needs to change.
+All themes live in `public/themes.js`. To add one, add an entry to `AHOY_THEMES`: a name, the light and dark colours, whatever differs from the default type and shape, a graph style and, if you like, its own weather icons. The comment at the top of the file lists every field. The picker, its live previews, the fonts and the tests pick it up from there; nothing else needs to change.
 
 - `public/theme.js` turns the active theme into CSS variables in the page head, before anything is drawn, so the saved theme never flashes in late.
+- `public/charts.js` draws the graphs in three styles: `line`, `blocks` and `contour`.
 - `public/style.css` has no colours of its own and no rules for a particular theme.
 - Fonts are in `public/fonts` with their licences (`LICENSES.txt`). They load only for the active theme and the previews on screen.
 

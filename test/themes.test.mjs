@@ -12,9 +12,10 @@ const el = () => ({ style: {}, appendChild() {}, removeChild() {}, setAttribute(
 const window = { CSS: { supports: () => true }, location: { search: "" }, localStorage: { getItem: () => null } };
 const document = { documentElement: el(), getElementById: () => null, createElement: el, createTextNode: (t) => t, getElementsByTagName: (n) => (n === "head" ? [el()] : []) };
 const page = vm.createContext({ window, document, Date, parseInt, encodeURIComponent, decodeURIComponent, RegExp, String, Math });
+vm.runInContext(read("charts.js"), page);
 vm.runInContext(read("themes.js"), page);
 vm.runInContext(read("theme.js"), page);
-const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme } = window;
+const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme, AhoyCharts } = window;
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -51,9 +52,11 @@ for (const theme of themes) {
       need("heroAccent", "hero", 3); // only the time in the greeting, at 24 px and more
       need("activeText", "active", 4.5);
       need("chart1", "surface", 3);
-      if (t.cast) for (const k of ["heroText", "heroAccent"]) need(k, "cast", 3); // text over its own shadow
+      if (t.chart === "blocks") need("chart2", "surface", 3); // there it shows prices below the previous close
+      need("skyText", "sky", 4.5);
+      need("skyMuted", "sky", 4.5);
+      for (const k of ["skyChart1", "skyChart3"].concat(theme.icons ? ["art1", "art2", "art3"] : [])) need(k, "sky", 3);
       if (/^#/.test(t.pill)) { need("text", "pill", 4.5); need("muted", "pill", 4.5); }
-      assert.ok(!/undefined|\{\w+\}/.test(decodeURIComponent(t.motif + t.pattern)), "the motif uses a colour that isn't there");
     });
   }
   test(`${theme.name}: its fonts are in the project`, () => {
@@ -62,6 +65,16 @@ for (const theme of themes) {
         assert.ok(fs.existsSync(new URL(`../public/fonts/${file}${part}.${ext}`, import.meta.url)), `${file}${part}.${ext}`);
       }
     }
+  });
+  test(`${theme.name}: draws every graph, and all or none of the weather icons`, () => {
+    const style = { ...base, ...theme.look }.chart, hours = [-12, -9, 0, 3, 3].map((temp, i) => ({ label: `${i}:00`, temp, rain: i * 25 }));
+    const graphs = [AhoyCharts.hourly(style, hours, 400, false, 180), AhoyCharts.hourly(style, hours.slice(0, 1), 300, true), AhoyCharts.year(style, 1, 300), AhoyCharts.year(style, 0, 300)];
+    for (const points of [[5, 9, 2], [7, 7], Array.from({ length: 90 }, (_, i) => Math.sin(i))]) graphs.push(AhoyCharts.spark(style, points, points[0], 400));
+    for (const g of graphs) { assert.ok(g.length > 40); assert.doesNotMatch(g, /NaN|undefined|Infinity|(width|height)="-/); }
+    const names = [...read("app.js").match(/var ICON = \{([\s\S]*?)\n  \};/)[1].matchAll(/^    '?([a-z-]+)'?: /gm)].map((m) => m[1]);
+    assert.ok(names.length > 10);
+    if (theme.icons) assert.deepEqual(Object.keys(theme.icons).sort(), names.sort());
+    for (const svg of Object.values(theme.icons || {})) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
   });
   test(`${theme.name}: only changes tokens that exist`, () => {
     for (const k of Object.keys(theme.look || {})) assert.ok(k in base, `${k} is not in AHOY_BASE`);
@@ -78,9 +91,9 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
 });

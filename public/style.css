@@ -10,7 +10,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 body {
   font-family: var(--font-body);
   font-size: 17px; line-height: 24px;
-  background-color: var(--bg); background-image: var(--pattern); background-size: var(--pattern-size); color: var(--text);
+  background-color: var(--bg); color: var(--text);
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -webkit-font-feature-settings: "tnum"; -moz-font-feature-settings: "tnum"; font-feature-settings: "tnum";
@@ -31,26 +31,22 @@ svg { display: block; overflow: visible; }
 .card {
   position: absolute; overflow: hidden;
   -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
-  padding: 24px var(--pad-x); border-radius: var(--radius); background-color: var(--surface);
-  border-color: var(--border); border-width: var(--border-width); border-style: var(--border-style); -webkit-box-shadow: var(--card-shadow); box-shadow: var(--card-shadow);
+  padding: 24px 32px; border-radius: var(--radius); background-color: var(--surface);
+  border: solid var(--border); border-width: var(--border-width);
 }
-/* the greeting card, with the theme's motif in its lower right corner */
-.hero {
-  padding-left: var(--hero-pad-x); padding-right: var(--hero-pad-x); color: var(--hero-text);
-  background-color: var(--hero); background-image: var(--motif); background-repeat: no-repeat; background-position: right bottom;
-  -webkit-background-size: var(--motif-size); background-size: var(--motif-size);
-}
+/* the greeting card */
+.hero { color: var(--hero-text); background-color: var(--hero); }
 .hero .label { color: var(--hero-muted); }
 /* left, top, width and height of every card are set by layout() in app.js */
 
 /* ---------- type ---------- */
-.display { font-family: var(--font-display); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); font-style: var(--display-style); letter-spacing: var(--display-tracking); text-shadow: var(--display-shadow); -webkit-font-feature-settings: var(--display-figures); font-feature-settings: var(--display-figures); }
-.accent  { font-family: var(--font-time); font-weight: var(--time-weight); color: var(--hero-accent); }
-.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
-.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); font-style: var(--display-style); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
+.display { font-family: var(--font-display); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
+.accent  { color: var(--hero-accent); }
+.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
+.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
 .value   { font-weight: var(--strong); }
 .label   { font-size: 13px; line-height: 16px; font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
-.caption { font-size: var(--caption-size); line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.caption { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .small   { font-size: 15px; line-height: 20px; }
 .muted   { color: var(--muted); }
 
@@ -74,13 +70,13 @@ svg { display: block; overflow: visible; }
 
 /* ---------- greeting ---------- */
 .hero .display { margin-top: 24px; max-width: 1000px; }
-.clocks { position: absolute; left: var(--hero-pad-x); bottom: 24px; }
+.clocks { position: absolute; left: 32px; bottom: 24px; }
 .clock { float: left; margin-right: 40px; }
 .clock .label, .clock .value { display: block; }
 .clock .value { margin-top: 4px; }
 
 /* top left of the page: the name, in the TH wordmark style */
-.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); font-size: var(--brand-size); font-weight: var(--brand-weight); font-style: var(--display-style); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--text); }
+.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); font-size: var(--brand-size); font-weight: var(--brand-weight); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--text); }
 .brand span { color: var(--muted); }
 
 /* top right of the page: status, themes, light and dark */
@@ -100,18 +96,18 @@ svg { display: block; overflow: visible; }
 .dark .tbtn .i-sun, .light .tbtn .i-moon { display: none; }
 
 /* ---------- markets ---------- */
-.market .price { margin-top: 20px; font-family: var(--font-number); font-size: var(--price-size); line-height: 52px; font-weight: var(--price-weight); font-style: var(--price-style); letter-spacing: var(--price-tracking); white-space: nowrap; }
+.market .price { margin-top: 20px; font-family: var(--font-number); font-size: var(--price-size); line-height: 52px; font-weight: var(--price-weight); letter-spacing: var(--price-tracking); white-space: nowrap; }
 .market .chg { margin-top: 4px; }
-.market .hl { position: absolute; right: var(--pad-x); top: 80px; text-align: right; }
+.market .hl { position: absolute; right: 32px; top: 80px; text-align: right; }
 .market .hl div { margin-bottom: 4px; }
-.market .spark { position: absolute; left: var(--pad-x); bottom: 24px; }
+.market .spark { position: absolute; left: 32px; bottom: 24px; }
 .market .err { margin-top: 20px; }
 
 /* ---------- weather ---------- */
-.wx-top { position: relative; height: 164px; margin-top: 12px; }
-.wx-temp { font-family: var(--font-number); font-size: var(--temp-size); line-height: 104px; font-weight: var(--temp-weight); letter-spacing: var(--temp-tracking); margin-left: var(--temp-inset); white-space: nowrap; }
-.wx-icon { position: absolute; right: 0; top: 0; width: 96px; height: 96px; }
-.wx-icon svg { width: 96px; height: 96px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.wx-top { position: relative; height: var(--sky-top); margin-top: 12px; }
+.wx-temp { font-family: var(--font-number); font-size: var(--temp-size); line-height: 104px; font-weight: var(--temp-weight); letter-spacing: var(--temp-tracking); margin-left: -6px; white-space: nowrap; }
+.wx-icon { position: absolute; right: 0; top: 0; width: var(--icon-size); height: var(--icon-size); }
+.wx-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .wx-cond { position: absolute; left: 0; top: 112px; }
 .wx-cond .heading { display: block; }
 .wx-cond .small { display: block; margin-top: 4px; }
@@ -126,7 +122,7 @@ svg { display: block; overflow: visible; }
 .wx-chart { margin-top: 20px; height: 132px; }
 .wx-chart text { font-size: 13px; }
 .wx-chart .t { font-weight: 700; }
-.wx-stats { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 24px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.wx-stats { position: absolute; left: 32px; right: 32px; bottom: 24px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .wx-stats div { float: left; width: 25%; }
 .wx-stats .label, .wx-stats .value { display: block; }
 .wx-stats .value { margin-top: 4px; }
@@ -138,6 +134,37 @@ svg { display: block; overflow: visible; }
 .dotfg { fill: var(--chart-3); }
 .tx    { fill: var(--text); }
 .tx2   { fill: var(--muted); }
+.lnx   { stroke: var(--chart-3); }
+.ringbg { fill: var(--surface); stroke: var(--chart-3); }
+.fl    { fill: var(--chart-1); }
+.fl2   { fill: var(--chart-2); }
+.flx   { fill: var(--chart-3); }
+.fl0   { fill: var(--rule); }
+.year  { margin-top: 8px; }
+
+/* the weather card has its own ground and inks */
+.sky { background-color: var(--sky); color: var(--sky-text); }
+.sky .label, .sky .caption, .sky .muted { color: var(--sky-muted); }
+.sky .row, .sky .wx-stats { border-color: var(--sky-rule); }
+.sky .ln { stroke: var(--sky-chart-1); }
+.sky .ln2 { stroke: var(--sky-chart-2); }
+.sky .fl { fill: var(--sky-chart-1); }
+.sky .flx, .sky .dotfg { fill: var(--sky-chart-3); }
+.sky .dotbg { fill: var(--sky); stroke: var(--sky-chart-1); }
+.sky .ringbg { fill: var(--sky); stroke: var(--sky-chart-3); }
+.sky .tx { fill: var(--sky-text); }
+.sky .tx2 { fill: var(--sky-muted); }
+
+/* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
+   gap, edge and cover are the colour of the card, so one shape can sit in front of another */
+.art .a { fill: var(--art-1); stroke: none; }
+.art .b { fill: var(--art-2); stroke: none; }
+.art .c { fill: var(--art-3); stroke: none; }
+.art .gap, .art .cover { fill: var(--sky); stroke: none; }
+.art .edge { fill: var(--sky); stroke: var(--sky); stroke-width: 8; }
+.art .l1 { fill: var(--sky); stroke: var(--art-1); stroke-width: 1.3; }
+.art .l2 { fill: var(--sky); stroke: var(--art-2); stroke-width: 1.3; }
+.art .dot3 { fill: var(--art-3); stroke: none; }
 
 /* ---------- calendar ---------- */
 #cal .heading { margin-top: 12px; }
@@ -145,8 +172,8 @@ svg { display: block; overflow: visible; }
 .cal th { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; padding: 0 0 6px; text-align: center; color: var(--muted); }
 .cal td { text-align: center; padding: 0; height: 30px; font-size: 15px; font-weight: var(--medium); }
 .cal td span { display: inline-block; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; }
-.cal td .today { background: var(--active); color: var(--active-text); }
-.yp { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 24px; }
+.cal td .today { background: var(--active); color: var(--active-text); -webkit-box-shadow: var(--today-shadow); box-shadow: var(--today-shadow); }
+.yp { position: absolute; left: 32px; right: 32px; bottom: 24px; }
 .yp .bar { height: 2px; margin-top: 10px; overflow: hidden; background: var(--rule); }
 .yp .bar i { display: block; height: 2px; background: var(--active); }
 
@@ -167,7 +194,7 @@ svg { display: block; overflow: visible; }
 .insp-cap .caption { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- lists (news) ---------- */
-.list { position: absolute; left: var(--pad-x); right: var(--pad-x); top: 52px; bottom: 16px; overflow: hidden; }
+.list { position: absolute; left: 32px; right: 32px; top: 52px; bottom: 16px; overflow: hidden; }
 .item { padding: 12px 0; border-bottom: 1px solid var(--rule); overflow: hidden; }
 .item:first-child { padding-top: 4px; }
 .item:last-child { border-bottom: 0; }
@@ -222,7 +249,7 @@ svg { display: block; overflow: visible; }
 }
 .thcard:focus-visible { outline: none; }
 .pv { display: block; position: relative; overflow: hidden; border: 1px solid var(--rule); border-radius: 12px; }
-.pv-stage { display: block; position: absolute; left: 0; top: 0; width: 860px; height: 562px; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.pv-stage { display: block; position: absolute; left: 0; top: 0; width: 960px; height: 624px; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 .pv-stage .brand { top: 12px; left: 28px; }
 .pv-stage .display { white-space: nowrap; }
 .th-name { display: block; padding: 8px 8px 0; height: 24px; line-height: 24px; font-size: 17px; font-weight: var(--medium); }
@@ -254,8 +281,8 @@ svg { display: block; overflow: visible; }
   position: relative; overflow: visible; padding: 80px 16px 8px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
   -webkit-box-sizing: border-box; box-sizing: border-box;
 }
-.phone #stage > .card { position: relative; margin-bottom: 16px; -webkit-flex: none; flex: none; -webkit-order: 5; order: 5; }
-.phone #stage > #greet { -webkit-order: 1; order: 1; padding-bottom: var(--hero-space-phone); }
+.phone #stage > .card { position: relative; margin-bottom: var(--gap); -webkit-flex: none; flex: none; -webkit-order: 5; order: 5; }
+.phone #stage > #greet { -webkit-order: 1; order: 1; padding-bottom: 12px; }
 .phone #stage > #weather { -webkit-order: 2; order: 2; height: 584px; }
 .phone #stage > .market { -webkit-order: 3; order: 3; height: 240px; }
 .phone #stage > #cal, .phone #stage > #tasks { -webkit-order: 4; order: 4; height: 388px; }
