@@ -61,6 +61,11 @@
     or('scrim', rgba(t.bg, 0.86)); or('hover', rgba(t.pageText, 0.1)); or('shadow', 'none');
     or('sky', t.surface); or('skyText', t.text); or('skyMuted', t.muted); or('skyRule', t.rule);
     or('skyChart1', t.chart1); or('skyChart2', t.chart2); or('skyChart3', t.chart3);
+    or('skyNumber', t.skyText);
+    or('market1', t.surface); or('market2', t.surface); or('marketText', t.text); or('marketMuted', t.muted);
+    or('price1', t.marketText); or('price2', t.marketText); or('priceChart1', t.chart1); or('priceChart2', t.chart1);
+    or('marketChart2', t.chart2); or('marketChart3', t.chart3); or('marketUp', t.success); or('marketDown', t.danger);
+    or('news', t.surface); or('newsText', t.text); or('newsMuted', t.muted); or('newsRule', t.rule);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2); or('cast', t.chart2);
     or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.

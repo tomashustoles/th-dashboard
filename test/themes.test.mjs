@@ -30,6 +30,10 @@ test("Default comes first and every id is unique", () => {
   assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
 });
 
+test("a saved theme that no longer exists shows Default", () => {
+  assert.deepEqual(AhoyTheme.tokens("garden", false), AhoyTheme.tokens("default", false));
+});
+
 for (const theme of themes) {
   for (const mode of ["light", "dark"]) {
     test(`${theme.name}, ${mode}: complete and readable (WCAG AA)`, () => {
@@ -56,6 +60,20 @@ for (const theme of themes) {
       need("activeText", "active", 4.5);
       need("chart1", "surface", 3);
       if (t.chart === "blocks") need("chart2", "surface", 3); // there it shows prices below the previous close
+      // Prices and the temperature are 48 px and more.
+      for (const n of [1, 2]) {
+        const card = "market" + n;
+        need("price" + n, card, 3);
+        need("priceChart" + n, card, 3);
+        need("marketText", card, 4.5);
+        need("marketMuted", card, 4.5);
+        need("marketUp", card, theme.id === "default" ? 2.9 : 3);
+        need("marketDown", card, 3);
+        if (t.chart === "blocks") { need("marketChart2", card, 3); need("marketChart3", card, 3); }
+      }
+      need("newsText", "news", 4.5);
+      need("newsMuted", "news", 4.5);
+      need("skyNumber", "sky", 3);
       need("skyText", "sky", 4.5);
       need("skyMuted", "sky", 4.5);
       for (const k of ["skyChart1", "skyChart3"].concat(theme.icons ? ["art1", "art2", "art3"] : [])) need(k, "sky", 3);
