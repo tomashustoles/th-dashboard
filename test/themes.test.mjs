@@ -56,16 +56,9 @@ for (const theme of themes) {
       need("activeText", "active", 4.5);
       need("chart1", "surface", 3);
       if (t.chart === "blocks") need("chart2", "surface", 3); // there it shows prices below the previous close
-      for (const card of ["market1", "market2"]) {
-        need("marketText", card, 4.5);
-        need("marketMuted", card, 4.5);
-        need("marketUp", card, theme.id === "default" ? 2.9 : 3);
-        need("marketDown", card, 3);
-        need("marketChart1", card, 3);
-        if (t.chart === "blocks") { need("marketChart2", card, 3); need("marketChart3", card, 3); }
-      }
-      need("newsText", "news", 4.5);
-      need("newsMuted", "news", 4.5);
+      // Prices and the temperature are 48 px and more.
+      for (const k of ["price1", "price2", "priceChart1", "priceChart2"]) need(k, "surface", 3);
+      need("skyNumber", "sky", 3);
       need("skyText", "sky", 4.5);
       need("skyMuted", "sky", 4.5);
       for (const k of ["skyChart1", "skyChart3"].concat(theme.icons ? ["art1", "art2", "art3"] : [])) need(k, "sky", 3);
