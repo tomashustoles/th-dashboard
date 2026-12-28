@@ -203,24 +203,36 @@ svg { display: block; overflow: visible; }
 .yp .bar { height: 2px; margin-top: 10px; overflow: hidden; background: var(--rule); }
 .yp .bar i { display: block; height: 2px; background: var(--active); }
 
-/* ---------- inspiration: full-bleed image, text on small solid pills ---------- */
-#insp { cursor: pointer; padding: 0; }
-.insp-img {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background-repeat: no-repeat; background-position: center center;
-  -webkit-background-size: cover; -moz-background-size: cover; background-size: cover;
-}
+/* ---------- inspiration: photos fill the card, other images show whole; text on small solid pills ---------- */
+#insp { padding: 0; }
+#insp.turns { cursor: pointer; }
+.insp-img { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-repeat: no-repeat; background-position: center center; }
+.cover .insp-img { -webkit-background-size: cover; -moz-background-size: cover; background-size: cover; }
+.contain .insp-img { left: 16px; right: 16px; top: 60px; bottom: 16px; -webkit-background-size: contain; -moz-background-size: contain; background-size: contain; }
+.insp-img:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; border-radius: var(--radius); }
 .insp-img .empty { margin: 64px 32px 0; }
-.insp-pill { position: absolute; left: 16px; border-radius: var(--radius-small); padding: 8px 12px; background: var(--pill); }
-#inspLabel { top: 16px; border-radius: var(--radius-pill); padding: 8px 14px; color: var(--text); }
-#inspCount { display: none; }
-.insp-cap { bottom: 16px; max-width: 75%; }
-.insp-cap:empty { display: none; }
+.insp-pill { border-radius: var(--radius-small); padding: 8px 12px; background: var(--pill); }
+#inspLabel { position: absolute; left: 16px; top: 16px; border-radius: var(--radius-pill); padding: 8px 14px; color: var(--text); }
+.insp-foot { position: absolute; left: 16px; bottom: 16px; max-width: 85%; }
+.insp-foot .insp-pill { float: left; clear: left; max-width: 100%; margin-top: 8px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.insp-foot .connect { height: 32px; }
+.contain .insp-foot .insp-pill { padding: 0 14px; background: transparent; }
+.contain .insp-foot .connect { height: 16px; overflow: visible; }
 .insp-cap b { display: block; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .insp-cap .caption { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insp-cap a { color: inherit; }
+
+/* "Connect Google ..." next to a fallback, with a button to hide it */
+.connect { height: 16px; line-height: 16px; white-space: nowrap; }
+.connect a { float: left; }
+.connect .dismiss { float: left; width: 24px; height: 24px; margin: -4px -4px -4px 4px; padding: 6px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.connect .dismiss:hover { color: var(--text); }
+.connect .dismiss svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.news .connect { position: absolute; left: 32px; right: 32px; bottom: 20px; }
 
 /* ---------- lists (news) ---------- */
 .list { position: absolute; left: 32px; right: 32px; top: 52px; bottom: 16px; overflow: hidden; }
+.list.with-link { bottom: 48px; }
 .item { padding: 12px 0; border-bottom: 1px solid var(--rule); overflow: hidden; }
 .item:first-child { padding-top: 4px; }
 .item:last-child { border-bottom: 0; }
@@ -260,7 +272,7 @@ svg { display: block; overflow: visible; }
 .pairpage a { color: inherit; }
 
 /* ---------- themes dialog ---------- */
-#themes { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10; background: var(--scrim); }
+.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10; background: var(--scrim); }
 .dialog {
   position: absolute; left: 50%; top: 4%; bottom: 4%; width: 1120px; margin-left: -560px; overflow: hidden;
   background: var(--bg); color: var(--page-text); border: 1px solid var(--panel-border); border-radius: var(--radius); -webkit-box-shadow: var(--shadow); box-shadow: var(--shadow);
@@ -287,14 +299,45 @@ svg { display: block; overflow: visible; }
 .thcard.on .pv-frame { border-color: var(--page-text); }
 .thcard.on .th-on { display: block; }
 .thcard:focus-visible .pv-frame { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* ---------- settings dialog ---------- */
+#settingsDialog { width: 920px; margin-left: -460px; }
+.set-pad { margin-left: 20px; margin-right: 20px; }
+.set-note { margin-bottom: 16px; padding: 12px 16px; border: 1.5px solid var(--danger); border-radius: var(--radius-small); font-weight: 400; }
+.set-row { margin-top: 12px; }
+.set-row p { margin-bottom: 8px; font-weight: 400; }
+.set-row .cbtn { margin: 0 8px 8px 0; background: transparent; border-color: var(--page-text); color: var(--page-text); }
+.set-row .cbtn-primary { background: var(--page-text); color: var(--bg); }
+.set-next { margin-top: 28px; }
+.srcrow { overflow: hidden; margin: 4px 8px 0; }
+.srccol { float: left; width: 33.333%; }
+.srccard { display: block; width: 100%; padding: 12px; margin: 0; border: 0; background: transparent; cursor: pointer; text-align: left; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.srccard .pv-frame { overflow: hidden; }
+.srcpic { display: block; height: 150px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface) no-repeat center center; }
+.srcpic.cover { -webkit-background-size: cover; background-size: cover; }
+.srcpic.contain { -webkit-background-size: contain; background-size: contain; }
+.srctext { display: block; padding: 2px 8px 0; color: var(--page-muted); }
+.srccard:hover .pv-frame { border-color: var(--page-muted); }
+.srccard.on .pv-frame { border-color: var(--page-text); }
+.srccard.on .th-on { display: block; }
+.srccard:focus-visible { outline: none; }
+.srccard:focus-visible .pv-frame { outline: 2px solid var(--focus); outline-offset: 2px; }
+#folders { margin-top: 16px; }
+#folderSearch { display: block; width: 100%; margin: 8px 0; padding: 10px 14px; font: inherit; border: 1.5px solid var(--panel-border); border-radius: var(--radius-field); background: var(--bg); color: var(--page-text); -webkit-box-sizing: border-box; box-sizing: border-box; }
+.folderlist { max-height: 208px; overflow: auto; -webkit-overflow-scrolling: touch; }
+.folderlist p { font-weight: 400; color: var(--page-muted); padding: 8px 0; }
+.folder { display: block; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder:hover { background: var(--hover); }
+.folder:focus-visible { outline-offset: -2px; }
+
 .modal-open, .modal-open.scrolls { overflow: hidden; }
-@media (max-width: 1199px) { .dialog { left: 24px; right: 24px; width: auto; margin-left: 0; } }
+@media (max-width: 1199px) { .dialog, #settingsDialog { left: 24px; right: 24px; width: auto; margin-left: 0; } }
 @media (max-width: 959px) { .thcard { width: 50%; } }
 @media (max-width: 599px) {
-  .dialog { left: 0; right: 0; top: 0; bottom: 0; border: 0; border-radius: 0; }
+  .dialog, #settingsDialog { left: 0; right: 0; top: 0; bottom: 0; border: 0; border-radius: 0; }
   .dialog-hd { padding: 12px 12px 8px 20px; }
   .dialog-body { top: 60px; padding: 0 8px 16px; }
   .thcard { width: 100%; }
+  .srccol { float: none; width: 100%; }
 }
 
 /* ---------- when the dashboard is bigger than the screen ---------- */

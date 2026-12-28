@@ -1,0 +1,11 @@
+Photos shown only when every other image source fails. Cropped and resized.
+
+canyon.jpg   Ashim D’Silva, https://unsplash.com/photos/WeYamle9fDM
+ridges.jpg   Benjamin Voros, https://unsplash.com/photos/yrwpJwDNSHE
+orbit.jpg   SpaceX, https://unsplash.com/photos/VBNb52J8Trk
+pier.jpg   Paul Carmona, https://unsplash.com/photos/ces8_Bo7bhQ
+ferns.jpg   Nick Cooper, https://unsplash.com/photos/_1UF_3TlKcQ
+
+canyon, ridges, orbit and pier were published before June 8, 2017 under CC0 (public domain).
+ferns is under the Unsplash License (https://unsplash.com/license): free to use and change.
+Licence record: https://github.com/elementary/wallpapers/blob/deb-packaging/debian/copyright
