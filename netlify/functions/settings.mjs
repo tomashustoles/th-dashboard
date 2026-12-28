@@ -1,11 +1,15 @@
-// The Settings dialog. Signed in only, and never from a paired device.
+// The Settings dialog and Customize. Signed in only, and never from a paired device,
+// except GET /api/layout, which every page asks for before it shows its tiles.
 //
 // GET  /api/settings          everything the dialog shows
-// POST /api/settings          any of { source, topic, folder, dismiss, ranges }, saved at once
+// POST /api/settings          any of { source, topic, folder, dismiss, ranges, layout }, saved at once.
+//                             Only a layout: the answer is just { layout }
+// GET  /api/layout            { signedIn, layout }
 // GET  /api/drive-folders     ?q=part of a name: folders to choose from
 // POST /api/disconnect        { service: "drive" | "tasks" }
 
 import { currentUser, connection, disconnect, SERVICES } from "../../lib/auth.mjs";
+import { getLayout, layoutFor } from "../../lib/layout.mjs";
 import { getSettings, updateSettings, SettingsError } from "../../lib/settings.mjs";
 import { driveFolders, driveImages } from "../../lib/google.mjs";
 import { TOPICS, photoOf } from "../../lib/inspiration/photos.mjs";
@@ -44,6 +48,7 @@ export default async (req, context) => {
   const url = new URL(req.url), path = url.pathname.replace(/\/+$/, ""), post = req.method === "POST";
   try {
     const user = await currentUser(req);
+    if (path === "/api/layout" && !post) return json({ signedIn: !!user, layout: user ? await getLayout(user) : null });
     if (!user) return json({ error: "Sign in first" }, 401);
     if (user.paired) return json({ error: "Not on a paired device" }, 403);
     // A form on another site can't send JSON.
@@ -63,7 +68,8 @@ export default async (req, context) => {
       return json(await view(now, context?.geo));
     }
     if (path === "/api/settings") {
-      await updateSettings(user, body);
+      const saved = await updateSettings(user, body);
+      if (Object.keys(body).join() === "layout") return json({ layout: layoutFor(saved) });
       return json(await view(user, context?.geo));
     }
     return json({ error: "Not found" }, 404);
@@ -75,4 +81,4 @@ export default async (req, context) => {
   }
 };
 
-export const config = { path: ["/api/settings", "/api/drive-folders", "/api/disconnect"] };
+export const config = { path: ["/api/settings", "/api/layout", "/api/drive-folders", "/api/disconnect"] };

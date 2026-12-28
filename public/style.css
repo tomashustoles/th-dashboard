@@ -406,3 +406,80 @@ svg { display: block; overflow: visible; }
 .phone #pairCard { left: 16px; right: 16px; width: auto; margin-left: 0; }
 .phone .wx-stats .label { letter-spacing: 0.04em; }
 .phone .paircode { font-size: 52px; }
+
+/* ---------- customize (customize.js) ---------- */
+/* until the layout is known, see firstLayout in app.js */
+.holding #stage > .card, .holding #stage > .walls { visibility: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#topbar #editBar { display: none; float: left; line-height: 32px; margin-right: 16px; }
+.editing #topbar #editBar { display: block; }
+.editing #topbar #account, .editing #topbar #status { display: none; }
+#editBar button { position: relative; margin: 0; padding: 0; border: 0; background: transparent; line-height: 32px; cursor: pointer; }
+#editBar button:before { content: ""; position: absolute; left: -5px; right: -5px; top: -10px; bottom: -10px; }
+#editBar button:hover, #editBar a:hover { text-decoration: underline; }
+#topbar #editBar .main { color: var(--page-text); font-weight: var(--medium); }
+.editnote { margin-right: 20px; color: var(--page-text); }
+#topbar .editnote button, .editnote a { color: var(--page-text); text-decoration: underline; }
+/* the frame of a tile: its line runs just outside the card, on the colour of the page */
+.editframe { position: absolute; z-index: 2; }
+.editframe:before { content: ""; position: absolute; left: -4px; top: -4px; right: -4px; bottom: -4px; border: 1px solid var(--page-muted); border-radius: calc(var(--radius) + 4px); }
+.editframe.moves { cursor: grab; }
+.editframe.open { z-index: 3; }
+.editframe.can:before { border-color: var(--page-text); border-style: dashed; }
+.editframe.over:before { border: 3px solid var(--accent); }
+#stage > .card.lifted { z-index: 4; }
+/* the handle and the menu take the place of the caption in the corner */
+.editing #stage > section:not(.hero) .hd-r { visibility: hidden; }
+.editframe.lifted { z-index: 5; cursor: grabbing; }
+.edittools { position: absolute; right: 12px; top: 12px; }
+.edittools button {
+  position: relative; float: left; width: 40px; height: 40px; margin: 0 0 0 4px; padding: 9px; cursor: pointer;
+  color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius-pill); -webkit-box-sizing: border-box; box-sizing: border-box;
+}
+.edittools button:before { content: ""; position: absolute; left: -2px; right: -2px; top: -8px; bottom: -8px; }
+.edittools [data-do="grip"], .editlist [data-do="grip"] { cursor: inherit; -ms-touch-action: none; touch-action: none; }
+.edittools svg, .editlist svg, #editStrip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.edittools svg, .editlist [data-do="grip"] svg { stroke-width: 2.6; }
+.editframe button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+.editmenu {
+  display: none; position: absolute; right: 12px; top: 58px; width: 200px; padding: 6px; cursor: default; color: var(--text); background: var(--panel);
+  border: 1px solid var(--panel-border); border-radius: var(--radius-small); -webkit-box-shadow: var(--shadow); box-shadow: var(--shadow); -webkit-box-sizing: border-box; box-sizing: border-box;
+}
+.editmenu p { padding: 6px 10px; }
+.editmenu button {
+  display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-small); background: transparent; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.editmenu button:hover { text-decoration: underline; }
+.editmenu [aria-disabled="true"], .editlist [aria-disabled="true"] { opacity: .4; cursor: default; text-decoration: none; }
+#editStrip { position: absolute; left: 32px; right: 32px; bottom: 10px; height: 32px; line-height: 32px; white-space: nowrap; overflow: hidden; }
+#editStrip > * { float: left; margin-right: 8px; }
+#editStrip .caption { margin-right: 16px; line-height: 32px; color: var(--page-text); }
+#editStrip .none { color: var(--page-muted); }
+#editStrip button { height: 32px; padding: 0 14px 0 10px; border: 1px solid var(--page-muted); border-radius: var(--radius-pill); background: transparent; color: var(--page-text); font-size: 13px; line-height: 30px; cursor: pointer; }
+#editStrip button:hover { background: var(--hover); }
+#editStrip button:focus-visible { outline-offset: -2px; }
+#editStrip svg { float: left; width: 16px; height: 16px; margin: 7px 6px 0 0; }
+.saving .editframe, .saving #editStrip, .saving .editlist { opacity: .5; pointer-events: none; }
+/* phones: a list in place of the tiles */
+.editlist { display: none; }
+.phone.editing #stage > section.card, .phone #editStrip { display: none !important; }
+.phone.editing .editlist { display: block; }
+.editlist h2 { margin: 20px 0 8px; color: var(--page-muted); }
+.editlist ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--page-muted); }
+.editlist li { position: relative; display: -webkit-flex; display: flex; height: 56px; line-height: 56px; border-bottom: 1px solid var(--page-muted); background: var(--bg); }
+.editlist li button { position: relative; -webkit-flex: none; flex: none; width: 44px; height: 44px; margin: 6px 0; padding: 12px; border: 0; border-radius: var(--radius-small); background: transparent; cursor: pointer; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.editlist li [data-do="grip"] { margin-left: -12px; }
+.editname { -webkit-flex: 1; flex: 1; font-weight: var(--medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editlist .off .editname { color: var(--page-muted); font-weight: 400; }
+.editlist li .switch { width: 60px; padding: 0; margin-left: 4px; }
+.switch:before { content: ""; position: absolute; left: 8px; right: 8px; top: 10px; height: 24px; border: 1.5px solid var(--page-text); border-radius: var(--radius-pill); -webkit-box-sizing: border-box; box-sizing: border-box; }
+.switch i { position: absolute; left: 13px; top: 15px; width: 14px; height: 14px; border-radius: 50%; background: var(--page-text); }
+.switch[aria-checked="true"]:before { background: var(--page-text); }
+.switch[aria-checked="true"] i { left: auto; right: 13px; background: var(--bg); }
+.editlist li.lifted { z-index: 3; }
+.editlist li.can { border-bottom-style: dashed; }
+.editlist li.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+.phone #topbar #editBar { position: absolute; top: 34px; left: 16px; right: 12px; height: 24px; line-height: 24px; margin: 0; }
+.phone #editBar button { line-height: 24px; }
+.phone .editnote { float: right; margin: 0; }

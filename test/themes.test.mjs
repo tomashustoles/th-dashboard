@@ -99,9 +99,9 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
 });
