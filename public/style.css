@@ -215,7 +215,9 @@ svg { display: block; overflow: visible; }
 #inspLabel { position: absolute; left: 16px; top: 16px; border-radius: var(--radius-pill); padding: 8px 14px; color: var(--text); }
 .insp-foot { position: absolute; left: 16px; bottom: 16px; max-width: 85%; }
 .insp-foot .insp-pill { float: left; clear: left; max-width: 100%; margin-top: 8px; -webkit-box-sizing: border-box; box-sizing: border-box; }
-.contain .insp-cap { padding: 0; }
+.insp-foot .connect { height: 32px; }
+.contain .insp-foot .insp-pill { padding: 0 14px; background: transparent; }
+.contain .insp-foot .connect { height: 16px; overflow: visible; }
 .insp-cap b { display: block; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .insp-cap .caption { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .insp-cap a { color: inherit; }

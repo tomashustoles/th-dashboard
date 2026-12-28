@@ -713,7 +713,7 @@
     Theme.cls('modal-open', false);
     if ($('settingsLink')) $('settingsLink').focus();
   }
-  function setNote(text) { $('settingsNote').innerHTML = esc(text); $('settingsNote').style.display = text ? 'block' : 'none'; }
+  function setNote(text) { $('settingsNote').innerHTML = esc(text); $('settingsNote').style.display = text ? 'block' : 'none'; if (set) sizeSettings(); }
   var STATUS = { ok: 'Connected', expired: 'Access has expired', off: 'Not connected', none: 'Not connected' };
   function button(id, text, main) { return '<button type="button" class="cbtn' + (main ? ' cbtn-primary' : '') + '" id="' + id + '">' + text + '</button>'; }
   function connectButton(service) {
@@ -773,7 +773,16 @@
         timer = setTimeout(loadFolders, 300);
       };
     }
+    sizeSettings();
     if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus();
+  }
+  // As tall as its content, unless it fills the screen (phones).
+  function sizeSettings() {
+    var d = $('settingsDialog'), body = $('settingsBody');
+    d.style.top = d.style.bottom = '';
+    if (!(d.offsetLeft > 0) || !body.lastChild) return;
+    var spare = Math.floor((body.parentNode.clientHeight - body.lastChild.offsetTop - body.lastChild.offsetHeight - 24) / 2);
+    if (spare > 0) d.style.top = d.style.bottom = d.offsetTop + spare + 'px';
   }
   function chooseSource(source) {
     if (source === 'mine') {
@@ -842,6 +851,7 @@
     else if (!setFolders.length) html = '<p class="small">No folders found</p>';
     else for (var i = 0; i < setFolders.length; i++) html += '<button type="button" class="folder small" data-id="' + esc(setFolders[i].id) + '">' + esc(setFolders[i].name) + '</button>';
     box.innerHTML = html;
+    sizeSettings();
     var all = box.getElementsByTagName('button');
     for (i = 0; i < all.length; i++) all[i].onclick = function () {
       setPick = false;
@@ -1023,7 +1033,7 @@
     if (screenWidth() === lastWidth && lastWidth < PHONE) return;
     lastWidth = screenWidth();
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { redraw(); if (themesOpen()) sizePreviews(); }, 150);
+    resizeTimer = setTimeout(function () { redraw(); if (themesOpen()) sizePreviews(); if (settingsOpen()) sizeSettings(); }, 150);
   };
   // Text is measured to fit its card, so measure again when a theme's fonts arrive.
   if (document.fonts && document.fonts.addEventListener) {

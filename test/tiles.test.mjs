@@ -1,6 +1,7 @@
 // npm test: what the Inspiration and Reminders tiles show in every situation, and who may see what.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { reset, world, blobs, calls, browser, ready, paired, later, image, photo, SCOPE } from "./fake.mjs";
 import { syncDesign, parseCredit } from "../lib/inspiration/design.mjs";
 import { choose, preparePhotos, TOPICS } from "../lib/inspiration/photos.mjs";
@@ -237,6 +238,7 @@ test("Unsplash unavailable: Design inspiration, else the last photo, else a bund
   world.unsplashDown = true;
   let d = await browser().board();
   assert.match(d.inspiration.tile.items[0].src, /^fallback\//);
+  assert.ok(fs.existsSync(new URL(`../public/${d.inspiration.tile.items[0].src}`, import.meta.url)));
   const n = calls.filter((c) => c.includes("unsplash")).length;
   later(5); await browser().board();
   assert.equal(calls.filter((c) => c.includes("unsplash")).length, n);
