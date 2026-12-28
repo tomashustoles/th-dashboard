@@ -72,18 +72,18 @@
   <!-- Calendar -->
   <section class="card" id="cal"></section>
 
-  <!-- Inspiration (from the TH Inspiration artifact) -->
-  <section class="card" id="insp" title="Click for the next one">
+  <!-- Inspiration: design, photos or your own Drive folder -->
+  <section class="card" id="insp">
     <div class="insp-img" id="inspImg"></div>
-    <span class="insp-pill label" id="inspLabel">Inspiration<span id="inspCount"></span></span>
-    <div class="insp-pill insp-cap" id="inspCap"></div>
+    <span class="insp-pill label" id="inspLabel" style="display:none"></span>
+    <div class="insp-foot" id="inspFoot"></div>
   </section>
 
   <!-- News -->
   <section class="card news" id="news0"></section>
   <section class="card news" id="news1"></section>
 
-  <!-- Reminders: signed in only, takes the second news slot -->
+  <!-- Reminders: takes the second news slot while Google Tasks is connected -->
   <section class="card" id="tasks" style="display:none"></section>
 
   <!-- Analytics consent: asked once per browser -->
@@ -106,13 +106,26 @@
 </div>
 
 <!-- Themes: opened by the button in the top bar -->
-<div id="themes" style="display:none">
+<div id="themes" class="overlay" style="display:none">
   <div class="dialog" id="themesDialog" role="dialog" aria-modal="true" aria-labelledby="themesTitle">
     <div class="dialog-hd">
       <h2 class="heading" id="themesTitle">Themes</h2>
       <button type="button" class="tbtn" id="themesClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <div class="dialog-body" id="themesBody"></div>
+  </div>
+</div>
+<!-- Settings: signed in, opened by the link in the top bar -->
+<div id="settings" class="overlay" style="display:none">
+  <div class="dialog" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="dialog-hd">
+      <h2 class="heading" id="settingsTitle">Settings</h2>
+      <button type="button" class="tbtn" id="settingsClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <p class="small set-pad set-note" id="settingsNote" role="alert" style="display:none"></p>
+      <div id="settingsBody"></div>
+    </div>
   </div>
 </div>
 <script src="charts.js"></script>

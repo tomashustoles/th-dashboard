@@ -211,7 +211,12 @@
       renderStatus();
       renderInspiration();
     }
-    if (d.getUTCDate() !== lastDay) { lastDay = d.getUTCDate(); renderCalendar(d); }
+    if (d.getUTCDate() !== lastDay) {
+      // A new day has a new photo. Wait a moment, so the server's day has changed too.
+      if (lastDay !== -1 && data) setTimeout(load, 5000);
+      lastDay = d.getUTCDate();
+      renderCalendar(d);
+    }
   }
 
   function greetingWord(d) {
@@ -383,85 +388,133 @@
     }
   }
 
-  function renderNews(el, n) {
+  function renderNews(el, n, link) {
     if (!n) return;
-    var html = '<div class="hd"><span class="label">' + esc(n.name) + '</span></div><div class="list">';
-    if (!n.items.length) {
-      html += '<div class="empty"><p class="heading">No headlines</p><span class="caption">' + (n.error ? 'The feed did not answer. Trying again in 5 minutes.' : 'The feed is empty.') + '</span></div>';
-    }
+    var html = '<div class="hd"><span class="label">' + esc(n.name) + '</span></div><div class="list' + (link ? ' with-link' : '') + '">';
+    if (!n.items.length) html += '<div class="empty"><p class="heading">No headlines</p></div>';
     for (var i = 0; i < n.items.length; i++) {
       var it = n.items[i];
       html += '<div class="item"><b>' + esc(it.title) + '</b><span class="caption">' + ago(it.ageMin) + '</span></div>';
     }
-    el.innerHTML = html + '</div>';
-    fitList(el.lastChild);
+    el.innerHTML = html + '</div>' + (link ? '<div class="connect">' + connectHtml(link) + '</div>' : '');
+    fitList(el.querySelector('.list'));
+    bindConnect(el, link);
+  }
+
+  // ---------- "Connect" links next to a fallback ----------
+  var SERVICE = { drive: 'Google Drive', tasks: 'Google Tasks' };
+  function connectHtml(link) {
+    var name = SERVICE[link.service];
+    return '<a class="caption" href="api/auth/connect?service=' + link.service + '">' + (link.again ? 'Reconnect ' : 'Connect ') + name + '</a>' +
+      '<button type="button" class="dismiss" title="Hide this link" aria-label="Hide the ' + name + ' link"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  }
+  function bindConnect(el, link) {
+    var b = link && el.querySelector('.dismiss');
+    if (!b) return;
+    b.onclick = function (e) {
+      stop(e || window.event);
+      if (link.service === 'drive') data.inspiration.link = null; else data.tasks.link = null;
+      render();
+      var patch = { dismiss: {} };
+      patch.dismiss[link.service] = true;
+      api('POST', 'api/settings', patch, function () {});
+      return false;
+    };
   }
 
   // ---------- inspiration ----------
-  // Images from the TH Inspiration artifact, one every 10 minutes.
-  // The order is a fixed shuffle, so every image shows once before any repeats.
-  var insp = null, inspStep = 0, inspShown = '';
+  // The server decides what is shown (data.inspiration): { tile, backup, link }. A tile is
+  // { source, label, fit, rotate, prefix, items }. Daily tiles have one item. My folder has all
+  // its images and moves on every 10 minutes: the order is a fixed shuffle, so every image
+  // shows once before any repeats.
   var INSP_EVERY = 10 * 60 * 1000;
-  function loadInspiration() {
-    var x = new XMLHttpRequest();
-    x.onreadystatechange = function () {
-      if (x.readyState !== 4) return;
-      if (x.status !== 200) { setTimeout(loadInspiration, REFRESH); return; }
-      try { insp = JSON.parse(x.responseText); } catch (e) { return; }
-      renderInspiration();
-    };
-    x.open('GET', 'inspiration/index.json', true);
-    x.send(null);
+  var inspStep = 0, inspShown = '', inspWant = '', inspBad = {};
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function creditLink(text, url) {
+    return safeUrl(url) ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text);
   }
-  // The list in use: the person's Drive folder when signed in and it has images, else the public set.
-  // Items are [id, name, tags, source, colour]; Drive items are [id, name].
-  function inspList() {
-    var mine = data && data.inspiration;
-    if (mine && mine.items && mine.items.length) return { items: mine.items, drive: true };
-    return { items: insp || [], drive: false, mine: mine };
-  }
-  function renderInspiration(force) {
-    var L = inspList(), list = L.items, n = list.length;
-    // An empty or missing Drive folder falls through to the public images below.
-    if (L.mine && L.mine.error) {
-      // Signed in, but Drive failed: say why.
-      if (inspShown === -2 && !force) return;
-      inspShown = -2;
-      $('inspImg').style.backgroundImage = 'none';
-      $('inspImg').style.backgroundColor = 'transparent';
-      var why = (L.mine.reason ? esc(L.mine.reason) : 'Google Drive did not answer.') + ' Trying again in 10 minutes.';
-      $('inspImg').innerHTML = '<div class="empty"><p class="heading">Drive unavailable</p><span class="caption">' + why + '</span></div>';
-      $('inspCap').innerHTML = '';
-      $('inspCount').innerHTML = '';
-      return;
+  // The first tile with an image that loads in this browser, and the image whose turn it is.
+  function inspNow() {
+    var d = data && data.inspiration;
+    if (!d) return null;
+    var tiles = [d.tile].concat(d.backup || []);
+    for (var t = 0; t < tiles.length; t++) {
+      var tile = tiles[t], n = tile.items.length;
+      if (!n) return { tile: tile, item: null };
+      var slot = tile.rotate ? Math.floor((new Date().getTime() + skew) / INSP_EVERY) + inspStep : 0;
+      // After a broken image, try the next ones, but not forever.
+      for (var k = 0; k < Math.min(n, 4); k++) {
+        var i = (((slot + k) % n + n) % n * 7919) % n;   // 7919 is prime, so this visits every image
+        var src = (tile.prefix || '') + tile.items[i].src;
+        if (!inspBad[src]) return { tile: tile, item: tile.items[i], src: src };
+      }
     }
-    if (!n) return;
-    var slot = Math.floor((new Date().getTime() + skew) / INSP_EVERY) + inspStep;
-    var pos = ((slot % n) + n) % n;
-    var i = (pos * 7919) % n;    // 7919 is prime and shares no factor with n, so this visits every image
-    var key = (L.drive ? 'd' : 'p') + i;
-    if (key === inspShown && !force) return;
-    inspShown = key;
-    var it = list[i], img = $('inspImg');
-    img.innerHTML = '';
-    img.style.backgroundColor = L.drive ? 'transparent' : it[4];
-    img.style.backgroundImage = 'url(' + (L.drive ? 'api/insp-image?id=' + encodeURIComponent(it[0]) : 'inspiration/' + it[0] + '.jpg') + ')';
-    var sub = L.drive ? 'From your Google Drive' : esc(it[2]) + (it[3] ? ' \u00b7 ' + esc(it[3]) : '');
-    $('inspCap').innerHTML = '<b>' + esc(it[1]) + '</b><span class="caption">' + sub + '</span>';
-    $('inspCount').innerHTML = fmt(pos + 1, 0) + ' of ' + fmt(n, 0);
+    return null;
+  }
+  // The old image stays until the new one has loaded, so nothing flashes.
+  function renderInspiration() {
+    var now = inspNow();
+    if (!now) return;
+    if (!now.item) { inspWant = ''; showInspiration(now); return; }
+    if (now.src === inspShown) { inspWant = ''; showInspiration(now); return; }
+    if (now.src === inspWant) return;
+    inspWant = now.src;
+    var img = new Image();
+    img.onload = function () { if (inspWant === now.src) { inspWant = ''; showInspiration(now); } };
+    img.onerror = function () { inspBad[now.src] = 1; if (inspWant === now.src) { inspWant = ''; renderInspiration(); } };
+    img.src = now.src;
+    now.img = img;
+  }
+  function showInspiration(now) {
+    var tile = now.tile, it = now.item, box = $('inspImg'), foot = '', link = data.inspiration && data.inspiration.link;
+    var turns = !!(it && tile.rotate && tile.items.length > 1);
+    $('inspLabel').innerHTML = esc(tile.label);
+    $('inspLabel').style.display = 'block';
+    if (link) foot += '<div class="insp-pill connect">' + connectHtml(link) + '</div>';
+    if (it) {
+      var lines = it.title ? '<b>' + esc(it.title) + '</b>' : '';
+      if (tile.source === 'photos') lines += '<span class="caption">Photo by ' + creditLink(it.by, it.byUrl) + (it.via ? ' on ' + creditLink(it.via, it.viaUrl) : '') + '</span>';
+      else if (it.by || safeUrl(it.byUrl)) lines += '<span class="caption">' + creditLink(it.by || 'Source', it.byUrl) + '</span>';
+      if (lines) foot += '<div class="insp-pill insp-cap">' + lines + '</div>';
+    }
+    // The same content again: leave it alone, so the focus stays where it is.
+    var key = (now.src || '') + foot;
+    if ($('inspFoot').getAttribute('data-key') !== key) {
+      $('inspFoot').setAttribute('data-key', key);
+      $('inspFoot').innerHTML = foot;
+      bindConnect($('inspFoot'), link);
+    }
+    $('insp').className = 'card' + (it ? ' ' + tile.fit : '') + (turns ? ' turns' : '');
+    $('insp').title = turns ? 'Click for the next one' : '';
+    box.innerHTML = it ? '' : '<div class="empty"><p class="heading">No images in this folder</p></div>';
+    if (it) {
+      box.setAttribute('role', turns ? 'button' : 'img');
+      box.setAttribute('aria-label', (it.alt || it.title || 'Image') + (turns ? '. Show the next one' : ''));
+    } else { box.removeAttribute('role'); box.removeAttribute('aria-label'); }
+    if (turns) box.setAttribute('tabindex', '0'); else box.removeAttribute('tabindex');
+    if (!it) box.style.backgroundImage = 'none';
+    else if (inspShown !== now.src) box.style.backgroundImage = 'url("' + now.src.replace(/["\\\n]/g, encodeURIComponent) + '")';
+    inspShown = it ? now.src : '';
+    // A long caption must not cover an image that is shown whole.
+    box.style.bottom = it && tile.fit === 'contain' && foot ? $('inspFoot').offsetHeight + 28 + 'px' : '';
+  }
+  function nextInspiration(e) {
+    e = e || window.event;
+    // Links and buttons in the tile do their own thing.
+    for (var el = e.target || e.srcElement; el && el !== $('insp'); el = el.parentNode) if (/^(a|button)$/i.test(el.nodeName)) return;
+    if (/ turns/.test($('insp').className)) { inspStep++; renderInspiration(); }
   }
 
   // ---------- reminders (signed in) ----------
+  // Without access to Google Tasks the second news card keeps this place.
   function renderTasks() {
-    var t = data.tasks, signedIn = !!t;
-    $('tasks').style.display = signedIn ? 'block' : 'none';
-    $('news1').style.display = signedIn ? 'none' : 'block';
-    if (!signedIn) return;
+    var t = data.tasks, own = !!(t && !t.news);
+    $('tasks').style.display = own ? 'block' : 'none';
+    $('news1').style.display = own ? 'none' : 'block';
+    if (!own) { renderNews($('news1'), data.news[1], t && t.link); return; }
     var html = '<div class="hd"><span class="label">Reminders</span>' +
       (t.items.length ? '<span class="caption hd-r">' + t.items.length + ' open</span>' : '') + '</div><div class="list">';
-    if (t.error) html += '<div class="empty"><p class="heading">Reminders unavailable</p><span class="caption">' +
-      (t.reason ? esc(t.reason) : 'Google did not answer.') + ' Trying again in 5 minutes.</span></div>';
-    else if (!t.items.length) html += '<div class="empty"><p class="heading">All done</p><span class="caption">Nothing open in Google Tasks.</span></div>';
+    if (!t.items.length) html += '<div class="empty"><p class="heading">No reminders</p></div>';
     for (var i = 0; i < t.items.length; i++) {
       var it = t.items[i];
       var meta = it.label ? (it.overdue ? '<i class="dot down"></i>' : '') + esc(it.label) : '';
@@ -478,8 +531,13 @@
     var a = data && data.auth, el = $('account');
     if (!a || !a.enabled) { el.innerHTML = signinNote; return; }
     if (a.name) {
-      el.innerHTML = '<b>' + esc(a.name) + '</b> \u00b7 <a id="pairLink">Pair a device</a> \u00b7 <a href="api/auth/logout">Sign out</a>';
-      $('pairLink').onclick = openPair;
+      // The status refreshes every 5 minutes: don't take the focus away from the links.
+      if (el.getAttribute('data-name') === a.name) return;
+      el.setAttribute('data-name', a.name);
+      el.innerHTML = '<b>' + esc(a.name) + '</b> \u00b7 ' + (a.paired ? '' : '<a id="settingsLink" href="#">Settings</a> \u00b7 ') +
+        '<a id="pairLink" href="#">Pair a device</a> \u00b7 <a href="api/auth/logout">Sign out</a>';
+      $('pairLink').onclick = function () { openPair(); return false; };
+      if (!a.paired) $('settingsLink').onclick = function () { openSettings(); return false; };
     } else {
       el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a href="api/auth/login">Sign in with Google</a>';
     }
@@ -615,6 +673,205 @@
     stops[to].focus();
     return stop(e);
   }
+  // ---------- settings dialog ----------
+  // Every choice is saved at once. The dialog shows it right away and goes back if saving fails.
+  var set = null, setBusy = 0, setPick = false, setFolders = null, setSearch = '';
+  function api(method, path, body, done) {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && j) done(null, j); else done((j && j.error) || 'No connection', j);
+    };
+    x.open(method, path + (method === 'GET' ? (path.indexOf('?') < 0 ? '?' : '&') + '_=' + new Date().getTime() : ''), true);
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.send(body ? JSON.stringify(body) : null);
+  }
+  function settingsOpen() { return $('settings').style.display !== 'none'; }
+  function openSettings(pick) {
+    set = null; setPick = pick === true; setFolders = null; setSearch = '';
+    $('settings').style.display = 'block';
+    $('stage').setAttribute('aria-hidden', 'true');
+    Theme.cls('modal-open', true);
+    setNote('');
+    $('settingsBody').innerHTML = '<p class="small set-pad">Loading</p>';
+    $('settingsClose').focus();
+    api('GET', 'api/settings', null, function (err, j) {
+      if (!settingsOpen()) return;
+      if (err) { $('settingsBody').innerHTML = ''; setNote('Settings could not be loaded. Close this and try again.'); return; }
+      set = j;
+      drawSettings();
+      if (setPick) loadFolders();
+    });
+  }
+  function closeSettings() {
+    if (!settingsOpen()) return;
+    $('settings').style.display = 'none';
+    $('settingsBody').innerHTML = '';
+    $('stage').removeAttribute('aria-hidden');
+    Theme.cls('modal-open', false);
+    if ($('settingsLink')) $('settingsLink').focus();
+  }
+  function setNote(text) { $('settingsNote').innerHTML = esc(text); $('settingsNote').style.display = text ? 'block' : 'none'; }
+  var STATUS = { ok: 'Connected', expired: 'Access has expired', off: 'Not connected', none: 'Not connected' };
+  function button(id, text, main) { return '<button type="button" class="cbtn' + (main ? ' cbtn-primary' : '') + '" id="' + id + '">' + text + '</button>'; }
+  function connectButton(service) {
+    var again = set[service] === 'expired' || set[service] === 'off';
+    return '<a class="cbtn cbtn-primary" id="set-' + service + '-connect" href="api/auth/connect?service=' + service + '">' + (again ? 'Reconnect' : 'Connect') + '</a>';
+  }
+  function sourceCard(id, name, text, image, fit) {
+    var on = set.source === id;
+    return '<div class="srccol"><button type="button" class="srccard' + (on ? ' on' : '') + '" id="src-' + id + '" data-src="' + id + '" aria-pressed="' + on + '">' +
+      '<span class="pv-frame"><span class="srcpic ' + fit + '"' + (image ? ' style="background-image:url(&quot;' + esc(image) + '&quot;)"' : '') + '></span></span>' +
+      '<span class="th-name"><span class="th-on"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>Active</span>' + name + '</span>' +
+      '<span class="srctext small">' + text + '</span></button></div>';
+  }
+  function drawSettings() {
+    var focus = document.activeElement && document.activeElement.id, p = set.previews, i, html = '<h3 class="heading set-pad">Inspiration tile</h3><div class="srcrow">';
+    if (set.design) html += sourceCard('design', 'Design inspiration', 'Curated graphic design, typography and interfaces.', p.design, 'contain');
+    html += sourceCard('photos', 'Photos', 'A beautiful new photo every day.', p.photos, 'cover') +
+      sourceCard('mine', 'My folder', 'Images from your own Google Drive folder.', p.mine, 'contain') + '</div>';
+    if (set.source === 'photos' && !setPick) {
+      html += '<div class="set-pad set-row" role="group" aria-label="Photo topic">';
+      for (i = 0; i < set.topics.length; i++) {
+        var t = set.topics[i], on = t.id === set.topic;
+        html += '<button type="button" class="cbtn' + (on ? ' cbtn-primary' : '') + '" id="topic-' + t.id + '" data-topic="' + t.id + '" aria-pressed="' + on + '">' + esc(t.label) + '</button>';
+      }
+      html += '</div>';
+    }
+    if (set.source === 'mine' || setPick || set.drive === 'ok') {
+      html += '<div class="set-pad set-row"><p class="small"><b>Google Drive</b> \u00b7 ' + STATUS[set.drive] + (set.folder ? ' \u00b7 Folder: ' + esc(set.folder) : '') + '</p>';
+      if (set.drive === 'ok') html += button('set-folder', set.folder ? 'Change folder' : 'Choose folder', !set.folder) + button('set-drive-off', 'Disconnect');
+      else html += connectButton('drive');
+      html += '</div>';
+    }
+    if (setPick && set.drive === 'ok') {
+      html += '<div class="set-pad" id="folders"><label class="small" for="folderSearch">Choose the folder with your images</label>' +
+        '<input id="folderSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search folders" value="' + esc(setSearch) + '">' +
+        '<div class="folderlist" id="folderList"></div></div>';
+    }
+    html += '<h3 class="heading set-pad set-next">Reminders</h3><div class="set-pad set-row"><p class="small"><b>Google Tasks</b> \u00b7 ' + STATUS[set.tasks] + '</p>' +
+      (set.tasks === 'ok' ? button('set-tasks-off', 'Disconnect') : connectButton('tasks')) + '</div>';
+    $('settingsBody').innerHTML = html;
+    var all = $('settingsBody').getElementsByTagName('button');
+    for (i = 0; i < all.length; i++) {
+      if (all[i].getAttribute('data-src')) all[i].onclick = function () { chooseSource(this.getAttribute('data-src')); };
+      if (all[i].getAttribute('data-topic')) all[i].onclick = function () { save({ topic: this.getAttribute('data-topic') }); };
+    }
+    if ($('set-folder')) $('set-folder').onclick = function () { setPick = true; drawSettings(); loadFolders(); };
+    if ($('set-drive-off')) $('set-drive-off').onclick = function () { cutOff('drive'); };
+    if ($('set-tasks-off')) $('set-tasks-off').onclick = function () { cutOff('tasks'); };
+    if ($('folderSearch')) {
+      drawFolders();
+      var timer;
+      $('folderSearch').onkeyup = function () {
+        var v = this.value;
+        if (v === setSearch) return;
+        setSearch = v;
+        clearTimeout(timer);
+        timer = setTimeout(loadFolders, 300);
+      };
+    }
+    if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus();
+  }
+  function chooseSource(source) {
+    if (source === 'mine') {
+      // Nothing changes until there is a folder to show.
+      if (set.drive !== 'ok') { window.location.href = 'api/auth/connect?service=drive'; return; }
+      if (!set.folder) { setPick = true; drawSettings(); loadFolders(); return; }
+    }
+    setPick = false;
+    save({ source: source });
+  }
+  function save(patch) {
+    var before = set, k, turn = ++setBusy, next = {};
+    for (k in set) next[k] = set[k];
+    if (patch.source) next.source = patch.source;
+    if (patch.topic) next.topic = patch.topic;
+    set = next;
+    setNote('');
+    drawSettings();
+    send('api/settings', patch, before, turn, 'Your choice could not be saved, so nothing changed. Try again.');
+  }
+  function cutOff(service) {
+    setNote('');
+    if (service === 'drive') setPick = false;
+    send('api/disconnect', { service: service }, set, ++setBusy, SERVICE[service] + ' could not be disconnected. Try again.');
+  }
+  // Requests go out one after the other, so the last choice is also the last one saved.
+  var setQueue = [], setSending = false;
+  function send(path, body, before, turn, problem) {
+    setQueue.push([path, body, before, turn, problem]);
+    if (!setSending) sendNext();
+  }
+  function sendNext() {
+    var q = setQueue.shift();
+    if (!q) { setSending = false; return; }
+    setSending = true;
+    api('POST', q[0], q[1], function (err, j) {
+      if (err) {
+        // Later choices were made on top of this one: drop those too, and show what is really saved.
+        setQueue = []; setBusy++;
+        set = q[2];
+        setNote(q[4]);
+        if (settingsOpen()) drawSettings();
+      } else {
+        if (q[3] === setBusy) { set = j; if (settingsOpen()) drawSettings(); }
+        else for (var i = 0; i < setQueue.length; i++) setQueue[i][2] = j;
+        load();
+      }
+      sendNext();
+    });
+  }
+  var folderTurn = 0;
+  function loadFolders() {
+    var turn = ++folderTurn;
+    api('GET', 'api/drive-folders' + (setSearch ? '?q=' + encodeURIComponent(setSearch) : ''), null, function (err, j) {
+      if (turn !== folderTurn || !settingsOpen() || !set) return;
+      if (err && j && j.access) { set.drive = 'expired'; drawSettings(); return; }
+      setFolders = err ? 'failed' : j.folders;
+      drawFolders();
+    });
+  }
+  function drawFolders() {
+    var box = $('folderList'), html = '';
+    if (!box) return;
+    if (!setFolders) html = '<p class="small">Loading</p>';
+    else if (setFolders === 'failed') html = '<p class="small">Your folders could not be loaded. Search again to retry.</p>';
+    else if (!setFolders.length) html = '<p class="small">No folders found</p>';
+    else for (var i = 0; i < setFolders.length; i++) html += '<button type="button" class="folder small" data-id="' + esc(setFolders[i].id) + '">' + esc(setFolders[i].name) + '</button>';
+    box.innerHTML = html;
+    var all = box.getElementsByTagName('button');
+    for (i = 0; i < all.length; i++) all[i].onclick = function () {
+      setPick = false;
+      save({ folder: this.getAttribute('data-id'), source: 'mine' });
+      if ($('src-mine')) $('src-mine').focus();
+    };
+  }
+  // Esc closes, Tab stays inside.
+  function settingsKey(e, key) {
+    if (key === 27) { closeSettings(); return stop(e); }
+    if (key !== 9) return;
+    var stops = $('settingsDialog').querySelectorAll('button, a[href], input'), last = stops.length - 1, at = -1;
+    for (var i = 0; i <= last; i++) if (stops[i] === document.activeElement) at = i;
+    if (e.shiftKey ? at <= 0 : at === last || at < 0) { stops[e.shiftKey ? last : 0].focus(); return stop(e); }
+  }
+  // Back from Google after "Connect".
+  function connectResult() {
+    var service = q.connect, result = q.result;
+    if (!SERVICE[service]) return;
+    var ok = result === 'ok';
+    var d = data && data.auth;
+    if (!d || !d.name || d.paired) return;
+    q.connect = '';
+    // Everything is set: the tile already shows it.
+    if (ok && (service === 'tasks' || data.inspiration && data.inspiration.tile.source === 'mine')) return;
+    openSettings(ok);
+    if (!ok) setNote(result === 'wrong' ? 'That was another Google account. Choose ' + (d.email || 'the one you signed in with') + '.' :
+      result === 'failed' ? SERVICE[service] + ' could not be connected. Try again.' : SERVICE[service] + ' was not connected. Nothing changed.');
+  }
+
   function stop(e) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
 
   function render() {
@@ -622,12 +879,12 @@
     renderMarket($('mk0'), data.markets[0]);
     renderMarket($('mk1'), data.markets[1]);
     renderNews($('news0'), data.news[0]);
-    renderNews($('news1'), data.news[1]);
     renderTasks();
     renderAccount();
-    renderInspiration(true);
+    renderInspiration();
     lastMinute = -1;
     tick();
+    connectResult();
   }
 
   // Google Tag Manager (d.gtm) and/or Google Analytics 4 (d.ga), once per page load,
@@ -702,6 +959,7 @@
         else if (d.deploy !== deploy) { window.location.reload(); return; }
       }
       data = d;
+      inspBad = {};                 // an image that didn't load gets another chance
       skew = d.now - new Date().getTime();
       if (Math.abs(skew) < 3000) skew = 0;
       if (typeof d.offsetMin === 'number') offset = d.offsetMin;
@@ -738,7 +996,14 @@
 
   // ---------- start ----------
   $('themeBtn').onclick = cycleTheme;
-  $('insp').onclick = function () { inspStep++; renderInspiration(); };
+  $('insp').onclick = nextInspiration;
+  $('inspImg').onkeydown = function (e) {
+    e = e || window.event;
+    var key = e.keyCode || e.which;
+    if (key === 13 || key === 32) { nextInspiration(e); return stop(e); }
+  };
+  $('settingsClose').onclick = closeSettings;
+  $('settings').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('settings')) closeSettings(); };
   $('pairClose').onclick = function () { $('pair').style.display = 'none'; return false; };
   $('stylesBtn').onclick = openThemes;
   $('themesClose').onclick = closeThemes;
@@ -747,6 +1012,7 @@
   document.onkeydown = function (e) {
     e = e || window.event;
     var key = e.keyCode || e.which;
+    if (settingsOpen()) return settingsKey(e, key);
     if (key === 84 && !e.ctrlKey && !e.metaKey && !e.altKey) cycleTheme();  // T
     else if (themesOpen()) return themesKey(e, key);
   };
@@ -767,7 +1033,6 @@
   applyTheme();
   tick();
   load();
-  loadInspiration();
   browserLocation();
   wake();
   setInterval(tick, 1000);

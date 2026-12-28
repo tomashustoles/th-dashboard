@@ -1,11 +1,13 @@
 // /api/auth/login      start Google sign-in
+// /api/auth/connect    ?service=drive or tasks, signed in: ask Google for that one permission
 // /api/auth/callback   Google sends the person back here
 // /api/auth/logout     sign out this device (?all=1: every device)
 // /api/pair            POST, signed in: make a 6-character code for another device
 // /api/pair/claim      GET ?code=ABC123 from the /pair page: sign this device in
 
+import { updateSettings } from "../../lib/settings.mjs";
 import {
-  authEnabled, googleAuthUrl, finishSignIn, currentUser, signOut, createPairCode, claimPairCode,
+  authEnabled, googleAuthUrl, finishSignIn, finishConnect, SERVICES, currentUser, signOut, createPairCode, claimPairCode,
   sessionCookie, clearCookie, cookie, readCookie, randomState,
 } from "../../lib/auth.mjs";
 
@@ -33,12 +35,32 @@ export default async (req) => {
       return redirect(googleAuthUrl(req, state), [cookie(STATE, state, 600)]);
     }
 
+    if (path === "/api/auth/connect") {
+      const service = url.searchParams.get("service");
+      const user = await currentUser(req);
+      if (!user || user.paired || !Object.hasOwn(SERVICES, service)) return redirect("/");
+      const state = `${randomState()}.${service}`;
+      return redirect(googleAuthUrl(req, state, service, user.email), [cookie(STATE, state, 600)]);
+    }
+
     if (path === "/api/auth/callback") {
-      const state = readCookie(req, STATE);
-      if (url.searchParams.get("error")) return redirect("/?signin=cancelled", [cookie(STATE, "", 0)]);
-      if (!state || state !== url.searchParams.get("state")) return redirect("/?signin=failed", [cookie(STATE, "", 0)]);
-      const sid = await finishSignIn(req, url.searchParams.get("code"));
-      return redirect("/", [sessionCookie(sid), cookie(STATE, "", 0)]);
+      const state = readCookie(req, STATE), done = [cookie(STATE, "", 0)];
+      const service = (state || "").split(".")[1];
+      const back = (result) => redirect(service ? `/?connect=${service}&result=${result}` : `/?signin=${result}`, done);
+      if (!state || state !== url.searchParams.get("state")) return back("failed");
+      if (url.searchParams.get("error")) return back("cancelled");
+      const code = url.searchParams.get("code");
+      if (!service) return redirect("/", [sessionCookie(await finishSignIn(req, code)), ...done]);
+      try {
+        const user = await currentUser(req);
+        if (!user || user.paired) return back("failed");
+        const result = await finishConnect(req, code, user, service);
+        if (result === "ok") await updateSettings(user, { dismiss: { [service]: false } });
+        return back(result);
+      } catch (e) {
+        console.log("connect error:", e.message);
+        return back("failed");
+      }
     }
 
     if (path === "/api/auth/logout") {
@@ -65,4 +87,4 @@ export default async (req) => {
   return json({ error: "Not found" }, 404);
 };
 
-export const config = { path: ["/api/auth/login", "/api/auth/callback", "/api/auth/logout", "/api/pair", "/api/pair/claim"] };
+export const config = { path: ["/api/auth/login", "/api/auth/connect", "/api/auth/callback", "/api/auth/logout", "/api/pair", "/api/pair/claim"] };

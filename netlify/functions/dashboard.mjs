@@ -4,29 +4,49 @@
 // then the visitor's IP location that Netlify provides. No browser prompt needed.
 
 import { CONFIG } from "../../lib/config.mjs";
-import { weather, market, feed, placeName, tzOffsetMin, dueLabel } from "../../lib/sources.mjs";
-import { authEnabled, authMissing, currentUser } from "../../lib/auth.mjs";
-import { googleTasks, driveInspiration, INSPIRATION_FOLDER } from "../../lib/google.mjs";
-
-// Why a personal card failed, in words the person can act on.
-const reasonOf = (errors, what) => (errors.find((e) => e.startsWith(what + ": ")) || "").slice(what.length + 2);
-const notAllowed = (user, scope, name) =>
-  user.scope && !user.scope.includes(scope)
-    ? `You didn't allow ${name} when you signed in. Sign out, sign in again and tick ${name} on Google's permission screen.`
-    : "";
+import { weather, market, placeName, tzOffsetMin, dueLabel, ymdIn } from "../../lib/sources.mjs";
+import { newsCards } from "../../lib/news.mjs";
+import { authEnabled, authMissing, currentUser, connection } from "../../lib/auth.mjs";
+import { googleTasks } from "../../lib/google.mjs";
+import { getSettings } from "../../lib/settings.mjs";
+import { inspiration } from "../../lib/inspiration/index.mjs";
 
 const num = (v) => (v == null || v === "" || isNaN(+v) ? null : +v);
 
-async function settle(promise, errors, what) {
+// Problems go to the log. The page never gets a raw error.
+async function settle(promise, what) {
   try { return await promise; }
-  catch (e) { errors.push(`${what}: ${e.message}`); return null; }
+  catch (e) { console.log(`${what}:`, e.message); return null; }
+}
+
+// The small "Connect" link next to a fallback: only when access is missing, never for a
+// temporary error, on a paired device, or after the person dismissed it.
+async function connectLink(user, settings, service) {
+  if (user.paired || settings.dismissed[service]) return null;
+  const { status } = await connection(user, service);
+  return status === "ok" ? null : { service, again: status !== "none" };
+}
+
+async function inspirationCard(user, date) {
+  const settings = await getSettings(user);
+  const { tile, backup, error } = await inspiration({ user, settings, date });
+  return { tile, backup, link: error && settings.source === "mine" ? await connectLink(user, settings, "drive") : null };
+}
+
+async function tasksCard(user, tz) {
+  try {
+    const t = await googleTasks(user);
+    return { multiList: t.multiList, items: t.items.map((i) => ({ title: i.title, list: i.list, ...dueLabel(i.due, tz) })) };
+  } catch (e) {
+    console.log("tasks:", e.message);
+    return { news: true, link: await connectLink(user, await getSettings(user), "tasks") };
+  }
 }
 
 export default async (req, context) => {
   const q = new URL(req.url).searchParams;
   const env = process.env;
   const geo = context.geo || {};
-  const errors = [];
 
   let lat = num(q.get("lat")), lon = num(q.get("lon")), place = q.get("place") || "";
   const fromUrl = lat != null && lon != null;
@@ -38,18 +58,21 @@ export default async (req, context) => {
   }
   const imperial = (q.get("units") || env.UNITS || "") === "f";
 
-  const user = await currentUser(req).catch((e) => { errors.push(`session: ${e.message}`); return null; });
+  const user = await currentUser(req).catch((e) => { console.log("session:", e.message); return null; });
 
-  const [wx, name, markets, news, tasks, insp] = await Promise.all([
-    settle(weather(lat, lon, imperial), errors, "weather"),
-    place ? place : settle(placeName(lat, lon), errors, "place"),
-    Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), errors, m.label).then((v) => v || { label: m.label, error: true }))),
-    Promise.all(CONFIG.news.slice(0, 2).map((f) => settle(feed(f, CONFIG.newsItems), errors, f.name).then((v) => v || { name: f.name, items: [], error: true }))),
-    user ? settle(googleTasks(user), errors, "tasks") : null,
-    user ? settle(driveInspiration(user), errors, "drive") : null,
+  // The day changes at midnight where the person is.
+  const wxSoon = settle(weather(lat, lon, imperial), "weather");
+  const tzSoon = wxSoon.then((wx) => wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague");
+
+  const [wx, tz, name, markets, news, tasks, insp] = await Promise.all([
+    wxSoon, tzSoon,
+    place ? place : settle(placeName(lat, lon), "place"),
+    Promise.all(CONFIG.markets.slice(0, 2).map((m) => settle(market(m), m.label).then((v) => v || { label: m.label, error: true }))),
+    newsCards(),
+    user ? tzSoon.then((t) => settle(tasksCard(user, t), "tasks card")) : null,
+    tzSoon.then((t) => settle(inspirationCard(user, ymdIn(t)), "inspiration card")),
   ]);
 
-  const tz = wx?.tz || geo.timezone || env.TZ_NAME || "Europe/Prague";
   const now = Date.now();
 
   const body = {
@@ -67,22 +90,14 @@ export default async (req, context) => {
     weather: wx,
     markets,
     news: news.map((n) => ({
-      name: n.name, error: !!n.error,
+      name: n.name,
       items: n.items.map((i) => ({ title: i.title, ageMin: i.time ? Math.max(0, Math.round((now - i.time) / 60000)) : null })),
     })),
     // Signed in: personal cards. Signed out: the public dashboard.
-    auth: { enabled: authEnabled(), name: user ? user.name : null, ...(authEnabled() ? {} : { missing: authMissing() }) },
-    tasks: user
-      ? (tasks
-        ? { multiList: tasks.multiList, items: tasks.items.map((t) => ({ title: t.title, list: t.list, ...dueLabel(t.due, tz) })) }
-        : { error: true, reason: notAllowed(user, "tasks.readonly", "Google Tasks") || reasonOf(errors, "tasks"), items: [] })
-      : null,
-    inspiration: user
-      ? (insp
-        ? { folder: insp.folder, folderName: INSPIRATION_FOLDER, items: insp.items }
-        : { error: true, reason: notAllowed(user, "drive.readonly", "Google Drive") || reasonOf(errors, "drive"), items: [] })
-      : null,
-    errors,
+    auth: { enabled: authEnabled(), name: user ? user.name : null, paired: !!user?.paired, ...(authEnabled() ? {} : { missing: authMissing() }) },
+    // { items } or { news: true, link }: then the second news card takes the place of Reminders.
+    tasks: user ? tasks || { news: true, link: null } : null,
+    inspiration: insp,
   };
 
   return new Response(JSON.stringify(body), {
