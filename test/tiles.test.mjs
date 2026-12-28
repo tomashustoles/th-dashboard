@@ -60,7 +60,7 @@ test("existing user whose access expired gets their folder after reconnecting", 
   const b = await oldUser();
   world.tokens = {};
   const d = await b.board();
-  assert.equal(source(d), "photos");
+  assert.equal(source(d), "design");
   assert.deepEqual(d.inspiration.link, { service: "drive", again: true });
   await b.connect("drive", "anna");
   assert.equal(source(await b.board()), "mine");
@@ -69,7 +69,7 @@ test("existing user whose access expired gets their folder after reconnecting", 
 test("existing user: Drive not answering on the first visit doesn't change the choice", async () => {
   const b = await oldUser();
   world.status.drive = 500;
-  assert.equal(source(await b.board()), "photos");
+  assert.equal(source(await b.board()), "design");
   delete world.status.drive; later(1);
   assert.equal(source(await b.board()), "mine");
 });
@@ -121,7 +121,7 @@ test("access lost: the last content is not kept for the hour that temporary erro
   await b.board();
   world.tokens = {}; world.status = {}; later(11);
   // The access token may still be cached; Google refuses it.
-  assert.equal(source(await b.board()), "photos");
+  assert.equal(source(await b.board()), "design");
 });
 
 test("temporary error: last content for up to an hour, then the fallback without a message", async () => {
@@ -134,7 +134,7 @@ test("temporary error: last content for up to an hour, then the fallback without
   assert.equal(d.tasks.items[0].title, "Call mum");
   later(11);
   d = await b.board();
-  assert.equal(source(d), "photos");
+  assert.equal(source(d), "design");
   assert.equal(d.inspiration.link, null);
   assert.deepEqual(d.tasks, { news: true, link: null });
   world.status = {};
@@ -279,7 +279,7 @@ test("design: synced copies, one a day, no repeats until all were shown", async 
   assert.doesNotMatch(JSON.stringify(tile), /design-folder|robot|thumbs/);
 });
 
-test("design: removed images go away, a failed sync keeps the old ones, empty hides the option", async () => {
+test("design: removed images go away, a failed sync keeps the old ones, without them the originals show", async () => {
   await design("a", "b");
   world.status.design = 500;
   await assert.rejects(syncDesign());
@@ -288,10 +288,34 @@ test("design: removed images go away, a failed sync keeps the old ones, empty hi
   await design("b"); assert.equal(blobs["design-images"].size, 1);
   const b = browser();
   await b.signIn("anna");
-  assert.equal((await b.get("/api/settings")).design, true);
+  assert.match((await b.get("/api/settings")).previews.design, /^api\/design-image/);
   await design();
-  assert.equal((await b.get("/api/settings")).design, false);
-  assert.equal((await b.post("/api/settings", { source: "design" })).status, 400);
+  assert.match((await b.get("/api/settings")).previews.design, /^inspiration\//);
+});
+
+test("design: the original images, all of them, without any setup", async () => {
+  const b = browser();
+  await b.signIn("anna");
+  const s = await (await b.post("/api/settings", { source: "design" })).json();
+  assert.equal(s.source, "design");
+  const { tile } = (await b.board()).inspiration;
+  assert.deepEqual([tile.source, tile.rotate, tile.fit], ["design", true, "cover"]);
+  const files = fs.readdirSync(new URL("../public/inspiration/", import.meta.url));
+  assert.deepEqual(tile.items.map((i) => i.src).sort(), files.sort(), "every file is listed, every listed file exists");
+  assert.ok(tile.items.every((i) => i.title && i.by));
+  assert.ok(files.includes(s.previews.design.replace("inspiration/", "")));
+});
+
+test("settings: a picture for Photos without Unsplash, and a hint for a folder without images", async () => {
+  world.unsplashDown = true;
+  const b = await ready();
+  let s = await b.get("/api/settings");
+  assert.match(s.previews.photos, /^fallback\//);
+  assert.equal(s.folderEmpty, false);
+  world.files = []; later(61);
+  s = await b.get("/api/settings");
+  assert.equal(s.folderEmpty, true);
+  assert.equal(s.previews.mine, null);
 });
 
 test("design credits: every part is optional", () => {
@@ -332,7 +356,7 @@ test("disconnecting removes the access and the kept content, and leaves the othe
   assert.equal(blobs.recent.has("anna/drive"), false);
   assert.equal(world.revoked.length, 0, "revoking would cut Tasks off too");
   const d = await b.board();
-  assert.equal(source(d), "photos");
+  assert.equal(source(d), "design");
   assert.equal(d.tasks.items.length, 1);
   await b.post("/api/disconnect", { service: "tasks" });
   assert.equal(world.revoked.length, 1);
@@ -361,7 +385,7 @@ test("paired device: same content, no links, no settings", async () => {
   assert.equal((await p.open("/api/auth/connect?service=drive")).headers.get("location"), "/");
   world.tokens = {}; later(61);
   d = await p.board();
-  assert.equal(source(d), "photos");
+  assert.equal(source(d), "design");
   assert.equal(d.inspiration.link, null);
   assert.equal(d.tasks.link, null);
 });

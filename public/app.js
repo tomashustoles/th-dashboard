@@ -882,8 +882,8 @@
   }
   function drawSettings() {
     var focus = document.activeElement && document.activeElement.id, p = set.previews, i, html = '<h3 class="heading set-pad">Inspiration tile</h3><div class="srcrow">';
-    if (set.design) html += sourceCard('design', 'Design inspiration', 'Curated graphic design, typography and interfaces.', p.design, 'contain');
     html += sourceCard('photos', 'Photos', 'A beautiful new photo every day.', p.photos, 'cover') +
+      sourceCard('design', 'Design', 'Curated graphic design, products and interiors.', p.design, 'cover') +
       sourceCard('mine', 'My folder', 'Images from your own Google Drive folder.', p.mine, 'contain') + '</div>';
     if (set.source === 'photos' && !setPick) {
       html += '<div class="set-pad set-row" role="group" aria-label="Photo topic">';
@@ -895,6 +895,7 @@
     }
     if (set.source === 'mine' || setPick || set.drive === 'ok') {
       html += '<div class="set-pad set-row"><p class="small"><b>Google Drive</b> \u00b7 ' + STATUS[set.drive] + (set.folder ? ' \u00b7 Folder: ' + esc(set.folder) : '') + '</p>';
+      if (set.folderEmpty) html += '<p class="small">There are no images directly in this folder. Choose the folder that holds them.</p>';
       if (set.drive === 'ok') html += button('set-folder', set.folder ? 'Change folder' : 'Choose folder', !set.folder) + button('set-drive-off', 'Disconnect');
       else html += connectButton('drive');
       html += '</div>';

@@ -9,7 +9,8 @@ import { currentUser, connection, disconnect, SERVICES } from "../../lib/auth.mj
 import { getSettings, updateSettings, SettingsError } from "../../lib/settings.mjs";
 import { driveFolders, driveImages } from "../../lib/google.mjs";
 import { TOPICS, photoOf } from "../../lib/inspiration/photos.mjs";
-import { designOf, designReady } from "../../lib/inspiration/design.mjs";
+import { designPreview } from "../../lib/inspiration/design.mjs";
+import { bundled } from "../../lib/inspiration/bundled.mjs";
 import { ymdIn } from "../../lib/sources.mjs";
 
 const json = (body, status = 200) =>
@@ -18,8 +19,8 @@ const json = (body, status = 200) =>
 async function view(user, geo) {
   const s = await getSettings(user), date = ymdIn(geo?.timezone || "Europe/Prague");
   const quiet = (p) => p.catch(() => null);
-  const [drive, tasks, ready, photo, art] = await Promise.all([
-    connection(user, "drive"), connection(user, "tasks"), designReady(), quiet(photoOf(date, s.topic)), quiet(designOf(date)),
+  const [drive, tasks, photo, art] = await Promise.all([
+    connection(user, "drive"), connection(user, "tasks"), quiet(photoOf(date, s.topic)), quiet(designPreview(date)),
   ]);
   const images = s.folder && drive.status === "ok" ? await quiet(driveImages(user, s.folder.id)) : null;
   // The list may just have found out that access is gone.
@@ -27,12 +28,13 @@ async function view(user, geo) {
   return {
     source: s.source, topic: s.topic, folder: s.folder && s.folder.name,
     topics: Object.entries(TOPICS).map(([id, t]) => ({ id, label: t.label })),
-    design: ready,
+    // The chosen folder opens, but has no images directly in it.
+    folderEmpty: !!images && !images.length,
     // none, ok, expired or off
     drive: driveNow.status, tasks: tasks.status,
     previews: {
-      design: art && `api/design-image?k=${art.key}`,
-      photos: photo && photo.src,
+      design: art,
+      photos: photo ? photo.src : bundled(date).items[0].src,
       mine: images && images.length ? `api/insp-image?id=${encodeURIComponent(images[0][0])}` : null,
     },
   };

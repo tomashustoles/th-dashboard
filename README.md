@@ -110,17 +110,19 @@ Signed-in people choose the source under **Settings** in the top bar. Everyone e
 
 | Source | What it shows | Changes |
 |---|---|---|
-| Design inspiration | The site owner's collection, the same for everyone | Daily, no repeats until all were shown |
 | Photos | A photo from Unsplash: Mix, Nature, Architecture, Travel, Minimal, or Black & white | Daily |
+| Design | The site owner's collection, the same for everyone: the images in `public/inspiration` | Every 10 minutes, or click for the next one |
 | My folder | The images in one of your own Google Drive folders | Every 10 minutes, or click for the next one |
 
-When a source fails, the next one steps in: My folder → Design inspiration → Photos → the last photo → the photos in `public/fallback`. The saved choice never changes. After a temporary Google error the last content stays for up to an hour. A small Connect link shows only when access is missing, never on paired devices. The sources are in `lib/inspiration`; `index.mjs` explains how to add one.
+When a source fails, the next one steps in: My folder → Design → Photos → the last photo → the photos in `public/fallback`. The saved choice never changes. After a temporary Google error the last content stays for up to an hour. A small Connect link shows only when access is missing, never on paired devices. The sources are in `lib/inspiration`; `index.mjs` explains how to add one.
 
 ### Photos (Unsplash)
 
 Create an app at [unsplash.com/developers](https://unsplash.com/developers) and set `UNSPLASH_ACCESS_KEY` in Netlify. The free demo limit (50 requests an hour) is plenty: the site asks for each topic once a day, however many people visit.
 
-### Design inspiration (your Google Drive folder)
+### Design
+
+It works without any setup: the images are in `public/inspiration` and listed in `lib/inspiration/originals.mjs`. To manage the collection in Google Drive instead, follow the steps below. As soon as that folder has images, they replace the ones above and change once a day, with no repeats until all were shown.
 
 The site reads the folder with a service account, so nobody's sign-in is involved, and visitors only get resized copies.
 
@@ -128,7 +130,7 @@ The site reads the folder with a service account, so nobody's sign-in is involve
 2. Put the images in one Google Drive folder and share it, as **Viewer**, with the service account's email address.
 3. In Netlify, set `GOOGLE_SERVICE_ACCOUNT` to the contents of the JSON file (or the same in base64), and `DESIGN_FOLDER_ID` to the last part of the folder's address. Redeploy.
 
-New and removed images are picked up every 15 minutes. For a credit, write `Title | Author | https://source` in the file's Description in Drive; each part is optional. While the folder is empty, Settings doesn't offer this source.
+New and removed images are picked up every 15 minutes. For a credit, write `Title | Author | https://source` in the file's Description in Drive; each part is optional. While the folder is empty, the images in `public/inspiration` are shown.
 
 ## Google sign-in (optional)
 
