@@ -28,7 +28,7 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
 - **Updates:** the page checks for a new deploy every 5 minutes and reloads itself, so the iMac never needs a manual refresh.
 - **Light and dark:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
-- **Themes:** the palette button next to it opens the themes: Default, Brut (solid shapes) and Echo (contour lines), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
+- **Themes:** the button with three shapes next to it opens the themes: Default, Brut (solid shapes) and Echo (contour lines), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
 
 ## Deploy on Netlify
 
