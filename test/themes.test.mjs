@@ -30,6 +30,10 @@ test("Default comes first and every id is unique", () => {
   assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
 });
 
+test("a saved theme that no longer exists shows Default", () => {
+  assert.deepEqual(AhoyTheme.tokens("garden", false), AhoyTheme.tokens("default", false));
+});
+
 for (const theme of themes) {
   for (const mode of ["light", "dark"]) {
     test(`${theme.name}, ${mode}: complete and readable (WCAG AA)`, () => {

@@ -1,5 +1,5 @@
 /* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide', 'flat',
-   'ink', 'hill' or 'route'.
+   'ink', 'plot', 'dial' or 'route'.
 
      hourly   the next hours: temperature, time and chance of rain
      spark    a price against the start of its range
@@ -83,6 +83,19 @@
     }
     return d;
   }
+  // Level from point to point, with a step halfway.
+  function stairs(xs, ys) {
+    var d = 'M' + f(xs[0]) + ' ' + f(ys[0]);
+    for (var i = 1; i < xs.length; i++) d += 'H' + f((xs[i - 1] + xs[i]) / 2) + 'V' + f(ys[i]);
+    return d + 'H' + f(xs[xs.length - 1]);
+  }
+  function cursor(x, y, rx, ry) { return '<rect class="flx" x="' + f(x - rx) + '" y="' + f(y - ry) + '" width="' + 2 * rx + '" height="' + 2 * ry + '"/>'; }
+  // n + 1 marks standing on y, every big-th one is longer.
+  function scale(x0, x1, y, n, big) {
+    var s = '';
+    for (var i = 0; i <= n; i++) s += 'M' + f(x0 + i * (x1 - x0) / Math.max(1, n)) + ' ' + y + 'V' + (y - (i % big ? 4 : 9));
+    return '<path class="ln2" d="' + s + '" fill="none" stroke-width="1"/>';
+  }
   function station(x, y, r) { return '<circle class="tx" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
   function dot(x, y, r) { return '<circle class="dotfg" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
 
@@ -95,8 +108,8 @@
     else if (style === 'contour') { top = 24; low = base - 22; }
     else if (style === 'wall') { top = 26; low = base - (base - 24) * 0.52; }
     else if (style === 'guide') { top = 38; low = base - 16; }
-    else if (style === 'flat' || style === 'hill') { top = 30; low = base - (base - 30) * 0.4; }
-    else if (style === 'ink') { top = 30; low = base - 20; }
+    else if (style === 'flat') { top = 30; low = base - (base - 30) * 0.4; }
+    else if (style === 'ink' || style === 'plot' || style === 'dial') { top = 30; low = base - 20; }
     else if (style === 'route') { top = 34; low = base - 18; }
     for (var i = 0; i < n; i++) {
       xs.push(style === 'blocks' ? i * (bw + gap) + bw / 2 : 16 + i * dx);
@@ -181,11 +194,18 @@
       return svg(w, h, hair('M0 ' + q.base + '.5H' + w) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="4" stroke-linecap="round"/>' +
         dot(q.xs[0], q.ys[0], 9) + readings(pts, q, h, phone && q.dx < 50));
     },
-    // A hill: a soft curve on flat ground.
-    hill: function (pts, w, phone, h) {
-      var q = spots('hill', pts, w, h), line = 'M0 ' + f(q.ys[0]) + 'L' + path(curve(q.xs, q.ys), 0, 0).slice(1) + 'H' + w;
-      return svg(w, h, '<path class="fl2" d="' + line + 'V' + q.base + 'H0z"/><path class="ln" d="' + line + '" fill="none" stroke-width="2.5"/>' +
-        dot(q.xs[0], q.ys[0], 6) + readings(pts, q, h, phone && q.dx < 50));
+    // Characters on a screen: a thin line that moves in steps, and a block cursor for now.
+    plot: function (pts, w, phone, h) {
+      var q = spots('plot', pts, w, h), s = '';
+      for (var i = 0; i < pts.length; i++) s += 'M' + f(q.xs[i]) + ' ' + f(q.ys[i] + 5) + 'V' + q.base;
+      return svg(w, h, hair(s, 1) + hair('M0 ' + q.base + '.5H' + w) + '<path class="ln" d="' + stairs(q.xs, q.ys) + '" fill="none" stroke-width="1.5"/>' +
+        cursor(q.xs[0], q.ys[0], 5, 9) + readings(pts, q, h, phone && q.dx < 50));
+    },
+    // The scale of a radio, with the needle on now.
+    dial: function (pts, w, phone, h) {
+      var q = spots('dial', pts, w, h), x = f(q.xs[0]);
+      return svg(w, h, scale(q.xs[0], q.xs[q.xs.length - 1], q.base, (pts.length - 1) * 5, 5) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="2" stroke-linecap="round"/>' +
+        '<path class="lnx" d="M' + x + ' ' + f(q.ys[0]) + 'V' + (q.base + 1) + '" stroke-width="2"/>' + dot(q.xs[0], q.ys[0], 5.5) + readings(pts, q, h, phone && q.dx < 50));
     },
     // A subway line with a stop for every reading. Now is the terminal.
     route: function (pts, w, phone, h) {
@@ -200,7 +220,7 @@
   // ---------- prices ----------
   // pts are real prices in order, prev is the price at the start of the range (the dotted line).
   // room: how far the line stays from the left, right, top and bottom of its 64 px.
-  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], flat: [0, 6, 6, 6], ink: [2, 7, 7, 7], hill: [0, 5, 5, 12], route: [4, 8, 8, 8] };
+  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], flat: [0, 6, 6, 6], ink: [2, 7, 7, 7], plot: [0, 9, 6, 6], dial: [1, 5, 5, 16], route: [4, 8, 8, 8] };
   function columns(w) { return Math.max(12, Math.round(w / 13)); }
   // Where every price sits, also those a simplified line leaves out. z: the start of the range.
   function place(style, pts, prev, w) {
@@ -280,10 +300,14 @@
       var q = simple('ink', pts, prev, w, 30), n = q.xs.length;
       return svg(w, H, hair('M0 ' + f(q.z) + 'H' + w, 1) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="2.6" stroke-linecap="round"/>' + dot(q.xs[n - 1], q.ys[n - 1], 6.5));
     },
-    hill: function (pts, prev, w) {
-      var q = simple('hill', pts, prev, w, 30), n = q.xs.length, line = path(curve(q.xs, q.ys), 0, 0);
-      return svg(w, H, '<path class="fl2" d="' + line + 'V' + H + 'H0z"/>' + '<path class="ln" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4" stroke-opacity=".6"/>' +
-        '<path class="ln" d="' + line + '" fill="none" stroke-width="2"/>' + dot(q.xs[n - 1], q.ys[n - 1], 5));
+    plot: function (pts, prev, w) {
+      var q = simple('plot', pts, prev, w, Math.max(16, Math.round(w / 9))), n = q.xs.length;
+      return svg(w, H, hair('M0 ' + f(q.z) + 'H' + w, 1) + '<path class="ln" d="' + stairs(q.xs, q.ys) + '" fill="none" stroke-width="1.5"/>' + cursor(q.xs[n - 1] + 4, q.ys[n - 1], 4, 7));
+    },
+    dial: function (pts, prev, w) {
+      var q = place('dial', pts, prev, w), n = q.xs.length, x = q.xs[n - 1];
+      return svg(w, H, scale(1, x, H - 1, 60, 5) + '<path class="ln2" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4"/>' +
+        '<path class="ln" d="' + edge(q.xs, q.ys) + '" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path class="lnx" d="M' + f(x) + ' ' + f(q.ys[n - 1]) + 'V' + H + '" stroke-width="2"/>' + dot(x, q.ys[n - 1], 4.5));
     },
     // A subway line that ends at the latest price.
     route: function (pts, prev, w) {
@@ -328,7 +352,16 @@
       var x = Math.max(5, Math.min(w - 5, w * part));
       return svg(w, 10, hair('M0 5H' + w) + '<path class="ln" d="M0 5H' + f(x) + '" stroke-width="2.5"/>' + dot(x, 5, 5), 'year');
     },
-    hill: function (part, w) { return svg(w, 8, '<rect class="fl0" x="0" y="0" width="' + w + '" height="8" rx="4"/><rect class="fl" x="0" y="0" width="' + f(Math.max(8, w * part)) + '" height="8" rx="4"/>', 'year'); },
+    // A progress bar made of characters.
+    plot: function (part, w) {
+      var s = '', n = Math.max(12, Math.round(w / 9)), step = w / n, on = Math.floor(part * n);
+      for (var i = 0; i < n; i++) s += '<rect class="' + (i < on ? 'fl' : i === on ? 'flx' : 'fl0') + '" x="' + f(i * step) + '" y="0" width="' + f(step - 2) + '" height="10"/>';
+      return svg(w, 10, s, 'year');
+    },
+    dial: function (part, w) {
+      var x = f(Math.max(1, Math.min(w - 1, w * part)));
+      return svg(w, 12, scale(0.5, w - 0.5, 11, 60, 5) + '<path class="lnx" d="M' + x + ' -1V12" stroke-width="2"/>', 'year');
+    },
     // A line with thirteen stops, from January to January.
     route: function (part, w) {
       var x = Math.max(5, Math.min(w - 5, w * part)), s = '<path class="hair" d="M4 7H' + f(w - 4) + '" stroke-width="6" stroke-linecap="round"/><path class="ln" d="M4 7H' + f(x) + '" stroke-width="6" stroke-linecap="round"/>';
