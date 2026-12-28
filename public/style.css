@@ -47,10 +47,10 @@ svg { display: block; overflow: visible; }
 /* left, top, width and height of every card are set by layout() in app.js */
 
 /* ---------- type ---------- */
-.display { font-family: var(--font-display); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
+.display { font-family: var(--font-display); text-transform: var(--display-case); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
 .accent  { color: var(--hero-accent); }
-.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
-.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
+.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); text-transform: var(--display-case); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
+.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); text-transform: var(--display-case); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
 .value   { font-weight: var(--strong); }
 .label   { font-size: 13px; line-height: 16px; font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
 .caption { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
@@ -83,7 +83,7 @@ svg { display: block; overflow: visible; }
 .clock .value { margin-top: 4px; }
 
 /* top left of the page: the name, in the TH wordmark style */
-.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); font-size: var(--brand-size); font-weight: var(--brand-weight); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--page-text); }
+.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); text-transform: var(--display-case); font-size: var(--brand-size); font-weight: var(--brand-weight); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--page-text); }
 .brand span, #topbar .caption { color: var(--page-muted); }
 
 /* top right of the page: status, themes, light and dark */

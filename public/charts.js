@@ -1,4 +1,5 @@
-/* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide' or 'stem'.
+/* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide', 'stem',
+   'shapes', 'wave' or 'route'.
 
      hourly   the next hours: temperature, time and chance of rain
      spark    a price against the start of its range
@@ -87,6 +88,38 @@
       'C' + at(x, y, len * 0.95, a + 0.5) + ' ' + at(x, y, len * 0.55, a + 0.95) + ' ' + f(x) + ' ' + f(y) + 'z"/>';
   }
   function hair(d, dash) { return '<path class="hair" d="' + d + '" fill="none" stroke-width="1"' + (dash ? ' stroke-dasharray="2 4"' : '') + '/>'; }
+  // Circle, square, triangle, and again. r: half their height.
+  function primitive(cls, i, x, y, r) {
+    if (i % 3 === 0) return '<circle class="' + cls + '" cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '"/>';
+    if (i % 3 === 1) return '<rect class="' + cls + '" x="' + f(x - r) + '" y="' + f(y - r) + '" width="' + f(2 * r) + '" height="' + f(2 * r) + '"/>';
+    return '<path class="' + cls + '" d="M' + f(x) + ' ' + f(y - r) + 'L' + f(x + r * 1.1) + ' ' + f(y + r) + 'H' + f(x - r * 1.1) + 'z"/>';
+  }
+  // Half circles standing side by side on y, from x0 to x1.
+  function arches(x0, x1, y, r, step) {
+    var d = '';
+    for (var x = x0; x < x1; x += step) d += 'M' + f(x - r) + ' ' + f(y) + 'a' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(2 * r) + ' 0';
+    return d;
+  }
+  // Seigaiha, the Japanese wave pattern, below a line that goes from the left to the right edge.
+  function waves(line, w, base, r) {
+    var id = 'wave' + (++fades), s = '', k = 0;
+    for (var y = r / 2; y < base + r; y += r / 2, k++) {
+      s += '<path class="dotbg" stroke-width="1" d="' + arches(k % 2 ? 0 : r, w + r, y, r, 2 * r) + '"/>' +
+        '<path class="ln" fill="none" stroke-width="1" d="' + arches(k % 2 ? 0 : r, w + r, y, r * 0.66, 2 * r) + arches(k % 2 ? 0 : r, w + r, y, r * 0.33, 2 * r) + '"/>';
+    }
+    return '<defs><clipPath id="' + id + '"><path d="' + line + 'V' + base + 'H0z"/></clipPath></defs><g clip-path="url(#' + id + ')">' + s + '</g>';
+  }
+  // A subway line: level or at 45 degrees where there is room for it.
+  function route(xs, ys) {
+    var d = 'M' + f(xs[0]) + ' ' + f(ys[0]);
+    for (var i = 1; i < xs.length; i++) {
+      var flat = (xs[i] - xs[i - 1] - Math.abs(ys[i] - ys[i - 1])) / 2;
+      if (flat > 0) d += 'H' + f(xs[i - 1] + flat) + 'L' + f(xs[i] - flat) + ' ' + f(ys[i]);
+      d += 'L' + f(xs[i]) + ' ' + f(ys[i]);
+    }
+    return d;
+  }
+  function station(x, y, r) { return '<circle class="tx" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
   function dot(x, y, r) { return '<circle class="dotfg" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
 
   // Where the readings of the weather graph sit. base: where the times below begin. h: the height, for all but the line.
@@ -98,6 +131,9 @@
     else if (style === 'contour') { top = 24; low = base - 22; }
     else if (style === 'wall') { top = 26; low = base - (base - 24) * 0.52; }
     else if (style === 'guide') { top = 38; low = base - 16; }
+    else if (style === 'shapes') { top = 40; low = base - 26; }
+    else if (style === 'wave') { top = 28; low = base - (base - 28) * 0.4; }
+    else if (style === 'route') { top = 34; low = base - 18; }
     else { top = 34; low = base - Math.max(24, (base - top) * 0.34); }
     for (var i = 0; i < n; i++) {
       xs.push(style === 'blocks' ? i * (bw + gap) + bw / 2 : 16 + i * dx);
@@ -175,13 +211,39 @@
         s += text('tx t', x, y - (i ? tip * 0.4 : big) - 7, deg(pts[i].temp)) + text('tx2', x, h - 26, esc(pts[i].label)) + rain(pts[i], x, h - 5, phone && dx < 50, 'M4 -1C0.4 1.6 -0.6 6 4 10.6C8.6 6 7.6 1.6 4 -1z');
       }
       return svg(w, h, s + hair('M0 ' + base + '.5H' + w));
+    },
+    // A circle, a square or a triangle on a pole for every reading. Now is the big circle.
+    shapes: function (pts, w, phone, h) {
+      var n = pts.length, q = spots('shapes', pts, w, h), base = q.base, r = Math.min(13, q.dx * 0.27), s = '';
+      for (var i = 0; i < n; i++) {
+        var x = q.xs[i], y = q.ys[i], size = i ? r : Math.min(16, r * 1.25);
+        s += '<path class="ln" d="M' + f(x) + ' ' + base + 'V' + f(y) + '" stroke-width="4"/>' + primitive(['flx', 'fl', 'fl2'][i % 3], i, x, y, size);
+        s += text('tx t', x, y - size - 7, deg(pts[i].temp)) + text('tx2', x, h - 26, esc(pts[i].label)) + rain(pts[i], x, h - 5, phone && q.dx < 50, 'M4 0L8 10H0z');
+      }
+      return svg(w, h, s + '<path class="ln" d="M0 ' + base + 'H' + w + '" stroke-width="4"/>');
+    },
+    // The sea, as high as it is warm.
+    wave: function (pts, w, phone, h) {
+      var n = pts.length, q = spots('wave', pts, w, h), xs = q.xs, ys = q.ys, base = q.base, c = curve(xs, ys), s;
+      var line = 'M0 ' + f(ys[0]) + 'L' + path(c, 0, 0).slice(1) + 'H' + w;
+      s = waves(line, w, base, 15) + '<path class="ln" d="' + line + '" fill="none" stroke-width="2.5"/>';
+      for (var i = 0; i < n; i++) s += (i ? '' : dot(xs[0], ys[0], 7)) + text('tx t', xs[i], ys[i] - 12, deg(pts[i].temp)) + text('tx2', xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], xs[i], h - 5, phone && q.dx < 50);
+      return svg(w, h, s);
+    },
+    // A subway line with a stop for every reading. Now is the terminal.
+    route: function (pts, w, phone, h) {
+      var n = pts.length, q = spots('route', pts, w, h), xs = q.xs, ys = q.ys, s = hair('M0 ' + q.base + '.5H' + w);
+      s += '<path class="ln" d="' + route(xs, ys) + '" fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>';
+      for (var i = 0; i < n; i++) s += (i ? station(xs[i], ys[i], 3.5) : '<circle class="fl" cx="' + f(xs[0]) + '" cy="' + f(ys[0]) + '" r="11"/>' + dot(xs[0], ys[0], 7)) +
+        text('tx t', xs[i], ys[i] - (i ? 13 : 17), deg(pts[i].temp)) + text('tx2', xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], xs[i], h - 5, phone && q.dx < 50);
+      return svg(w, h, s);
     }
   };
 
   // ---------- prices ----------
   // pts are real prices in order, prev is the price at the start of the range (the dotted line).
   // room: how far the line stays from the left, right, top and bottom of its 64 px.
-  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], stem: [2, 6, 10, 10] };
+  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], stem: [2, 6, 10, 10], shapes: [0, 7, 7, 7], wave: [0, 6, 6, 12], route: [4, 8, 8, 8] };
   function columns(w) { return Math.max(12, Math.round(w / 13)); }
   // Where every price sits, also those a simplified line leaves out. z: the start of the range.
   function place(style, pts, prev, w) {
@@ -260,6 +322,25 @@
         s += leaf('fl', q.xs[i], q.ys[i], 11, a + (i % 2 ? -0.95 : 0.95));
       }
       return svg(w, H, s + dot(q.xs[n - 1], q.ys[n - 1], 5));
+    },
+    // A staircase. The flat colour is the distance to the start of the range.
+    shapes: function (pts, prev, w) {
+      var q = simple('shapes', pts, prev, w, Math.max(12, Math.round(w / 20))), n = q.xs.length, d = 'M' + f(q.xs[0]) + ' ' + f(q.ys[0]);
+      for (var i = 1; i < n; i++) d += 'H' + f((q.xs[i - 1] + q.xs[i]) / 2) + 'V' + f(q.ys[i]);
+      d += 'H' + f(q.xs[n - 1]);
+      return svg(w, H, '<path class="fl2" d="' + d + 'V' + f(q.z) + 'H' + f(q.xs[0]) + 'z"/>' + '<path class="ln" d="M0 ' + f(q.z) + 'H' + w + '" stroke-width="1"/>' +
+        '<path class="ln" d="' + d + '" fill="none" stroke-width="3"/>' + dot(q.xs[n - 1], q.ys[n - 1], 7));
+    },
+    // The sea again. The dotted line is the start of the range.
+    wave: function (pts, prev, w) {
+      var q = simple('wave', pts, prev, w, 30), n = q.xs.length, line = path(curve(q.xs, q.ys), 0, 0) + 'H' + w;
+      return svg(w, H, waves(line, w, H, 10) + '<path class="ln" d="' + line + '" fill="none" stroke-width="2"/>' + '<path class="lnx" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4"/>' + dot(q.xs[n - 1], q.ys[n - 1], 5));
+    },
+    // A subway line that ends at the latest price.
+    route: function (pts, prev, w) {
+      var q = simple('route', pts, prev, w, Math.max(10, Math.round(w / 26))), n = q.xs.length, x = q.xs[n - 1], y = q.ys[n - 1];
+      return svg(w, H, '<path class="ln2" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4"/>' +
+        '<path class="ln" d="' + route(q.xs, q.ys) + '" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle class="fl" cx="' + f(x) + '" cy="' + f(y) + '" r="8"/>' + dot(x, y, 4.5));
     }
   };
   var year = {
@@ -298,6 +379,27 @@
       var x = Math.max(5, Math.min(w - 5, w * part)), s = hair('M0 7H' + w);
       for (var i = 1; i < 12; i++) if (i <= part * 12) s += leaf('fl', w * i / 12 - 5, 7, 9, i % 2 ? -0.8 : 0.8);
       return svg(w, 14, s + '<path class="ln" d="M0 7H' + f(x) + '" stroke-width="1.8"/>' + dot(x, 7, 4), 'year');
+    },
+    // Twelve months: circle, square, triangle. This month is in the accent colour.
+    shapes: function (part, w) {
+      var s = '', step = w / 12, now = Math.min(11, Math.floor(part * 12)), r = Math.min(6, step * 0.4);
+      for (var i = 0; i < 12; i++) s += primitive(i === now ? 'flx' : i < now ? 'fl' : 'fl0', i, r * 1.1 + i * (w - r * 2.2) / 11, 7, r);
+      return svg(w, 14, s, 'year');
+    },
+    // Twelve waves.
+    wave: function (part, w) {
+      var s = '', now = Math.min(11, Math.floor(part * 12)), r = w / 24;
+      for (var i = 0; i < 12; i++) {
+        var x = r + i * 2 * r, d = arches(x, x + 1, 13, r - 1, 2 * r) + arches(x, x + 1, 13, r * 0.6, 2 * r) + arches(x, x + 1, 13, r * 0.28, 2 * r);
+        s += '<path class="' + (i === now ? 'lnx' : i < now ? 'ln' : 'hair') + '" d="' + d + '" fill="none" stroke-width="1.3"/>';
+      }
+      return svg(w, 14, s, 'year');
+    },
+    // A line with thirteen stops, from January to January.
+    route: function (part, w) {
+      var x = Math.max(5, Math.min(w - 5, w * part)), s = '<path class="hair" d="M4 7H' + f(w - 4) + '" stroke-width="6" stroke-linecap="round"/><path class="ln" d="M4 7H' + f(x) + '" stroke-width="6" stroke-linecap="round"/>';
+      for (var i = 0; i <= 12; i++) s += station(4 + i * (w - 8) / 12, 7, 1.6);
+      return svg(w, 14, s + '<circle class="fl" cx="' + f(x) + '" cy="7" r="6.5"/>' + dot(x, 7, 3.5), 'year');
     }
   };
 

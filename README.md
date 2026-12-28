@@ -29,7 +29,7 @@ All the fetching happens on Netlify. The iMac loads three static files and one J
 - **Time:** taken from the server, so a wrong clock on the old Mac doesn't matter.
 - **Updates:** the page checks for a new deploy every 5 minutes and reloads itself, so the iMac never needs a manual refresh.
 - **Light and dark:** Auto switches to dark between sunset and sunrise. Click the switch in the top-right corner or press `T` to cycle Auto, Light and Dark.
-- **Themes:** the button with three shapes next to it opens the seven themes: Default, Brut (solid shapes), Brut Pop (the same, one bright colour per card), Echo (contour lines), Skyline (blue, the cards are the roofs of skyscrapers), Vermilion (red, guides and leader lines) and Garden (green, leaves and stems), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
+- **Themes:** the button with three shapes next to it opens the ten themes: Default, Brut (solid shapes), Brut Pop (the same, one bright colour per card), Echo (contour lines), Skyline (blue, the cards are the roofs of skyscrapers), Vermilion (red, guides and leader lines), Garden (green, leaves and stems), Bauhaus (no capitals; circles, squares and triangles), Japan (Mincho type, the weather as a character, waves) and NYC Metro (black subway signs in Helvetica, route lines), each with a light and a dark version and its own weather icons and graphs. Theme and mode are separate settings.
 
 ## Deploy on Netlify
 
