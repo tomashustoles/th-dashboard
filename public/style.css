@@ -208,6 +208,15 @@ svg { display: block; overflow: visible; }
 .sky .tx { fill: var(--sky-text); }
 .sky .tx2 { fill: var(--sky-muted); }
 
+/* the big numbers and the price graphs can have their own inks */
+.sky .wx-temp { color: var(--sky-number); }
+.one .price { color: var(--price-1); }
+.two .price { color: var(--price-2); }
+.one .ln, .one .dotbg { stroke: var(--price-chart-1); }
+.two .ln, .two .dotbg { stroke: var(--price-chart-2); }
+.one .fl { fill: var(--price-chart-1); }
+.two .fl { fill: var(--price-chart-2); }
+
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,
    guide leader part and lens are construction lines and highlights, cast1 cast0 a long shadow that fades out */

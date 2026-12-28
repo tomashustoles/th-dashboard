@@ -19,6 +19,9 @@
                      hero heroText heroMuted heroAccent   the greeting card (surface text muted accent)
                      sky skyText skyMuted skyRule         the weather card (surface text muted rule)
                      skyChart1 skyChart2 skyChart3        its graph (chart1 chart2 chart3)
+                     skyNumber                            the temperature (skyText)
+                     price1 price2                        the two prices (text)
+                     priceChart1 priceChart2              their graphs, in place of chart1 (chart1)
                      art1 art2 art3                       the inks of the icons (skyText accent chart2)
                      rule                                 divider lines inside cards (border)
                      active activeText                    today, progress bar (text, bg)
@@ -286,16 +289,18 @@
       icons: brut(),
       light: {
         bg: '#F1E9C6', surface: '#FAF5DF', text: '#191714', muted: '#5E5742', border: '#191714', accent: '#BE2717',
-        success: '#2F6B3A', warning: '#8F4A08', danger: '#BE2717', chart1: '#191714', chart2: '#E06510', chart3: '#D73324',
-        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFB62D',
-        sky: '#CB2C1D', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#E4715F', skyChart1: '#FFF6D9', skyChart2: '#F0A08F', skyChart3: '#191714',
+        success: '#2F6B3A', warning: '#8F4A08', danger: '#BE2717', chart1: '#2C47DE', chart2: '#FF3300', chart3: '#191714',
+        price1: '#2C47DE', price2: '#35898A', priceChart1: '#2C47DE', priceChart2: '#35898A',
+        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33',
+        sky: '#CB2C1D', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#E4715F', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#F0A08F', skyChart3: '#191714',
         art1: '#FFF6D9', art2: '#191714', art3: '#FFB62D', rule: '#DCD2A8', active: '#D73324', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#0E0D0B', surface: '#1D1B17', text: '#F1E9C6', muted: '#A59D83', border: '#F1E9C6', accent: '#FF7A5C',
-        success: '#8CCB92', warning: '#FFB62D', danger: '#FF7A5C', chart1: '#F1E9C6', chart2: '#ED742D', chart3: '#FFB62D',
-        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFB62D',
-        sky: '#BF2A1C', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#D85C4B', skyChart1: '#FFF6D9', skyChart2: '#E89584', skyChart3: '#0E0D0B',
+        success: '#8CCB92', warning: '#FFB62D', danger: '#FF7A5C', chart1: '#6A80F7', chart2: '#FF5A33', chart3: '#F1E9C6',
+        price1: '#6A80F7', price2: '#61C9C8', priceChart1: '#6A80F7', priceChart2: '#61C9C8',
+        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33',
+        sky: '#BF2A1C', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#D85C4B', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#E89584', skyChart3: '#0E0D0B',
         art1: '#FFF6D9', art2: '#0E0D0B', art3: '#FFB62D', rule: '#39352C', active: '#FFB62D', activeText: '#0E0D0B'
       }
     },
