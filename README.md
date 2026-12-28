@@ -6,7 +6,7 @@ Live at **[ahoyboard.com](https://ahoyboard.com)**. The Netlify address [ahoyboa
 
 A bento dashboard for a 2007 iMac, in the TH Design System v1.2. It shows the greeting with the time and date, world clocks, BTC-USD, the S&P 500, a calendar with year progress, the weather with advice and a 21-hour chart, an inspiration image and two news feeds.
 
-Anyone who opens it sees the public dashboard. Signing in with Google adds your own cards: **Reminders** from Google Tasks (in place of the second news feed), and **Inspiration** from a Google Drive folder called `Inspiration`.
+Anyone who opens it sees the public dashboard. Signing in with Google lets you choose what **Inspiration** shows and connect **Reminders** from Google Tasks, which takes the place of the second news feed.
 
 ## How it works
 
@@ -16,10 +16,11 @@ iMac browser ──(one JSON request every 5 min)──▶ Netlify function /api
                                                    ├─ Coinbase (BTC; latest price from CoinGecko if it fails)
                                                    ├─ Yahoo Finance (S&P 500; latest price from Stooq if it fails)
                                                    ├─ RSS feeds (news)
+                                                   ├─ Unsplash (one photo per topic per day)
                                                    └─ signed in: Google Tasks, Google Drive
 ```
 
-All the fetching happens on Netlify. The iMac loads three static files and one JSON file from the same site. It needs no API keys, no CORS and no third-party scripts.
+All the fetching happens on Netlify. The iMac loads three static files and one JSON file from the same site. It needs no API keys, no CORS and no third-party scripts. The daily photo comes straight from Unsplash, as its rules require.
 
 - **Page:** plain ES5 JavaScript (no `fetch`, no arrow functions) and CSS without grid. Colours, fonts and shapes are CSS variables; for browsers that don't know those, `theme.js` fills them in. The Default theme uses the system Helvetica Neue. It should run in Safari 5.1 and later.
 - **Layout:** 12 columns with 16 px gutters, stretched to the full width of the screen. Text is sized for a 1680 × 1050 panel and grows or shrinks a little with the screen.
@@ -101,11 +102,33 @@ NEWS_FEEDS=[{"name":"BBC News","url":"https://feeds.bbci.co.uk/news/world/rss.xm
 
 The page has two news cards and two market cards. Any RSS or Atom feed works.
 
+The second card shares its place with Reminders. It skips headlines the first card already shows, and keeps its last headlines when a feed doesn't answer.
+
 ## Inspiration
 
-Signed out, the card shows 86 graphical images picked from the TH Inspiration board, all saved from X (`public/inspiration`). The image fills the whole card. A new one appears every 10 minutes, and every image shows once before any repeats. Click the card for the next one.
+Signed-in people choose the source under **Settings** in the top bar. Everyone else sees Photos.
 
-Signed in, it shows the images in your Google Drive folder called `Inspiration`. While that folder is empty or missing, it shows the public images instead. Drive makes the thumbnails, so HEIC and WebP files work in old browsers too.
+| Source | What it shows | Changes |
+|---|---|---|
+| Design inspiration | The site owner's collection, the same for everyone | Daily, no repeats until all were shown |
+| Photos | A photo from Unsplash: Mix, Nature, Architecture, Travel, Minimal, or Black & white | Daily |
+| My folder | The images in one of your own Google Drive folders | Every 10 minutes, or click for the next one |
+
+When a source fails, the next one steps in: My folder → Design inspiration → Photos → the last photo → the photos in `public/fallback`. The saved choice never changes. After a temporary Google error the last content stays for up to an hour. A small Connect link shows only when access is missing, never on paired devices. The sources are in `lib/inspiration`; `index.mjs` explains how to add one.
+
+### Photos (Unsplash)
+
+Create an app at [unsplash.com/developers](https://unsplash.com/developers) and set `UNSPLASH_ACCESS_KEY` in Netlify. The free demo limit (50 requests an hour) is plenty: the site asks for each topic once a day, however many people visit.
+
+### Design inspiration (your Google Drive folder)
+
+The site reads the folder with a service account, so nobody's sign-in is involved, and visitors only get resized copies.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/iam-admin/serviceaccounts), create a service account (no roles needed). Under **Keys**, add a JSON key.
+2. Put the images in one Google Drive folder and share it, as **Viewer**, with the service account's email address.
+3. In Netlify, set `GOOGLE_SERVICE_ACCOUNT` to the contents of the JSON file (or the same in base64), and `DESIGN_FOLDER_ID` to the last part of the folder's address. Redeploy.
+
+New and removed images are picked up every 15 minutes. For a credit, write `Title | Author | https://source` in the file's Description in Drive; each part is optional. While the folder is empty, Settings doesn't offer this source.
 
 ## Google sign-in (optional)
 
@@ -116,12 +139,14 @@ Without these settings the dashboard simply has no sign-in.
 3. **Credentials > Create credentials > OAuth client ID:** type Web application. Under Authorized redirect URIs add `https://ahoyboard.com/api/auth/callback`, and `https://ahoyboard.netlify.app/api/auth/callback` for the Netlify address. On the **Branding** page, add `ahoyboard.com` under Authorized domains.
 4. In Netlify, under **Site configuration > Environment variables**, set:
    - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from step 3
-   - `SESSION_SECRET`: a long random string. It encrypts the stored Google tokens; changing it signs everyone out.
+   - `SESSION_SECRET`: a long random string. It encrypts the stored Google tokens and private content; changing it disconnects Drive and Tasks for everyone.
 5. Redeploy.
 
-**Who can sign in.** While the app is in Testing on the consent screen, only the Google accounts you add as test users can sign in (up to 100), and Google ends their sign-in after 7 days. Choosing **Publish app** removes the 7-day limit. People then see a "Google hasn't verified this app" warning they can click through, still up to 100 users. Removing the warning needs Google's verification, which for Drive access includes a paid security review.
+**Permissions.** Signing in asks for name and email only. Drive and Tasks are each asked for when someone connects them, and each has its own token. Disconnect deletes that token and the stored content.
 
-**Old browsers and pairing.** Google may refuse to sign in from a very old browser. In that case sign in on your phone or laptop, choose **Pair a device** in the top-right corner, then open `/pair` on the iMac and type the 6-character code. The code works once, for 10 minutes, and the iMac stays signed in until you choose Sign out there or **Sign out all devices**.
+**Who can sign in.** While the app is in Testing on the consent screen, only the Google accounts you add as test users can sign in (up to 100), and Google ends their Drive and Tasks access after 7 days, so they have to reconnect. Choosing **Publish app** removes the 7-day limit. People then see a "Google hasn't verified this app" warning they can click through, still up to 100 users. Removing the warning needs Google's verification, which for Drive access includes a paid security review.
+
+**Old browsers and pairing.** Google may refuse to sign in from a very old browser. In that case sign in on your phone or laptop, choose **Pair a device** in the top-right corner, then open `/pair` on the iMac and type the 6-character code. The code works once, for 10 minutes, and the iMac stays signed in until you choose Sign out there or **Sign out all devices**. A paired device shows your content but can't change your settings. Devices paired before December 2026 have to be paired again for that.
 
 Sessions and encrypted refresh tokens are kept in Netlify Blobs; the browser only holds a random session id.
 
