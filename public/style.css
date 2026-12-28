@@ -47,10 +47,10 @@ svg { display: block; overflow: visible; }
 /* left, top, width and height of every card are set by layout() in app.js */
 
 /* ---------- type ---------- */
-.display { font-family: var(--font-display); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
+.display { font-family: var(--font-display); text-transform: var(--display-case); font-size: var(--display-size); line-height: var(--display-line); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
 .accent  { color: var(--hero-accent); }
-.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
-.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
+.title   { font-size: 40px; line-height: 44px; font-family: var(--font-display); text-transform: var(--display-case); font-weight: var(--heading-weight); letter-spacing: -0.02em; }
+.heading { font-size: 24px; line-height: 28px; font-family: var(--font-display); text-transform: var(--display-case); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); }
 .value   { font-weight: var(--strong); }
 .label   { font-size: 13px; line-height: 16px; font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
 .caption { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
@@ -83,7 +83,7 @@ svg { display: block; overflow: visible; }
 .clock .value { margin-top: 4px; }
 
 /* top left of the page: the name, in the TH wordmark style */
-.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); font-size: var(--brand-size); font-weight: var(--brand-weight); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--page-text); }
+.brand { position: absolute; top: 16px; left: 32px; height: 32px; line-height: 32px; font-family: var(--font-brand); text-transform: var(--display-case); font-size: var(--brand-size); font-weight: var(--brand-weight); letter-spacing: var(--brand-tracking); text-decoration: none; white-space: nowrap; color: var(--page-text); }
 .brand span, #topbar .caption { color: var(--page-muted); }
 
 /* top right of the page: status, themes, light and dark */
@@ -114,11 +114,10 @@ svg { display: block; overflow: visible; }
 .ranges { float: left; margin-left: 10px; }
 .ranges button { position: relative; float: left; margin: 0; padding: 0 6px; height: 16px; border: 0; background: transparent; cursor: pointer; }
 .ranges button:before { content: ""; position: absolute; left: -3px; right: -3px; top: -20px; bottom: -14px; }
-.ranges button:hover, .ranges .on { color: var(--text); }
 .ranges .on { font-weight: var(--medium); }
 .mk-note { position: absolute; right: 32px; top: 137px; }
 .mk-note.alone { position: static; margin-top: 8px; }
-.mk-note button { position: relative; margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--text); text-decoration: underline; cursor: pointer; }
+.mk-note button { position: relative; margin: 0 0 0 4px; padding: 0; border: 0; background: transparent; color: var(--market-text); text-decoration: underline; cursor: pointer; }
 .mk-note button:before { content: ""; position: absolute; left: -12px; right: -12px; top: -14px; bottom: -14px; }
 
 /* ---------- weather ---------- */
@@ -126,9 +125,9 @@ svg { display: block; overflow: visible; }
 .wx-temp { font-family: var(--font-number); font-size: var(--temp-size); line-height: 104px; font-weight: var(--temp-weight); letter-spacing: var(--temp-tracking); margin-left: -6px; white-space: nowrap; }
 .wx-icon { position: absolute; right: 0; top: 0; width: var(--icon-size); height: var(--icon-size); }
 .wx-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.wx-cond { position: absolute; left: 0; top: 112px; }
+.wx-cond { position: absolute; left: 0; top: 112px; max-width: 100%; }
 .wx-cond .heading { display: block; }
-.wx-cond .small { display: block; margin-top: 4px; }
+.wx-cond .small { display: block; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* advice: two columns between divider lines, no fills */
 .adv { border-top: 1px solid var(--rule); padding: 12px 0; margin-top: 4px; }
@@ -208,6 +207,43 @@ svg { display: block; overflow: visible; }
 .sky .tx { fill: var(--sky-text); }
 .sky .tx2 { fill: var(--sky-muted); }
 
+/* so do the price cards, one ground each, and the news */
+.market { color: var(--market-text); }
+.one { background-color: var(--market-1); }
+.two { background-color: var(--market-2); }
+.market .label, .market .caption, .market .muted { color: var(--market-muted); }
+.market .ranges button:hover, .market .ranges .on { color: var(--market-text); }
+.market .dot.go { background: var(--market-up); }
+.market .dot.down { background: var(--market-down); }
+.market .ln2 { stroke: var(--market-chart-2); }
+.market .lnx { stroke: var(--market-chart-3); }
+.market .fl2 { fill: var(--market-chart-2); }
+.market .flx, .market .dotfg, .market .tint { fill: var(--market-chart-3); }
+.market .ringbg { stroke: var(--market-chart-3); }
+.one .dotbg, .one .ringbg { fill: var(--market-1); }
+.two .dotbg, .two .ringbg { fill: var(--market-2); }
+.one .hv-dot { stroke: var(--market-1); }
+.two .hv-dot { stroke: var(--market-2); }
+.one .fog0, .one .fog1 { stop-color: var(--market-1); }
+.two .fog0, .two .fog1 { stop-color: var(--market-2); }
+.market .tx { fill: var(--market-text); }
+.market .tx2 { fill: var(--market-muted); }
+.news { background-color: var(--news); color: var(--news-text); }
+.news .label, .news .caption, .news .muted { color: var(--news-muted); }
+.news .item { border-color: var(--news-rule); }
+.news a:focus-visible, .news button:focus-visible { outline-color: var(--news-text); }
+.market button:focus-visible { outline-color: var(--market-text); }
+.news .connect .dismiss { color: var(--news-muted); }
+.news .connect .dismiss:hover { color: var(--news-text); }
+/* the big numbers and the price graphs can have their own inks */
+.sky .wx-temp { color: var(--sky-number); }
+.one .price { color: var(--price-1); }
+.two .price { color: var(--price-2); }
+.one .ln, .one .dotbg { stroke: var(--price-chart-1); }
+.two .ln, .two .dotbg { stroke: var(--price-chart-2); }
+.one .fl { fill: var(--price-chart-1); }
+.two .fl { fill: var(--price-chart-2); }
+
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,
    guide leader part and lens are construction lines and highlights, cast1 cast0 a long shadow that fades out */
@@ -223,7 +259,6 @@ svg { display: block; overflow: visible; }
 .art .leader { fill: none; stroke: var(--art-2); stroke-width: 1.2; }
 .art .part { fill: var(--art-2); fill-opacity: .5; stroke: none; }
 .art .lens { fill: var(--sky); fill-opacity: .4; stroke: none; }
-.art .vine { fill: none; stroke: var(--art-3); }
 .art .cast1 { stop-color: var(--cast); stop-opacity: 1; }
 .art .cast0 { stop-color: var(--cast); stop-opacity: 0; }
 

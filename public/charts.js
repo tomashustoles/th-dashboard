@@ -1,4 +1,5 @@
-/* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide' or 'stem'.
+/* The graphs. A theme picks its style with chart: 'line', 'blocks', 'contour', 'wall', 'guide', 'flat',
+   'ink', 'plot', 'dial' or 'route'.
 
      hourly   the next hours: temperature, time and chance of rain
      spark    a price against the start of its range
@@ -71,22 +72,31 @@
   }
   function edge(xs, ys) { var d = ''; for (var i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + f(xs[i]) + ' ' + f(ys[i]); return d; }
 
-  // A flower: n petals with a dent in the edge. And a leaf that starts in x y and grows towards angle a.
-  function at(x, y, r, a) { return f(x + r * Math.cos(a)) + ' ' + f(y + r * Math.sin(a)); }
-  function flower(cls, x, y, r, n) {
-    var d = '', b = Math.PI / n;
-    for (var i = 0; i < n; i++) {
-      var a = i * 2 * b - Math.PI / 2;
-      d += 'M' + at(x, y, r * 0.1, a) + 'C' + at(x, y, r * 0.5, a - b * 1.1) + ' ' + at(x, y, r * 0.95, a - b) + ' ' + at(x, y, r, a - b * 0.4) + 'Q' + at(x, y, r * 0.86, a) + ' ' + at(x, y, r, a + b * 0.4) +
-        'C' + at(x, y, r * 0.95, a + b) + ' ' + at(x, y, r * 0.5, a + b * 1.1) + ' ' + at(x, y, r * 0.1, a) + 'z';
-    }
-    return '<path class="' + cls + '" d="' + d + '"/><circle class="ringbg" stroke="none" stroke-width="0" cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r * 0.27) + '"/>';
-  }
-  function leaf(cls, x, y, len, a) {
-    return '<path class="' + cls + '" d="M' + f(x) + ' ' + f(y) + 'C' + at(x, y, len * 0.55, a - 0.95) + ' ' + at(x, y, len * 0.95, a - 0.5) + ' ' + at(x, y, len, a) +
-      'C' + at(x, y, len * 0.95, a + 0.5) + ' ' + at(x, y, len * 0.55, a + 0.95) + ' ' + f(x) + ' ' + f(y) + 'z"/>';
-  }
   function hair(d, dash) { return '<path class="hair" d="' + d + '" fill="none" stroke-width="1"' + (dash ? ' stroke-dasharray="2 4"' : '') + '/>'; }
+  // A subway line: level or at 45 degrees where there is room for it.
+  function route(xs, ys) {
+    var d = 'M' + f(xs[0]) + ' ' + f(ys[0]);
+    for (var i = 1; i < xs.length; i++) {
+      var flat = (xs[i] - xs[i - 1] - Math.abs(ys[i] - ys[i - 1])) / 2;
+      if (flat > 0) d += 'H' + f(xs[i - 1] + flat) + 'L' + f(xs[i] - flat) + ' ' + f(ys[i]);
+      d += 'L' + f(xs[i]) + ' ' + f(ys[i]);
+    }
+    return d;
+  }
+  // Level from point to point, with a step halfway.
+  function stairs(xs, ys) {
+    var d = 'M' + f(xs[0]) + ' ' + f(ys[0]);
+    for (var i = 1; i < xs.length; i++) d += 'H' + f((xs[i - 1] + xs[i]) / 2) + 'V' + f(ys[i]);
+    return d + 'H' + f(xs[xs.length - 1]);
+  }
+  function cursor(x, y, rx, ry) { return '<rect class="flx" x="' + f(x - rx) + '" y="' + f(y - ry) + '" width="' + 2 * rx + '" height="' + 2 * ry + '"/>'; }
+  // n + 1 marks standing on y, every big-th one is longer.
+  function scale(x0, x1, y, n, big) {
+    var s = '';
+    for (var i = 0; i <= n; i++) s += 'M' + f(x0 + i * (x1 - x0) / Math.max(1, n)) + ' ' + y + 'V' + (y - (i % big ? 4 : 9));
+    return '<path class="ln2" d="' + s + '" fill="none" stroke-width="1"/>';
+  }
+  function station(x, y, r) { return '<circle class="tx" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
   function dot(x, y, r) { return '<circle class="dotfg" cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '"/>'; }
 
   // Where the readings of the weather graph sit. base: where the times below begin. h: the height, for all but the line.
@@ -98,12 +108,21 @@
     else if (style === 'contour') { top = 24; low = base - 22; }
     else if (style === 'wall') { top = 26; low = base - (base - 24) * 0.52; }
     else if (style === 'guide') { top = 38; low = base - 16; }
-    else { top = 34; low = base - Math.max(24, (base - top) * 0.34); }
+    else if (style === 'flat') { top = 30; low = base - (base - 30) * 0.4; }
+    else if (style === 'ink' || style === 'plot' || style === 'dial') { top = 30; low = base - 20; }
+    else if (style === 'route') { top = 34; low = base - 18; }
     for (var i = 0; i < n; i++) {
       xs.push(style === 'blocks' ? i * (bw + gap) + bw / 2 : 16 + i * dx);
       ys.push(low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - top));
     }
     return { xs: xs, ys: ys, base: base, top: top, low: low, dx: dx, bw: bw, gap: gap, rad: rad };
+  }
+
+  // Temperature, time and rain at every point.
+  function readings(pts, q, h, tight) {
+    var s = '';
+    for (var i = 0; i < pts.length; i++) s += text('tx t', q.xs[i], q.ys[i] - (i ? 13 : 16), deg(pts[i].temp)) + text('tx2', q.xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], q.xs[i], h - 5, tight);
+    return s;
   }
 
   var hourly = {
@@ -163,25 +182,45 @@
         text('tx t', xs[i], 13, deg(pts[i].temp)) + text('tx2', xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], xs[i], h - 5, phone && dx < 50);
       return svg(w, h, s);
     },
-    // A plant for every reading: the warmer, the taller it grows. Only now is in flower.
-    stem: function (pts, w, phone, h) {
-      var n = pts.length, q = spots('stem', pts, w, h), base = q.base, dx = q.dx, i, s = '';
-      var big = Math.min(13, dx * 0.36), tip = Math.min(13, dx * 0.36);
-      for (i = 0; i < n; i++) {
-        var x = q.xs[i], y = q.ys[i], way = i % 2 ? 1 : -1, tall = base - y, bend = Math.min(9, tall * 0.12) * way, size = Math.min(17, tall * 0.3);
-        s += '<path class="ln" d="M' + f(x) + ' ' + base + 'C' + f(x + bend) + ' ' + f(base - tall * 0.35) + ' ' + f(x - bend) + ' ' + f(base - tall * 0.65) + ' ' + f(x) + ' ' + f(y) + '" fill="none" stroke-width="2" stroke-linecap="round"/>';
-        s += leaf('fl', x + bend * 0.35, base - tall * 0.22, size, way > 0 ? -0.55 : Math.PI + 0.55) + (tall > 40 ? leaf('fl', x + bend * 0.1, base - tall * 0.45, size * 0.85, way > 0 ? Math.PI + 0.6 : -0.6) : '');
-        s += i ? leaf('fl', x, y + tip * 0.6, tip, -Math.PI / 2) : flower('flx', x, y, big, 8);
-        s += text('tx t', x, y - (i ? tip * 0.4 : big) - 7, deg(pts[i].temp)) + text('tx2', x, h - 26, esc(pts[i].label)) + rain(pts[i], x, h - 5, phone && dx < 50, 'M4 -1C0.4 1.6 -0.6 6 4 10.6C8.6 6 7.6 1.6 4 -1z');
-      }
-      return svg(w, h, s + hair('M0 ' + base + '.5H' + w));
+    // One flat shape with straight edges, and a big circle for now.
+    flat: function (pts, w, phone, h) {
+      var q = spots('flat', pts, w, h), line = 'M0 ' + f(q.ys[0]) + 'L' + edge(q.xs, q.ys).slice(1) + 'H' + w;
+      return svg(w, h, '<path class="fl2" d="' + line + 'V' + q.base + 'H0z"/><path class="ln" d="' + line + '" fill="none" stroke-width="4" stroke-linejoin="round"/>' +
+        dot(q.xs[0], q.ys[0], 9) + readings(pts, q, h, phone && q.dx < 50));
+    },
+    // One stroke of the brush, and the sun for now.
+    ink: function (pts, w, phone, h) {
+      var q = spots('ink', pts, w, h);
+      return svg(w, h, hair('M0 ' + q.base + '.5H' + w) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="4" stroke-linecap="round"/>' +
+        dot(q.xs[0], q.ys[0], 9) + readings(pts, q, h, phone && q.dx < 50));
+    },
+    // Characters on a screen: a thin line that moves in steps, and a block cursor for now.
+    plot: function (pts, w, phone, h) {
+      var q = spots('plot', pts, w, h), s = '';
+      for (var i = 0; i < pts.length; i++) s += 'M' + f(q.xs[i]) + ' ' + f(q.ys[i] + 5) + 'V' + q.base;
+      return svg(w, h, hair(s, 1) + hair('M0 ' + q.base + '.5H' + w) + '<path class="ln" d="' + stairs(q.xs, q.ys) + '" fill="none" stroke-width="1.5"/>' +
+        cursor(q.xs[0], q.ys[0], 5, 9) + readings(pts, q, h, phone && q.dx < 50));
+    },
+    // The scale of a radio, with the needle on now.
+    dial: function (pts, w, phone, h) {
+      var q = spots('dial', pts, w, h), x = f(q.xs[0]);
+      return svg(w, h, scale(q.xs[0], q.xs[q.xs.length - 1], q.base, (pts.length - 1) * 5, 5) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="2" stroke-linecap="round"/>' +
+        '<path class="lnx" d="M' + x + ' ' + f(q.ys[0]) + 'V' + (q.base + 1) + '" stroke-width="2"/>' + dot(q.xs[0], q.ys[0], 5.5) + readings(pts, q, h, phone && q.dx < 50));
+    },
+    // A subway line with a stop for every reading. Now is the terminal.
+    route: function (pts, w, phone, h) {
+      var n = pts.length, q = spots('route', pts, w, h), xs = q.xs, ys = q.ys, s = hair('M0 ' + q.base + '.5H' + w);
+      s += '<path class="ln" d="' + route(xs, ys) + '" fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>';
+      for (var i = 0; i < n; i++) s += (i ? station(xs[i], ys[i], 3.5) : '<circle class="fl" cx="' + f(xs[0]) + '" cy="' + f(ys[0]) + '" r="11"/>' + dot(xs[0], ys[0], 7)) +
+        text('tx t', xs[i], ys[i] - (i ? 13 : 17), deg(pts[i].temp)) + text('tx2', xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], xs[i], h - 5, phone && q.dx < 50);
+      return svg(w, h, s);
     }
   };
 
   // ---------- prices ----------
   // pts are real prices in order, prev is the price at the start of the range (the dotted line).
   // room: how far the line stays from the left, right, top and bottom of its 64 px.
-  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], stem: [2, 6, 10, 10] };
+  var H = 64, ROOM = { line: [0, 0, 2, 2], blocks: [0, 0, 0, 0], contour: [0, 4, 4, 2], wall: [2, 6, 10, 30], guide: [2, 5, 5, 5], flat: [0, 6, 6, 6], ink: [2, 7, 7, 7], plot: [0, 9, 6, 6], dial: [1, 5, 5, 16], route: [4, 8, 8, 8] };
   function columns(w) { return Math.max(12, Math.round(w / 13)); }
   // Where every price sits, also those a simplified line leaves out. z: the start of the range.
   function place(style, pts, prev, w) {
@@ -251,15 +290,30 @@
       return svg(w, H, '<path class="tint" d="' + path(c, 0, 0) + 'V' + f(q.z) + 'H' + f(q.xs[0]) + 'z"/>' + hair('M0 5.5H' + w + 'M0 59.5H' + w, 1) + hair('M0 ' + f(q.z) + 'H' + w) +
         '<path class="ln" d="' + path(c, 0, 0) + '" fill="none" stroke-width="3" stroke-linecap="round"/><path class="lnx" d="M' + end + ' -2V66" stroke-width="1"/>' + dot(q.xs[n - 1], q.ys[n - 1], 4.5));
     },
-    // A vine with a leaf at every step and a berry at the latest price. The dotted line is the start of the range.
-    stem: function (pts, prev, w) {
-      var q = simple('stem', pts, prev, w, Math.max(12, Math.round(w / 21))), n = q.xs.length, s = hair('M0 ' + f(q.z) + 'H' + w, 1);
-      s += '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="1.8" stroke-linecap="round"/>';
-      for (var i = 1; i < n - 1; i++) {
-        var a = Math.atan2(q.ys[i + 1] - q.ys[i - 1], q.xs[i + 1] - q.xs[i - 1]);
-        s += leaf('fl', q.xs[i], q.ys[i], 11, a + (i % 2 ? -0.95 : 0.95));
-      }
-      return svg(w, H, s + dot(q.xs[n - 1], q.ys[n - 1], 5));
+    // The flat colour is the distance to the start of the range.
+    flat: function (pts, prev, w) {
+      var q = simple('flat', pts, prev, w, 24), n = q.xs.length, line = edge(q.xs, q.ys);
+      return svg(w, H, '<path class="fl2" d="' + line + 'V' + f(q.z) + 'H0z"/>' + hair('M0 ' + f(q.z) + 'H' + w) +
+        '<path class="ln" d="' + line + '" fill="none" stroke-width="3" stroke-linejoin="round"/>' + dot(q.xs[n - 1], q.ys[n - 1], 6));
+    },
+    ink: function (pts, prev, w) {
+      var q = simple('ink', pts, prev, w, 30), n = q.xs.length;
+      return svg(w, H, hair('M0 ' + f(q.z) + 'H' + w, 1) + '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="2.6" stroke-linecap="round"/>' + dot(q.xs[n - 1], q.ys[n - 1], 6.5));
+    },
+    plot: function (pts, prev, w) {
+      var q = simple('plot', pts, prev, w, Math.max(16, Math.round(w / 9))), n = q.xs.length;
+      return svg(w, H, hair('M0 ' + f(q.z) + 'H' + w, 1) + '<path class="ln" d="' + stairs(q.xs, q.ys) + '" fill="none" stroke-width="1.5"/>' + cursor(q.xs[n - 1] + 4, q.ys[n - 1], 4, 7));
+    },
+    dial: function (pts, prev, w) {
+      var q = place('dial', pts, prev, w), n = q.xs.length, x = q.xs[n - 1];
+      return svg(w, H, scale(1, x, H - 1, 60, 5) + '<path class="ln2" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4"/>' +
+        '<path class="ln" d="' + edge(q.xs, q.ys) + '" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path class="lnx" d="M' + f(x) + ' ' + f(q.ys[n - 1]) + 'V' + H + '" stroke-width="2"/>' + dot(x, q.ys[n - 1], 4.5));
+    },
+    // A subway line that ends at the latest price.
+    route: function (pts, prev, w) {
+      var q = simple('route', pts, prev, w, Math.max(10, Math.round(w / 26))), n = q.xs.length, x = q.xs[n - 1], y = q.ys[n - 1];
+      return svg(w, H, '<path class="ln2" d="M0 ' + f(q.z) + 'H' + w + '" fill="none" stroke-width="1" stroke-dasharray="2 4"/>' +
+        '<path class="ln" d="' + route(q.xs, q.ys) + '" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle class="fl" cx="' + f(x) + '" cy="' + f(y) + '" r="8"/>' + dot(x, y, 4.5));
     }
   };
   var year = {
@@ -293,11 +347,26 @@
       for (var i = 0; i <= 12; i++) d += 'M' + f(0.5 + i * (w - 1) / 12) + ' ' + (i % 3 ? 5 : 1) + 'V10';
       return svg(w, 10, hair(d + 'M0 9.5H' + w) + '<path class="ln" d="M0 9H' + f(x) + '" stroke-width="2.5"/>' + dot(x, 8.5, 4), 'year');
     },
-    // One stem that grows a leaf every month.
-    stem: function (part, w) {
-      var x = Math.max(5, Math.min(w - 5, w * part)), s = hair('M0 7H' + w);
-      for (var i = 1; i < 12; i++) if (i <= part * 12) s += leaf('fl', w * i / 12 - 5, 7, 9, i % 2 ? -0.8 : 0.8);
-      return svg(w, 14, s + '<path class="ln" d="M0 7H' + f(x) + '" stroke-width="1.8"/>' + dot(x, 7, 4), 'year');
+    flat: function (part, w) { return svg(w, 10, '<rect class="fl0" x="0" y="0" width="' + w + '" height="10"/><rect class="fl" x="0" y="0" width="' + f(w * part) + '" height="10"/>', 'year'); },
+    ink: function (part, w) {
+      var x = Math.max(5, Math.min(w - 5, w * part));
+      return svg(w, 10, hair('M0 5H' + w) + '<path class="ln" d="M0 5H' + f(x) + '" stroke-width="2.5"/>' + dot(x, 5, 5), 'year');
+    },
+    // A progress bar made of characters.
+    plot: function (part, w) {
+      var s = '', n = Math.max(12, Math.round(w / 9)), step = w / n, on = Math.floor(part * n);
+      for (var i = 0; i < n; i++) s += '<rect class="' + (i < on ? 'fl' : i === on ? 'flx' : 'fl0') + '" x="' + f(i * step) + '" y="0" width="' + f(step - 2) + '" height="10"/>';
+      return svg(w, 10, s, 'year');
+    },
+    dial: function (part, w) {
+      var x = f(Math.max(1, Math.min(w - 1, w * part)));
+      return svg(w, 12, scale(0.5, w - 0.5, 11, 60, 5) + '<path class="lnx" d="M' + x + ' -1V12" stroke-width="2"/>', 'year');
+    },
+    // A line with thirteen stops, from January to January.
+    route: function (part, w) {
+      var x = Math.max(5, Math.min(w - 5, w * part)), s = '<path class="hair" d="M4 7H' + f(w - 4) + '" stroke-width="6" stroke-linecap="round"/><path class="ln" d="M4 7H' + f(x) + '" stroke-width="6" stroke-linecap="round"/>';
+      for (var i = 0; i <= 12; i++) s += station(4 + i * (w - 8) / 12, 7, 1.6);
+      return svg(w, 14, s + '<circle class="fl" cx="' + f(x) + '" cy="7" r="6.5"/>' + dot(x, 7, 3.5), 'year');
     }
   };
 
