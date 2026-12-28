@@ -4,7 +4,8 @@
    URL options (remembered on this machine):
      ?lat=50.08&lon=14.42&place=Prague   fixed location
      ?geo=browser                        ask the browser for location instead of IP
-     ?theme=auto|light|dark              start theme (button cycles it too)
+     ?theme=auto|light|dark              light or dark (the button cycles it too)
+     ?style=block                        a theme from themes.js (or pick one behind the palette button)
      ?units=f                            Fahrenheit
      ?scale=1                            fixed text size (default follows the screen)
      ?reset=1                            forget all saved options */
@@ -64,10 +65,11 @@
 
   // ---------- options ----------
   var q = query();
-  if (q.reset) { var ks = ['lat', 'lon', 'place', 'geo', 'theme', 'units', 'scale']; for (var r = 0; r < ks.length; r++) store(ks[r], null); }
+  var OPTIONS = ['lat', 'lon', 'place', 'geo', 'theme', 'style', 'units', 'scale'];
+  if (q.reset) { var ks = OPTIONS; for (var r = 0; r < ks.length; r++) store(ks[r], null); }
   var opts = {};
   (function () {
-    var ks = ['lat', 'lon', 'place', 'geo', 'theme', 'units', 'scale'];
+    var ks = OPTIONS;
     for (var i = 0; i < ks.length; i++) {
       if (q[ks[i]] !== undefined) store(ks[i], q[ks[i]]);
       opts[ks[i]] = store(ks[i]) || '';
@@ -80,31 +82,51 @@
       window.history.replaceState(null, document.title, window.location.pathname);
     }
   })();
-  var mode = opts.theme || 'auto';
+  var mode = opts.theme || 'auto';        // light or dark
+  var Theme = window.AhoyTheme;           // the look, from theme.js and themes.js
 
   // ---------- layout ----------
-  // 12 columns, 16 px gutters, 32 px margins, stretched to the full screen width.
+  // 12 columns with gutters and 32 px margins, stretched to the full screen width.
   // Text size follows the screen too (1.0 on a 1680 x 1050 panel), within limits.
-  var M = 32, G = 16, TOP = 64;
+  // Phones get the same cards in one column (.phone in style.css), 424 layout pixels wide.
+  var M = 32, G = 16, TOP = 64, PHONE = 700, PHONE_W = 424;
+  var CARDS = ['greet', 'mk0', 'mk1', 'weather', 'cal', 'insp', 'news0', 'news1', 'tasks'];
+  // Not innerWidth: phones report the width of an overflowing page there, not of the screen.
+  function screenWidth() { return document.documentElement.clientWidth || window.innerWidth; }
   function layout() {
     var stage = $('stage'), st = stage.style;
-    var vw = window.innerWidth || document.documentElement.clientWidth;
-    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var vw = screenWidth(), vh = document.documentElement.clientHeight || window.innerHeight;
+    var zooms = 'zoom' in st && !/Firefox/.test(navigator.userAgent);
+    var phone = vw < PHONE;
+    Theme.cls('phone', phone);
+    if (phone) {
+      Theme.cls('scrolls', true);
+      st.width = (zooms ? PHONE_W : vw) + 'px'; st.height = 'auto';
+      if (zooms) st.zoom = vw / PHONE_W;
+      for (var i = 0; i < CARDS.length; i++) {
+        var cs = $(CARDS[i]).style;
+        cs.left = cs.top = cs.width = cs.height = '';
+      }
+      return;
+    }
     var s = opts.scale ? parseFloat(opts.scale) : Math.min(vw / W, vh / H);
     if (!s || s <= 0) s = 1;
-    s = Math.max(0.7, Math.min(1.6, s));
-    var lw = Math.max(1100, vw / s), lh = Math.max(860, vh / s);   // canvas in layout pixels
+    s = Math.max(Math.min(0.7, vw / 1100), Math.min(1.6, s));
+    var lw = Math.max(1100, vw / s), lh = vh / s;   // canvas in layout pixels
+    if (lh < 860) lh = 1040;                         // too low for the cards, like a phone on its side: scroll instead
     st.width = lw + 'px'; st.height = lh + 'px';
-    if ('zoom' in st && !/Firefox/.test(navigator.userAgent)) {
+    Theme.cls('scrolls', lw * s > vw + 1 || lh * s > vh + 1);
+    if (zooms) {
       st.zoom = s;
     } else {
       var t = 'scale(' + s + ')';
       st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
     }
 
-    var col = (lw - 2 * M - 11 * G) / 12;
-    function x(c) { return M + c * (col + G); }
-    function span(n) { return n * col + (n - 1) * G; }
+    var gx = Theme.now.gap;                   // themes without boxes need more room between columns
+    var col = (lw - 2 * M - 11 * gx) / 12;
+    function x(c) { return M + c * (col + gx); }
+    function span(n) { return n * col + (n - 1) * gx; }
     var avail = lh - TOP - M - 2 * G;
     var r3 = Math.round(avail * 0.39);
     var r1 = Math.round((avail - r3) * 4 / 7), r2 = avail - r3 - r1;
@@ -125,27 +147,36 @@
     place('tasks', 9, 3, y3, r3);
   }
   // Inner width of a card, for the charts.
-  function inner(id) { return Math.max(200, parseInt($(id).style.width, 10) - 64) || 464; }
+  // Dots and labels reach a little past it: into the padding, or 5 px in from the edge without padding.
+  function inner(id) { return Math.max(200, Math.floor($(id).clientWidth - 2 * Theme.now.padX) - (Theme.now.padX < 5 ? 5 : 0)) || 464; }
 
-  // ---------- theme ----------
+  // ---------- light and dark, and the theme ----------
+  // Two separate settings: mode (auto, light, dark) and theme. Changing one never touches the other.
   function isNight() {
     var t = new Date().getTime() + skew;
     var w = data && data.weather;
     if (w && w.today && w.today.sunrise) return t < w.today.sunrise || t > w.today.sunset;
-    var h = now().getUTCHours();
-    return h < 7 || h >= 19;
+    return Theme.night();
   }
   function applyTheme() {
-    var dark = mode === 'dark' || (mode === 'auto' && isNight());
-    var cls = dark ? 'dark' : 'light';
-    var html = document.documentElement;
-    if (html.className.replace(/\s*idle/, '') !== cls) html.className = cls + (/idle/.test(html.className) ? ' idle' : '');
+    Theme.apply(Theme.id, mode === 'dark' || (mode === 'auto' && isNight()));
     $('themeLabel').innerHTML = mode.charAt(0).toUpperCase() + mode.slice(1);
+    refreshPreviews();
   }
   function cycleTheme() {
     mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
     store('theme', mode);
     applyTheme();
+  }
+  function pickTheme(id) {
+    store('style', id);
+    if (Theme.apply(id, Theme.dark)) redraw();
+    markTheme();
+  }
+  // Type and spacing changed: place the cards again and redraw what is measured.
+  function redraw() {
+    layout();
+    if (data) render(); else { lastMinute = lastDay = -1; tick(); }
   }
 
   // ---------- clock, greeting, calendar ----------
@@ -164,6 +195,7 @@
       lastMinute = minute;
       renderGreeting(d);
       renderClocks();
+      fitGreeting();
       renderYear(d);
       applyTheme();
       renderStatus();
@@ -172,13 +204,43 @@
     if (d.getUTCDate() !== lastDay) { lastDay = d.getUTCDate(); renderCalendar(d); }
   }
 
-  function renderGreeting(d) {
+  function greetingWord(d) {
     var h = d.getUTCHours();
-    var part = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
-    $('greeting').innerHTML = part + ', it\u2019s <span class="accent">' + hm(d) + '</span>. Today is ' +
+    return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
+  }
+  function renderGreeting(d) {
+    $('greeting').innerHTML = greetingWord(d) + ', it\u2019s <span class="accent">' + hm(d) + '</span>. Today is ' +
       DAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear() + '.';
     var place = data && data.place ? esc(data.place) + ' \u00b7 ' : '';
     $('dayLabel').innerHTML = place + 'Week ' + isoWeek(d);
+  }
+  // On narrow screens the greeting can take more lines: step it down until it clears the clocks.
+  function fitGreeting() {
+    var el = $('greeting'), card = $('greet'), size = Theme.now.displaySize, line = Theme.now.displayLine / size;
+    el.style.fontSize = el.style.lineHeight = '';
+    if (isPhone()) return fitMotif(card, Theme.now);     // the card grows with the text there
+    var room = card.clientHeight - 24 - 40 - 12;         // bottom padding, clocks, air
+    while (size > 32 && el.offsetTop + el.offsetHeight > room) {
+      size -= 4;
+      el.style.fontSize = size + 'px'; el.style.lineHeight = Math.round(size * line) + 'px';
+    }
+    fitMotif(card, Theme.now);
+  }
+  function isPhone() { return /(^| )phone( |$)/.test(document.documentElement.className); }
+  // The shape in the corner gives way to the greeting and the clocks: smaller when they need the room, gone when they need it all.
+  function fitMotif(card, tokens) {
+    var full = tokens.motifSize.split(' '), w = parseFloat(full[0]), h = parseFloat(full[1]), k = 1;
+    card.style.backgroundSize = '';
+    if (!w || !document.createRange) return;
+    var range = document.createRange(), box = card.getBoundingClientRect(), z = box.width / card.offsetWidth || 1;
+    range.selectNodeContents(card.querySelector('.display'));
+    var i, rects = [].slice.call(range.getClientRects()), clocks = card.querySelectorAll('.clock');
+    for (i = 0; i < clocks.length; i++) rects.push(clocks[i].getBoundingClientRect());
+    // For each piece of text: what is left beside it, or below it, whichever is more.
+    for (i = 0; i < rects.length; i++) {
+      k = Math.min(k, Math.max(((box.right - rects[i].right) / z - 12) / w, ((box.bottom - rects[i].bottom) / z - 4) / h));
+    }
+    if (k < 1) card.style.backgroundSize = k < 0.35 ? '0 0' : Math.round(w * k) + 'px ' + Math.round(h * k) + 'px';
   }
 
   function renderClocks() {
@@ -268,7 +330,9 @@
       svg += '<circle class="' + (i ? 'dotbg' : 'dotfg') + '" cx="' + x + '" cy="' + y.toFixed(1) + '" r="4.5" stroke-width="2"/>';
       svg += '<text class="tx t" x="' + x + '" y="' + (y - 12).toFixed(1) + '" text-anchor="middle">' + deg(pts[i].temp) + '</text>';
       svg += '<text class="tx2" x="' + x + '" y="100" text-anchor="middle">' + esc(pts[i].label) + '</text>';
-      if (pts[i].rain >= 10) {
+      if (pts[i].rain >= 10 && dx < 50 && isPhone()) {  // no room for the drops
+        svg += '<text class="tx2" x="' + x + '" y="126" text-anchor="middle">' + pts[i].rain + '%</text>';
+      } else if (pts[i].rain >= 10) {
         var sx = X(i) - (pts[i].rain >= 100 ? 23 : 19);
         svg += '<path class="tx2" transform="translate(' + sx.toFixed(1) + ',116)" d="M4 0C4 0 0 4.5 0 7a4 4 0 0 0 8 0C8 4.5 4 0 4 0z"/>';
         svg += '<text class="tx2" x="' + (sx + 11).toFixed(1) + '" y="126">' + pts[i].rain + '%</text>';
@@ -286,7 +350,7 @@
     }
     var a = w.advice, nw = w.now, t = w.today;
     var html = head + '<span class="caption hd-r">High ' + deg(t.max) + ' \u00b7 Low ' + deg(t.min) + '</span></div>' +
-      '<div class="wx-top"><div class="wx-temp">' + deg(nw.temp) + '</div>' +
+      '<div class="wx-top"><div class="wx-temp"><span>' + deg(nw.temp) + '</span></div>' +
       '<div class="wx-icon">' + icon(nw.icon) + '</div>' +
       '<div class="wx-cond"><span class="heading">' + esc(nw.text) + '</span>' +
       '<span class="small muted">Feels like ' + deg(nw.feels) + (w.tomorrow ? ' \u00b7 Tomorrow ' + deg(w.tomorrow.max) + ' / ' + deg(w.tomorrow.min) + ', ' + esc(w.tomorrow.text.toLowerCase()) : '') + '</span></div></div>' +
@@ -302,6 +366,7 @@
         '<div><span class="label">Sunset</span><span class="value">' + t.sunsetLabel + '</span></div>' +
       '</div>';
     el.innerHTML = html;
+    shrink(el.querySelector('.wx-temp'), el.querySelector('.wx-icon'), Theme.now.tempSize);
   }
 
   // ---------- markets ----------
@@ -322,20 +387,27 @@
       '<circle class="dotfg" cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(pts[n - 1]).toFixed(1) + '" r="3.5"/></svg>';
   }
 
-  function renderMarket(el, m) {
-    if (!m) return;
+  function marketHtml(m, width) {
     var head = '<div class="hd"><span class="label">' + esc(m.label) + '</span>';
-    if (m.error) {
-      el.innerHTML = head + '</div><div class="err"><p class="title">Price unavailable</p><span class="caption">Trying again in 5 minutes.</span></div>';
-      return;
-    }
+    if (m.error) return head + '</div><div class="err"><p class="title">Price unavailable</p><span class="caption">Trying again in 5 minutes.</span></div>';
     var up = m.change >= 0, d = m.decimals;
-    el.innerHTML = head + '<span class="caption hd-r">' + esc(m.source) + (m.open ? '' : ' \u00b7 Market closed') + '</span></div>' +
-      '<div class="price">' + esc(m.prefix) + fmt(m.price, d) + '</div>' +
+    return head + '<span class="caption hd-r">' + esc(m.source) + (m.open ? '' : ' \u00b7 Market closed') + '</span></div>' +
+      '<div class="price"><span>' + esc(m.prefix) + fmt(m.price, d) + '</span></div>' +
       '<div class="chg small"><i class="dot ' + (up ? 'go' : 'down') + '"></i>' + esc(m.period) + ' ' +
         (up ? '+' : '\u2212') + esc(m.prefix) + fmt(Math.abs(m.change), d) + ' (' + (up ? '+' : '\u2212') + Math.abs(m.changePct).toFixed(2) + '%)</div>' +
       '<div class="hl caption"><div>High ' + esc(m.prefix) + fmt(m.high, d) + '</div><div>Low ' + esc(m.prefix) + fmt(m.low, d) + '</div></div>' +
-      '<div class="spark">' + spark(m.points, m.prev, inner(el.id)) + '</div>';
+      '<div class="spark">' + spark(m.points, m.prev, width) + '</div>';
+  }
+  function renderMarket(el, m) {
+    if (!m) return;
+    el.innerHTML = marketHtml(m, inner(el.id));
+    if (!m.error) shrink(el.querySelector('.price'), el.querySelector('.hl'), Theme.now.priceSize);
+  }
+  // A big number next to something on its right: make it smaller until both fit.
+  function shrink(el, right, size) {
+    el.style.fontSize = '';
+    var a = el.firstChild, room = right.offsetLeft - el.offsetLeft - 8;
+    if (a.offsetWidth > room) el.style.fontSize = Math.floor(size * room / a.offsetWidth) + 'px';
   }
 
   // ---------- lists ----------
@@ -465,6 +537,113 @@
     x.send(null);
   }
 
+  // ---------- themes dialog ----------
+  // Every card shows a small dashboard made of the real cards, with that theme's variables set on it.
+  // A preview is built when it scrolls into view, so fonts load only for previews you can see.
+  var PV_W = 860, PV_H = 562, returnFocus = null, previews = [];
+  var SAMPLE = { label: 'BTC-USD', prefix: '$', decimals: 0, price: 97412, prev: 96320, change: 1092, changePct: 1.13, high: 97834, low: 95523, source: 'Coinbase', period: '24h', open: true,
+    points: [96320, 96180, 95900, 96050, 96420, 96300, 96750, 96640, 97050, 96900, 97200, 97010, 97380, 97250, 97600, 97412] };
+  function previewHtml(gap) {
+    var w2 = (804 - gap) / 2, d = now(), w = data && data.weather, m = data && data.markets && data.markets[0];
+    function card(cls, x, y, wd, h, html) { return '<div class="card ' + cls + '" style="left:' + x + 'px;top:' + y + 'px;width:' + wd + 'px;height:' + h + 'px">' + html + '</div>'; }
+    return '<span class="brand">Ahoy<span>Board</span></span>' +
+      card('hero', 28, 52, 804, 240, '<div class="hd"><span class="label">' + esc(data && data.place || 'Prague') + ' \u00b7 Week ' + isoWeek(d) + '</span></div>' +
+        '<div class="display">' + greetingWord(d) + ', it\u2019s <span class="accent">' + hm(d) + '</span>.<br>Today is ' + DAYS[d.getUTCDay()] + '.</div>') +
+      card('market', 28, 308, w2, 226, marketHtml(m && !m.error ? m : SAMPLE, w2 - 72)) +
+      card('pv-wx', 28 + w2 + gap, 308, w2, 226, '<div class="hd"><span class="label">Weather</span></div><div class="wx-top"><div class="wx-temp"><span>' + deg(w ? w.now.temp : 12) + '</span></div>' +
+        '<div class="wx-icon">' + icon(w ? w.now.icon : 'partly') + '</div><div class="wx-cond"><span class="heading">' + esc(w ? w.now.text : 'Partly cloudy') + '</span></div></div>');
+  }
+  function buildThemes() {
+    var html = '';
+    for (var i = 0; i < Theme.list.length; i++) {
+      html += '<button type="button" class="thcard" data-id="' + Theme.list[i].id + '"><span class="pv-frame"><span class="pv" aria-hidden="true"></span></span>' +
+        '<span class="th-name"><span class="th-on"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>Active</span>' + esc(Theme.list[i].name) + '</span></button>';
+    }
+    $('themesBody').innerHTML = html;
+    previews = [];
+    var cards = $('themesBody').children;
+    for (i = 0; i < cards.length; i++) {
+      previews.push({ card: cards[i], id: Theme.list[i].id, el: cards[i].firstChild.firstChild, stage: null, dark: null });
+      cards[i].onclick = function () { pickTheme(this.getAttribute('data-id')); };
+    }
+  }
+  function sizePreviews() {
+    for (var i = 0; i < previews.length; i++) {
+      var p = previews[i], s = p.el.clientWidth / PV_W;
+      p.el.style.height = Math.round(PV_H * s) + 'px';
+      if (p.stage) { var t = 'scale(' + s + ')', st = p.stage.style; st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t; }
+    }
+    showPreviews();
+  }
+  function showPreviews() {
+    var box = $('themesBody').getBoundingClientRect();
+    for (var i = 0; i < previews.length; i++) {
+      var p = previews[i], r = p.el.getBoundingClientRect();
+      if (r.bottom < box.top || r.top > box.bottom) continue;
+      if (p.dark !== Theme.dark) { p.dark = Theme.dark; Theme.scope(p.el, p.id, Theme.dark); }
+      if (!p.stage) {
+        p.el.innerHTML = '<span class="pv-stage">' + previewHtml(Theme.tokens(p.id, Theme.dark).gap) + '</span>';
+        p.stage = p.el.firstChild;
+        var t = 'scale(' + p.el.clientWidth / PV_W + ')', st = p.stage.style;
+        st.webkitTransform = t; st.MozTransform = t; st.msTransform = t; st.transform = t;
+        fitPreview(p);
+      }
+    }
+  }
+  function fitPreview(p) {
+    var t = Theme.tokens(p.id, Theme.dark), el = p.stage;
+    fitMotif(el.querySelector('.hero'), t);
+    shrink(el.querySelector('.price'), el.querySelector('.hl'), t.priceSize);
+    shrink(el.querySelector('.wx-temp'), el.querySelector('.wx-icon'), t.tempSize);
+  }
+  function themesOpen() { return $('themes').style.display !== 'none'; }
+  function refreshPreviews() { if (themesOpen()) showPreviews(); }
+  function markTheme() {
+    for (var i = 0; i < previews.length; i++) {
+      var on = previews[i].id === Theme.id;
+      previews[i].card.className = 'thcard' + (on ? ' on' : '');
+      previews[i].card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function openThemes() {
+    returnFocus = $('stylesBtn');
+    $('themes').style.display = 'block';
+    $('stage').setAttribute('aria-hidden', 'true');
+    Theme.cls('modal-open', true);
+    buildThemes(); markTheme(); sizePreviews();
+    for (var i = 0; i < previews.length; i++) if (previews[i].id === Theme.id) previews[i].card.focus();
+  }
+  function closeThemes() {
+    if (!themesOpen()) return;
+    $('themes').style.display = 'none';
+    $('themesBody').innerHTML = ''; previews = [];
+    $('stage').removeAttribute('aria-hidden');
+    Theme.cls('modal-open', false);
+    if (returnFocus) returnFocus.focus();
+  }
+  // Esc closes, Tab stays inside, arrows, Home and End move between the themes.
+  function themesKey(e, key) {
+    var stops = [$('themesClose')], i, at = -1;
+    for (i = 0; i < previews.length; i++) stops.push(previews[i].card);
+    for (i = 0; i < stops.length; i++) if (stops[i] === document.activeElement) at = i;
+    var to = -1, last = stops.length - 1, cols = 1;
+    while (cols < previews.length && previews[cols].card.offsetTop === previews[0].card.offsetTop) cols++;
+    if (key === 27) { closeThemes(); return stop(e); }
+    if (key === 9) {
+      if (e.shiftKey && at <= 0) to = last;
+      else if (!e.shiftKey && (at === last || at < 0)) to = 0;
+    } else if (key === 36) to = 1;
+    else if (key === 35) to = last;
+    else if (key === 37) to = Math.max(1, at - 1);
+    else if (key === 39) to = Math.min(last, at + 1);
+    else if (key === 38) to = at > cols ? at - cols : 0;
+    else if (key === 40) to = at < 1 ? 1 : Math.min(last, at + cols);
+    if (to < 0) return;
+    stops[to].focus();
+    return stop(e);
+  }
+  function stop(e) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+
   function render() {
     renderWeather();
     renderMarket($('mk0'), data.markets[0]);
@@ -554,6 +733,8 @@
       if (Math.abs(skew) < 3000) skew = 0;
       if (typeof d.offsetMin === 'number') offset = d.offsetMin;
       lastOk = new Date().getTime();
+      // For theme.js: light or dark from the first paint of the next visit.
+      if (d.weather && d.weather.today && d.weather.today.sunrise) store('sun', d.weather.today.sunrise + ',' + d.weather.today.sunset);
       try { render(); } catch (e) { if (window.console) console.log(e); }
       try { analytics(d); } catch (e) {}
     };
@@ -577,23 +758,38 @@
   // Hide the cursor when the mouse rests.
   var idleTimer;
   function wake() {
-    var html = document.documentElement;
-    if (/idle/.test(html.className)) html.className = html.className.replace(/\s*idle/, '');
+    Theme.cls('idle', false);
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { html.className += ' idle'; }, 4000);
+    idleTimer = setTimeout(function () { Theme.cls('idle', true); }, 4000);
   }
 
   // ---------- start ----------
   $('themeBtn').onclick = cycleTheme;
   $('insp').onclick = function () { inspStep++; renderInspiration(); };
   $('pairClose').onclick = function () { $('pair').style.display = 'none'; return false; };
-  document.onkeydown = function (e) { e = e || window.event; if ((e.keyCode || e.which) === 84) cycleTheme(); };  // T
-  document.onmousemove = wake;
-  var resizeTimer;
-  window.onresize = function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { layout(); if (data) render(); }, 150);
+  $('stylesBtn').onclick = openThemes;
+  $('themesClose').onclick = closeThemes;
+  $('themes').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('themes')) closeThemes(); };
+  $('themesBody').onscroll = showPreviews;
+  document.onkeydown = function (e) {
+    e = e || window.event;
+    var key = e.keyCode || e.which;
+    if (key === 84 && !e.ctrlKey && !e.metaKey && !e.altKey) cycleTheme();  // T
+    else if (themesOpen()) return themesKey(e, key);
   };
+  document.onmousemove = wake;
+  var resizeTimer, lastWidth = screenWidth();
+  window.onresize = function () {
+    // Phones resize while scrolling, when the address bar hides. Only the width matters there.
+    if (screenWidth() === lastWidth && lastWidth < PHONE) return;
+    lastWidth = screenWidth();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { redraw(); if (themesOpen()) sizePreviews(); }, 150);
+  };
+  // Text is measured to fit its card, so measure again when a theme's fonts arrive.
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { redraw(); for (var i = 0; i < previews.length; i++) if (previews[i].stage) fitPreview(previews[i]); }, 50); });
+  }
   layout();
   applyTheme();
   tick();

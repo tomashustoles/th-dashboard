@@ -7,10 +7,14 @@
     "node": ">=18"
   },
   "scripts": {
-    "dev": "netlify dev"
+    "dev": "netlify dev",
+    "test": "node --test"
   },
   "dependencies": {
     "@netlify/blobs": "^8.2.0",
     "@resvg/resvg-js": "^2.6.2"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2"
   }
 }

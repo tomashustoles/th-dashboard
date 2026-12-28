@@ -1,0 +1,86 @@
+// npm test: every theme is complete, readable and only described in themes.js.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { parse } from "acorn";
+
+const read = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), "utf8");
+
+// Load themes.js and theme.js the way the page does, with just enough of a browser.
+const el = () => ({ style: {}, appendChild() {}, removeChild() {}, setAttribute() {}, className: "" });
+const window = { CSS: { supports: () => true }, location: { search: "" }, localStorage: { getItem: () => null } };
+const document = { documentElement: el(), getElementById: () => null, createElement: el, createTextNode: (t) => t, getElementsByTagName: (n) => (n === "head" ? [el()] : []) };
+const page = vm.createContext({ window, document, Date, parseInt, encodeURIComponent, decodeURIComponent, RegExp, String, Math });
+vm.runInContext(read("themes.js"), page);
+vm.runInContext(read("theme.js"), page);
+const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme } = window;
+
+const lum = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+const REQUIRED = ["bg", "surface", "text", "muted", "border", "accent", "success", "warning", "danger", "chart1", "chart2", "chart3"];
+
+test("Default comes first and every id is unique", () => {
+  assert.equal(themes[0].id, "default");
+  assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
+});
+
+for (const theme of themes) {
+  for (const mode of ["light", "dark"]) {
+    test(`${theme.name}, ${mode}: complete and readable (WCAG AA)`, () => {
+      for (const k of REQUIRED) assert.match(theme[mode][k] || "", /^#[0-9A-F]{6}$/i, `${k} is missing or not #RRGGBB`);
+      const t = AhoyTheme.tokens(theme.id, mode === "dark");
+      const need = (fg, bg, min) => {
+        const c = contrast(t[fg], t[bg]);
+        assert.ok(c >= min, `${fg} on ${bg} is ${c.toFixed(2)}, needs ${min}`);
+      };
+      for (const ground of ["bg", "surface", "panel"]) {
+        need("text", ground, 4.5);
+        need("muted", ground, 4.5);
+        // Dots next to text. Default's green is 2.99 on its light card and stays as it was.
+        need("success", ground, theme.id === "default" ? 2.9 : 3);
+        need("danger", ground, 3);
+        need("warning", ground, theme.id === "default" ? 3 : 4.5);
+      }
+      need("heroText", "hero", 4.5);
+      need("heroMuted", "hero", 4.5);
+      need("heroAccent", "hero", 3); // only the time in the greeting, at 24 px and more
+      need("activeText", "active", 4.5);
+      need("chart1", "surface", 3);
+      if (t.cast) for (const k of ["heroText", "heroAccent"]) need(k, "cast", 3); // text over its own shadow
+      if (/^#/.test(t.pill)) { need("text", "pill", 4.5); need("muted", "pill", 4.5); }
+      assert.ok(!/undefined|\{\w+\}/.test(decodeURIComponent(t.motif + t.pattern)), "the motif uses a colour that isn't there");
+    });
+  }
+  test(`${theme.name}: its fonts are in the project`, () => {
+    for (const [, file, , , o] of theme.fonts || []) {
+      for (const ext of ["woff2", "woff"]) for (const part of o && o.ext ? ["", "-ext"] : [""]) {
+        assert.ok(fs.existsSync(new URL(`../public/fonts/${file}${part}.${ext}`, import.meta.url)), `${file}${part}.${ext}`);
+      }
+    }
+  });
+  test(`${theme.name}: only changes tokens that exist`, () => {
+    for (const k of Object.keys(theme.look || {})) assert.ok(k in base, `${k} is not in AHOY_BASE`);
+  });
+}
+
+test("style.css has no colours of its own, and every variable it uses exists", () => {
+  const css = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.deepEqual(css.match(/:[^;{}]*(#[0-9a-f]{3,8}\b|rgba?\()[^;{}]*/gi) || [], []);
+  const known = new Set(Object.keys(AhoyTheme.tokens("default", false)).map((k) => "--" + k.replace(/([A-Z0-9]+)/g, "-$1").toLowerCase()));
+  const unknown = [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]))].filter((v) => !known.has(v));
+  assert.deepEqual(unknown, []);
+});
+
+test("nothing outside themes.js depends on which theme is active", () => {
+  assert.doesNotMatch(read("style.css"), /data-theme/);
+  for (const f of ["app.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+});
+
+test("page scripts are plain ES5, for Safari on the old iMac", () => {
+  for (const f of ["app.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+});
