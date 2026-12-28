@@ -259,7 +259,6 @@ svg { display: block; overflow: visible; }
 .art .leader { fill: none; stroke: var(--art-2); stroke-width: 1.2; }
 .art .part { fill: var(--art-2); fill-opacity: .5; stroke: none; }
 .art .lens { fill: var(--sky); fill-opacity: .4; stroke: none; }
-.art .vine { fill: none; stroke: var(--art-3); }
 .art .cast1 { stop-color: var(--cast); stop-opacity: 1; }
 .art .cast0 { stop-color: var(--cast); stop-opacity: 0; }
 
