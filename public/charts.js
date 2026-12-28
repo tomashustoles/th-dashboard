@@ -154,16 +154,16 @@
         text('tx t', xs[i], 13, deg(pts[i].temp)) + text('tx2', xs[i], h - 26, esc(pts[i].label)) + rain(pts[i], xs[i], h - 5, phone && dx < 50);
       return svg(w, h, s);
     },
-    // A flower for every reading: the warmer, the taller it grows. Now is in full bloom.
+    // A plant for every reading: the warmer, the taller it grows. Only now is in flower.
     stem: function (pts, w, phone, h) {
       var n = pts.length, r = span(pts, 'temp', 4), i, dx = (w - 32) / Math.max(1, n - 1), base = h - 46, top = 34, low = base - Math.max(24, (base - top) * 0.34), s = '';
-      var big = Math.min(15, dx * 0.4), small = Math.min(10, dx * 0.28);
+      var big = Math.min(13, dx * 0.36), tip = Math.min(13, dx * 0.36);
       for (i = 0; i < n; i++) {
         var x = 16 + i * dx, y = low - (pts[i].temp - r[0]) / (r[1] - r[0]) * (low - top), way = i % 2 ? 1 : -1, tall = base - y, bend = Math.min(9, tall * 0.12) * way, size = Math.min(17, tall * 0.3);
         s += '<path class="ln" d="M' + f(x) + ' ' + base + 'C' + f(x + bend) + ' ' + f(base - tall * 0.35) + ' ' + f(x - bend) + ' ' + f(base - tall * 0.65) + ' ' + f(x) + ' ' + f(y) + '" fill="none" stroke-width="2" stroke-linecap="round"/>';
         s += leaf('fl', x + bend * 0.35, base - tall * 0.22, size, way > 0 ? -0.55 : Math.PI + 0.55) + (tall > 40 ? leaf('fl', x + bend * 0.1, base - tall * 0.45, size * 0.85, way > 0 ? Math.PI + 0.6 : -0.6) : '');
-        s += flower('flx', x, y, i ? small : big, 8);
-        s += text('tx t', x, y - (i ? small : big) - 7, deg(pts[i].temp)) + text('tx2', x, h - 26, esc(pts[i].label)) + rain(pts[i], x, h - 5, phone && dx < 50, 'M4 -1C0.4 1.6 -0.6 6 4 10.6C8.6 6 7.6 1.6 4 -1z');
+        s += i ? leaf('fl', x, y + tip * 0.6, tip, -Math.PI / 2) : flower('flx', x, y, big, 8);
+        s += text('tx t', x, y - (i ? tip * 0.4 : big) - 7, deg(pts[i].temp)) + text('tx2', x, h - 26, esc(pts[i].label)) + rain(pts[i], x, h - 5, phone && dx < 50, 'M4 -1C0.4 1.6 -0.6 6 4 10.6C8.6 6 7.6 1.6 4 -1z');
       }
       return svg(w, h, s + hair('M0 ' + base + '.5H' + w));
     }
@@ -234,15 +234,15 @@
       return svg(w, 64, '<path class="tint" d="' + path(c, 0, 0) + 'V' + f(q.z) + 'H' + f(q.xs[0]) + 'z"/>' + hair('M0 5.5H' + w + 'M0 59.5H' + w, 1) + hair('M0 ' + f(q.z) + 'H' + w) +
         '<path class="ln" d="' + path(c, 0, 0) + '" fill="none" stroke-width="3" stroke-linecap="round"/><path class="lnx" d="M' + end + ' -2V66" stroke-width="1"/>' + dot(q.xs[n - 1], q.ys[n - 1], 4.5));
     },
-    // A vine with a leaf at every step, flowering at the latest price. The dotted line is the previous close.
+    // A vine with a leaf at every step and a berry at the latest price. The dotted line is the previous close.
     stem: function (pts, prev, w) {
-      var q = points(pts, prev, w, Math.max(12, Math.round(w / 17)), 12, 10), n = q.xs.length, s = hair('M0 ' + f(q.z) + 'H' + w, 1);
+      var q = points(pts, prev, w, Math.max(12, Math.round(w / 21)), 6, 10), n = q.xs.length, s = hair('M0 ' + f(q.z) + 'H' + w, 1);
       s += '<path class="ln" d="' + path(curve(q.xs, q.ys), 0, 0) + '" fill="none" stroke-width="1.8" stroke-linecap="round"/>';
-      for (var i = 1; i < n - 2; i++) {
+      for (var i = 1; i < n - 1; i++) {
         var a = Math.atan2(q.ys[i + 1] - q.ys[i - 1], q.xs[i + 1] - q.xs[i - 1]);
         s += leaf('fl', q.xs[i], q.ys[i], 11, a + (i % 2 ? -0.95 : 0.95));
       }
-      return svg(w, 64, s + flower('flx', q.xs[n - 1], q.ys[n - 1], 11, 8));
+      return svg(w, 64, s + dot(q.xs[n - 1], q.ys[n - 1], 5));
     }
   };
   // At most n points of a price, end px from the right edge and pad px from the top and bottom. z: the previous close.
@@ -285,14 +285,11 @@
       for (var i = 0; i <= 12; i++) d += 'M' + f(0.5 + i * (w - 1) / 12) + ' ' + (i % 3 ? 5 : 1) + 'V10';
       return svg(w, 10, hair(d + 'M0 9.5H' + w) + '<path class="ln" d="M0 9H' + f(x) + '" stroke-width="2.5"/>' + dot(x, 8.5, 4), 'year');
     },
-    // Twelve months: in flower, in bud, or still a seed.
+    // One stem that grows a leaf every month.
     stem: function (part, w) {
-      var s = '', dx = (w - 14) / 11;
-      for (var i = 0; i < 12; i++) {
-        var k = Math.max(0, Math.min(1, part * 12 - i)), x = 7 + i * dx;
-        s += k === 0 ? '<circle class="fl0" cx="' + f(x) + '" cy="7" r="2"/>' : flower('flx', x, 7, 3 + 4 * k, 6);
-      }
-      return svg(w, 14, s, 'year');
+      var x = Math.max(5, Math.min(w - 5, w * part)), s = hair('M0 7H' + w);
+      for (var i = 1; i < 12; i++) if (i <= part * 12) s += leaf('fl', w * i / 12 - 5, 7, 9, i % 2 ? -0.8 : 0.8);
+      return svg(w, 14, s + '<path class="ln" d="M0 7H' + f(x) + '" stroke-width="1.8"/>' + dot(x, 7, 4), 'year');
     }
   };
 

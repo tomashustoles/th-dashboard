@@ -221,19 +221,15 @@
     return i;
   }
 
-  // ---------- Garden: the weather in flowers and leaves ----------
-  // The sun is a flower, rain is falling leaves, snow is blossom.
+  // ---------- Garden: the weather in petals and leaves ----------
+  // The sun has slim petals for rays, and rain is falling leaves.
   function garden() {
     var i = {}, k, s;
-    function at(x, y, r, a) { return n1(x + r * Math.cos(a)) + ' ' + n1(y + r * Math.sin(a)); }
-    function flower(c, x, y, r, n) {
-      var d = '', o = '', b = Math.PI / n, a;
-      for (var q = 0; q < n; q++) {
-        a = q * 2 * b - Math.PI / 2;
-        d += 'M' + at(x, y, r * 0.1, a) + 'C' + at(x, y, r * 0.5, a - b * 1.1) + ' ' + at(x, y, r * 0.95, a - b) + ' ' + at(x, y, r, a - b * 0.4) + 'Q' + at(x, y, r * 0.86, a) + ' ' + at(x, y, r, a + b * 0.4) + 'C' + at(x, y, r * 0.95, a + b) + ' ' + at(x, y, r * 0.5, a + b * 1.1) + ' ' + at(x, y, r * 0.1, a) + 'z';
-        if (r > 18) o += disc('a', x + r * 0.33 * Math.cos(a), y + r * 0.33 * Math.sin(a), r * 0.035 + 0.5);
-      }
-      return shape(c, d) + disc('gap', x, y, r * 0.26) + o;
+    // behind: without the rays that point down, for a sun behind a cloud.
+    function sun(x, y, r, behind) {
+      var o = '', n = 12;
+      for (var q = 0; q < n; q++) if (!behind || q < 4 || q > 8) o += '<g transform="translate(' + x + ' ' + y + ') rotate(' + q * 360 / n + ') scale(' + Math.round(r / 56 * 100) / 100 + ')">' + shape('b', 'M0 -29C7 -36 7 -47 0 -56C-7 -47 -7 -36 0 -29z') + '</g>';
+      return o + disc('b', x, y, r * 0.42);
     }
     // A leaf with its middle rib cut out, hanging from x y and pointing down.
     function leaf(c, x, y, len, turn) {
@@ -243,20 +239,20 @@
     // A cloud with a scalloped edge, like petals.
     function cloud(c, x, y, z) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + z + ')">' + shape(c, 'M20 62A18 18 0 0 1 11 30A20 20 0 0 1 36 12A22 22 0 0 1 73 9A19 19 0 0 1 98 27A18 18 0 0 1 94 62z') + '</g>'; }
     function behind(x, y, z) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + z + ')">' + shape('edge', 'M20 62A18 18 0 0 1 11 30A20 20 0 0 1 36 12A22 22 0 0 1 73 9A19 19 0 0 1 98 27A18 18 0 0 1 94 62z') + '</g>'; }
-    i.clear = art(120, flower('b', 60, 60, 56, 9));
-    i['clear-night'] = art(120, shape('a', crescent(54, 60, 50, 77, 44, 42)) + flower('b', 90, 30, 17, 7) + vine('M88 48C84 70 92 88 108 98') + leaf('c', 90, 74, 20, -62));
-    i.partly = art(120, flower('b', 79, 35, 34, 8) + behind(-4, 46, 0.98) + cloud('a', -4, 46, 0.98));
+    i.clear = art(120, sun(60, 60, 56));
+    i['clear-night'] = art(120, shape('a', crescent(54, 60, 50, 77, 44, 42)) + disc('b', 92, 32, 7));
+    i.partly = art(120, sun(78, 40, 38, true) + behind(-4, 46, 0.98) + cloud('a', -4, 46, 0.98));
     i['partly-night'] = art(120, shape('b', crescent(82, 36, 34, 97, 26, 28)) + behind(-4, 46, 0.98) + cloud('a', -4, 46, 0.98));
     i.cloud = art(120, cloud('c', 42, 6, 0.72) + behind(-4, 42, 1) + cloud('a', -4, 42, 1));
-    s = ''; for (k = 0; k < 4; k++) { var y = 24 + k * 24, x = k % 2 ? 10 : 0; s += vine('M' + x + ' ' + y + 'q11 -13 22 0t22 0t22 0t22 0', 4.5) + leaf(k === 2 ? 'b' : 'c', x + 87, y + 1, 20, -112); }
+    s = ''; for (k = 0; k < 4; k++) { var y = 24 + k * 24, x = k % 2 ? 10 : 0; s += vine('M' + x + ' ' + y + 'q11 -13 22 0t22 0t22 0t22 0', 4.5) + leaf('c', x + 87, y + 1, 20, -112); }
     i.fog = art(120, s);
     s = cloud('a', 2, -2, 1); for (k = 0; k < 4; k++) s += leaf('c', 24 + k * 25, 72 + (k % 2) * 14, 17, 18); i.drizzle = art(120, s);
-    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += leaf('c', 30 + k * 30, 66, 26, 20) + leaf(k === 1 ? 'b' : 'c', 16 + k * 30, 92, 26, 20); i.rain = art(120, s);
-    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += flower(k === 1 ? 'b' : 'a', 26 + k * 34, 78 + (k % 2) * 6, 13, 6) + (k < 2 ? flower('a', 43 + k * 34, 104 - (k % 2) * 4, 11, 6) : ''); i.snow = art(120, s);
+    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += leaf('c', 30 + k * 30, 66, 26, 20) + leaf('c', 16 + k * 30, 92, 26, 20); i.rain = art(120, s);
+    s = cloud('a', 2, -4, 1); for (k = 0; k < 3; k++) s += disc('a', 26 + k * 34, 78, 7) + (k < 2 ? disc('a', 43 + k * 34, 100, 7) : ''); i.snow = art(120, s);
     i.storm = art(120, cloud('a', 2, -2, 1) + '<g class="cover">' + shape('', 'M72 44H42L28 86H50L38 126L94 74H70L84 44z') + '</g>' + shape('b', 'M66 50H47L36 80H58L49 112L82 80H61L74 50z') + leaf('c', 96, 70, 24, 14) + leaf('c', 20, 72, 24, 22));
     i.umbrella = art(24, shape('b', 'M1 13.500C1 6.5 6 1.5 12 1.500S23 6.5 23 13.500Q19.3 10.5 15.7 13.500Q12 10.5 8.3 13.500Q4.7 10.5 1 13.500z') + vine('M12 12v7.500a2.2 2.2 0 0 0 4.4 0', 1.8));
-    i.check = art(24, flower('b', 12, 12, 12, 8) + disc('b', 12, 12, 6) + shape('gap', 'M10.7 16L7 12.300L8.4 10.900L10.7 13.200L15.7 8.200L17.1 9.600z'));
-    i.shirt = art(24, shape('a', 'M7.5 1.500L1 5L3.6 10L6 8.800V22.500H18V8.800L20.4 10L23 5L16.5 1.500a4.5 4.5 0 0 1 -9 0z') + shape('gap', 'M12 9.500a3.5 3.5 0 1 0 0.01 0z') + flower('b', 12, 13, 4.2, 6));
+    i.check = art(24, disc('c', 12, 12, 11) + shape('gap', 'M10.2 17.2L5.6 12.6L7.4 10.8L10.2 13.6L16.6 7.2L18.4 9z'));
+    i.shirt = art(24, shape('a', 'M7.5 1.500L1 5L3.6 10L6 8.800V22.500H18V8.800L20.4 10L23 5L16.5 1.500a4.5 4.5 0 0 1 -9 0z'));
     return i;
   }
 
@@ -306,13 +302,13 @@
     {
       id: 'echo', name: 'Echo',
       look: {
-        fontBody: 'Jost, Futura, "Century Gothic", sans-serif', fontDisplay: 'Jost, Futura, "Century Gothic", sans-serif', fontNumber: 'Jost, Futura, "Century Gothic", sans-serif', fontBrand: 'Jost, Futura, "Century Gothic", sans-serif',
-        displaySize: 62, displayLine: 66, displayWeight: 300, displayTracking: '-0.03em', headingWeight: 400, headingTracking: '-0.01em',
-        priceSize: 58, priceWeight: 300, priceTracking: '-0.03em', tempSize: 132, tempWeight: 300, tempTracking: '-0.05em',
+        fontBody: 'Poppins, "Century Gothic", Futura, sans-serif', fontDisplay: 'Poppins, "Century Gothic", Futura, sans-serif', fontNumber: 'Poppins, "Century Gothic", Futura, sans-serif', fontBrand: 'Poppins, "Century Gothic", Futura, sans-serif',
+        displaySize: 57, displayLine: 66, displayWeight: 300, displayTracking: '-0.03em', headingWeight: 400, headingTracking: '-0.01em',
+        priceSize: 52, priceWeight: 300, priceTracking: '-0.02em', tempSize: 120, tempWeight: 300, tempTracking: '-0.04em',
         strong: 500, medium: 500, labelWeight: 500, labelTracking: '0.1em', brandWeight: 500, brandSize: 18, brandTracking: '-0.01em',
         radius: '28px', radiusSmall: '14px', chart: 'contour', iconSize: 132, skyTop: 172, todayShadow: '0 0 0 2.5px var(--surface), 0 0 0 3.7px var(--active)'
       },
-      fonts: [['Jost', 'jost-300', 300, 'normal'], ['Jost', 'jost-400', 400, 'normal', { ext: 1 }], ['Jost', 'jost-500', 500, 'normal', { ext: 1 }]],
+      fonts: [['Poppins', 'poppins-300', 300, 'normal'], ['Poppins', 'poppins-400', 400, 'normal', { ext: 1 }], ['Poppins', 'poppins-500', 500, 'normal', { ext: 1 }]],
       icons: echo(),
       light: {
         bg: '#FAEBDD', surface: '#FFF8F0', text: '#2B1610', muted: '#7C5A4C', border: '#EBD3C2', accent: '#C93208',
