@@ -5,8 +5,8 @@
      lines   digits made of parallel lines
      roof    digits as rooftops, with a long shadow
      guides  type with its construction lines and pins
-     shapes  digits whose counters are filled with circles, squares and arches
-     route   subway bullets on a line, coloured like the real lines
+     shapes  digits of circles and straight lines, two coloured squares between them
+     plain   type like 'type', all in one ink
      pixels  a dot matrix
      dial    type over a radio scale, the needle at the time of day
 
@@ -109,7 +109,7 @@
     return c;
   }
   POSTER.roof = function (o) {
-    var far = Math.min(o.w, o.h) * 0.22, gap = o.w * 0.022, size = { time: o.time, w: o.w - far * 0.35, h: o.h - far * 0.85 };
+    var far = Math.min(o.w, o.h) * 0.2, gap = o.w * 0.022, size = o;
     var b = boxes(size, gap, o.w * 0.05), s = '', roofs = [], i, k, steps = Math.round(far / 1.5), list = [];
     for (i = 0; i < b.list.length; i++) { var q = b.list[i], t = weightOf(q, 0.3); list.push({ x: q.x, p: spine(q.d, q.w, q.h, t, q.unit * 0.34), t: t }); }
     // From far to near, all digits at once, so no shadow falls on a roof.
@@ -119,33 +119,20 @@
         var one = group(list[i].x, 0, stroke(list[i].p, list[i].t, ink));
         if (k) body += one; else roofs.push(piece('d' + i, one, b.list[i].x, b.list[i].w, b.list[i].d));
       }
-      body += circle(b.colon.x, size.h * 0.32, b.colon.w / 2, k ? ink : o.ink.c) + circle(b.colon.x, size.h * 0.68, b.colon.w / 2, k ? ink : o.ink.c);
+      body += circle(b.colon.x, size.h * 0.32, b.colon.w / 2, ink) + circle(b.colon.x, size.h * 0.68, b.colon.w / 2, ink);
       if (k) s += group(at * far, at * far, body); else roofs.push(piece('colon', body, b.colon.x, 0));
     }
     return { parts: [piece('back', s)].concat(roofs) };
   };
 
-  function oval(x, w, y0, y1, ink) { var r = Math.min(w / 2, (y1 - y0) / 2); return el('rect', { x: x, y: y0, width: w, height: y1 - y0, rx: r, ry: r, fill: ink }); }
+  // Circles and straight lines of one thickness, and nothing in them. Two squares are the only colour.
   POSTER.shapes = function (o) {
-    var k = o.ink, b = boxes(o, o.w * 0.014, o.w * 0.095), s = [], fills = [k.b, k.c, k.b, k.c];
+    var k = o.ink, b = boxes(o, o.w * 0.02, o.w * 0.06), s = [], c = b.colon.w;
     for (var i = 0; i < b.list.length; i++) {
-      var q = b.list[i], t = Math.min(q.unit * 0.29, q.h * 0.2), r = q.unit, p = spine(q.d, q.w, q.h, t, r), f = fills[q.i], under = '';
-      var m = q.h / 2, x0 = t * 0.5, w = q.w - t, mid = q.w / 2;
-      
-      if (q.d === 0) under = oval(x0, w, t / 2, q.h - t / 2, f);
-      if (q.d === 6 || q.d === 8) under += oval(x0, w, m, q.h - t / 2, f);
-      if (q.d === 9 || q.d === 8) under += oval(x0, w, t / 2, m, q.d === 8 ? fills[(q.i + 1) % 4] : f);
-      if (q.d === 4) under = rect(t, 0, q.w - 2 * t, q.h * 0.64, f);
-      // The open ones get a disc where the page shows through.
-      var disc = Math.min(w - t, m - 1.5 * t) / 2 * 0.92;
-      if (q.d === 2 || q.d === 3) under = circle(mid, m / 2 + t * 0.25, disc, f);
-      if (q.d === 5) under = circle(mid, m * 1.5 - t * 0.25, disc, f);
-      if (q.d === 7) under = circle(q.w * 0.3, q.h - q.w * 0.18, q.w * 0.18, f);
-      if (q.d === 1) under = rect(0, q.h - (q.w - t) , q.w - t, q.w - t, f);
-      s.push(piece('d' + i, group(q.x, 0, under + stroke(p, t, k.text)), q.x, q.w, q.d));
+      var q = b.list[i], t = Math.min(q.unit * 0.3, q.h * 0.2);
+      s.push(piece('d' + i, group(q.x, 0, stroke(spine(q.d, q.w, q.h, t, q.unit), t, k.text)), q.x, q.w, q.d));
     }
-    var c = b.colon.w;
-    s.push(piece('colon', circle(b.colon.x, o.h * 0.3, c / 2, k.c) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b), b.colon.x, 0));
+    s.push(piece('colon', rect(b.colon.x - c / 2, o.h * 0.3 - c / 2, c, c, k.b) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b), b.colon.x, 0));
     return { parts: s };
   };
 
@@ -171,22 +158,29 @@
   };
 
   // ---------- type: the theme's own digits, placed by their ink ----------
-  var pen = null;
+  // Left, width and height of a character at 1 px, from its pixels: some browsers answer wrongly when
+  // asked (Safari says that no digit starts to the right of its origin). Old answers go when a font loads.
+  var pen = null, known = {}, S = 300;
   function ink(ch, font) {
-    // Left, right and height of a digit at 1 px. Old browsers don't say: there it is about right.
     try {
-      pen = pen || document.createElement('canvas').getContext('2d');
-      pen.font = font.weight + ' 200px ' + font.family;
-      var m = pen.measureText(ch);
-      if (m.actualBoundingBoxAscent !== undefined) return { l: -m.actualBoundingBoxLeft / 200, w: (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 200, up: m.actualBoundingBoxAscent / 200, down: m.actualBoundingBoxDescent / 200 };
-      return { l: 0.04, w: m.width / 200 - 0.08, up: 0.72, down: 0.01 };
+      if (!pen) { pen = document.createElement('canvas'); pen.width = pen.height = S * 2; pen = pen.getContext('2d', { willReadFrequently: true }); }
+      pen.font = font.weight + ' ' + S + 'px ' + font.family;
+      var wide = pen.measureText(ch).width, key = [ch, pen.font, wide].join(), x, y, l = 1e9, r = -1, top = 1e9, low = -1;
+      if (known[key]) return known[key];
+      pen.clearRect(0, 0, S * 2, S * 2);
+      pen.fillText(ch, S / 4, S * 1.25);
+      var px = pen.getImageData(0, 0, S * 2, S * 2).data;
+      for (y = 0; y < S * 2; y++) for (x = 0; x < S * 2; x++) if (px[(y * S * 2 + x) * 4 + 3] > 127) { if (x < l) l = x; if (x > r) r = x; if (y < top) top = y; low = y; }
+      if (r < 0 || r - l > wide * 1.5) return { l: 0.04, w: wide / S - 0.08, up: 0.72, down: 0.01 };
+      return (known[key] = { l: (l - S / 4) / S, w: (r + 1 - l) / S, up: (S * 1.25 - top) / S, down: (low + 1 - S * 1.25) / S });
     } catch (e) { return { l: 0.04, w: 0.5, up: 0.72, down: 0.01 }; }
   }
   // Always the same size, and always from edge to edge: what narrow digits leave is shared by the gaps.
   // middle: the room for the colon, in ems.
   function setType(o, middle, tight) {
-    var widest = 0, cap = 0, used = 0, x = 0, i, all = [], d = figures(o.time);
-    for (i = 0; i < 10; i++) { var g = ink('' + i, o.font); widest = Math.max(widest, g.w); cap = Math.max(cap, g.up); all.push(g); }
+    var widest = 0, cap, used = 0, x = 0, i, all = [], d = figures(o.time);
+    cap = ink('1', o.font).up;
+    for (i = 0; i < 10; i++) { var g = ink('' + i, o.font); widest = Math.max(widest, g.w); all.push(g); }
     var ems = 4 * widest + 4 * (tight || 0.05) + middle, size = Math.min(o.w / ems, o.h / cap), out = { size: size, cap: cap * size, list: [], h: cap * size };
     for (i = 0; i < 4; i++) used += all[d[i]].w * size;
     var gap = (Math.min(o.w, ems * size) - used - middle * size) / 4;
@@ -218,6 +212,11 @@
     return { parts: digits(o, set).concat(dots(set, o.ink.accent)), h: set.h };
   };
 
+  POSTER.plain = function (o) {
+    var set = setType(o, 0.13, 0.035);
+    return { parts: digits(o, set).concat(dots(set, o.ink.text)), h: set.h };
+  };
+
   POSTER.guides = function (o) {
     var set = setType(o, 0.13), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, under = [], over = [];
     var levels = [0, cap / 2, cap];
@@ -238,33 +237,22 @@
     return { parts: [piece('back', s)].concat(digits(o, set, under, over), dots(set, k.b)), h: set.h };
   };
 
-  // The lines that carry each number in New York. 0, 8 and 9 are free (or retired).
-  var LINE = ['#0039A6', '#EE352E', '#EE352E', '#EE352E', '#00933C', '#00933C', '#00933C', '#B933AD', '#FF6319', '#FCCC0A'];
-  POSTER.route = function (o) {
-    var gap = o.w * 0.022, mid = 0.12, wide = Math.min((o.w - 4 * gap) / (4 + mid), o.h), r = wide / 2, thick = r * 0.2, f = wide * 0.74, d = figures(o.time), k = o.ink, marks = [], x = r, i;
-    for (i = 0; i < 4; i++) {
-      var g = ink('' + d[i], o.font);
-      marks.push(piece('d' + i, circle(x, r, r, LINE[d[i]]) + lettering(o, f, el('text', { x: x - (g.l + g.w / 2) * f, y: r + (g.up - g.down) / 2 * f, fill: d[i] === 9 ? '#111111' : '#FFFFFF' }, d[i]), 700), x - r, wide, d[i]));
-      if (i === 1) { var cx = x + r + gap + wide * mid / 2; marks.push(piece('colon', circle(cx, r - thick * 1.5, thick * 0.5, k.text) + circle(cx, r + thick * 1.5, thick * 0.5, k.text), cx, 0)); x += gap + wide * mid; }
-      x += wide + gap;
-    }
-    // The train comes in from the left. The last digit is the last stop.
-    return { parts: [piece('back', line(-o.bleed, r, x - wide - gap, r, k.text, thick))].concat(marks), h: wide };
-  };
-
   POSTER.dial = function (o) {
-    var room = Math.min(o.h * 0.26, o.w * 0.16), set = setType({ time: o.time, w: o.w, h: o.h - room * 1.25, font: o.font }, 0.13), k = o.ink, s = '';
-    var top = o.h - room, every = o.w < 700 ? 2 : 4, count = 24 * every, i, fine = Math.max(1, o.w / 900), size = Math.max(11, room * 0.16);
+    // From the top: the time, the scale, its numbers. The numbers stand on the bottom line.
+    var size = Math.max(11, Math.min(o.h * 0.045, o.w * 0.026)), room = Math.min(o.h * 0.16, o.w * 0.1), k = o.ink;
+    var set = setType({ time: o.time, w: o.w, h: o.h - room * 1.5 - size * 1.7, font: o.font }, 0.13), s = '';
+    var low = o.h - size * 1.45, every = o.w < 700 ? 2 : 4, count = 24 * every, i, fine = Math.max(1, o.w / 900);
     for (i = 0; i <= count; i++) {
       var x = i / count * o.w, hour = i % every === 0, main = i % (6 * every) === 0;
-      s += line(x, top + room * 0.62, x, top + room * (main ? 0.14 : hour ? 0.3 : 0.46), k.text, hour ? fine * 1.4 : fine * 0.8);
-      if (i % ((o.w < 700 ? 6 : 2) * every) === 0) s += el('text', { x: x, y: top + room * 0.62 + size * 1.5, 'font-size': size, fill: k.muted, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, i / every);
+      s += line(x, low, x, low - room * (main ? 1 : hour ? 0.66 : 0.34), k.text, hour ? fine * 1.4 : fine * 0.8);
+      if (i % ((o.w < 700 ? 6 : 2) * every) === 0) s += el('text', { x: x, y: o.h, 'font-size': size, fill: k.muted, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, i / every);
     }
-    var at = (+o.time.slice(0, 2) + o.time.slice(3) / 60) / 24 * o.w;
-    var needle = rect(at - fine * 2, top, fine * 4, room * 0.74, k.b) + circle(at, top, Math.min(fine * 8, room * 0.12), k.b);
+    var at = (+o.time.slice(0, 2) + o.time.slice(3) / 60) / 24 * o.w, dot = Math.min(fine * 8, room * 0.12);
+    var needle = rect(at - fine * 2, low - room * 1.25, fine * 4, room * 1.25, k.b) + circle(at, low - room * 1.25, dot, k.b);
     return { parts: [piece('back', s)].concat(digits(o, set), dots(set, k.text, k.text, 0.45), piece('needle', needle, at, 0)), h: o.h };
   };
 
   window.AhoyPoster = function (kind, o) { return (POSTER[kind] || POSTER.type)(o); };
   window.AhoyPoster.kinds = POSTER;
+  window.AhoyPoster.ink = ink;
 })();

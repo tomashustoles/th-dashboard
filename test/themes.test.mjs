@@ -104,7 +104,7 @@ for (const theme of themes) {
     for (const svg of Object.values(theme.icons || {})) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
   });
   test(`${theme.name}: only changes tokens that exist`, () => {
-    for (const k of Object.keys(theme.look || {})) assert.ok(k in base, `${k} is not in AHOY_BASE`);
+    for (const k of Object.keys(theme.look || {})) assert.ok(k in base || /^simple/.test(k) && k in AhoyTheme.tokens("default", false), `${k} is not in AHOY_BASE`);
   });
 }
 

@@ -243,7 +243,7 @@
     }
     window.AhoySimple.draw($('simple'), {
       time: hm(d), look: Theme.now, theme: Theme.id, way: way, move: move, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
-      weather: w ? { icon: icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
+      weather: w ? { icon: Theme.big[w.now.icon] || icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
       note: isStale() ? statusText() : '', prices: prices
     });
   }

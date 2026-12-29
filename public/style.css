@@ -246,7 +246,7 @@ svg { display: block; overflow: visible; }
 
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,
-   guide leader part and lens are construction lines and highlights, cast1 cast0 a long shadow that fades out */
+   guide leader part and lens are construction lines and highlights, cast a long shadow that fades out */
 .art .a { fill: var(--art-1); stroke: none; }
 .art .b { fill: var(--art-2); stroke: none; }
 .art .c { fill: var(--art-3); stroke: none; }
@@ -259,8 +259,7 @@ svg { display: block; overflow: visible; }
 .art .leader { fill: none; stroke: var(--art-2); stroke-width: 1.2; }
 .art .part { fill: var(--art-2); fill-opacity: .5; stroke: none; }
 .art .lens { fill: var(--sky); fill-opacity: .4; stroke: none; }
-.art .cast1 { stop-color: var(--cast); stop-opacity: 1; }
-.art .cast0 { stop-color: var(--cast); stop-opacity: 0; }
+.art .cast { fill: var(--cast); stroke: none; }
 
 /* ---------- calendar ---------- */
 #cal .heading { margin-top: 12px; }
@@ -522,7 +521,7 @@ svg { display: block; overflow: visible; }
 /* ---------- simple view (simple.js) ---------- */
 /* .simple on <html> shows the layer and hides the dashboard, which keeps its place and size.
    .fading is there only while switching, .idle while the mouse rests. */
-#simple { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; color: var(--page-text); text-align: center; opacity: 0; visibility: hidden; }
+#simple { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; color: var(--page-text); font-family: var(--simple-body); text-align: center; opacity: 0; visibility: hidden; }
 .simple #simple { opacity: 1; visibility: visible; }
 .simple.holding #simple { visibility: hidden; }
 .simple #stage > *:not(#topbar), .simple #topbar > *:not(#topbtns) { opacity: 0; visibility: hidden; }
@@ -552,12 +551,16 @@ svg { display: block; overflow: visible; }
 .s-art text { -webkit-font-feature-settings: normal; -moz-font-feature-settings: normal; font-feature-settings: normal; font-variant-numeric: normal; }
 .s-art svg, .s-icon svg { display: block; overflow: visible; }
 .s-say, .s-temp, .s-text, .s-price, .s-note { position: absolute; white-space: nowrap; }
-.s-say, .s-text { font-family: var(--font-display); text-transform: var(--display-case); }
-.s-say { font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1.12; }
-.s-text { font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); line-height: 1.1; }
-.s-temp { font-family: var(--font-number); font-weight: var(--temp-weight); letter-spacing: var(--temp-tracking); line-height: 1; color: var(--sky-number); }
+.s-say, .s-text, .s-temp { font-family: var(--simple-font); font-weight: var(--simple-weight); letter-spacing: var(--simple-tracking); }
+.s-say { line-height: 1.12; }
+.s-text { line-height: 1.1; }
+.s-temp { line-height: 1; color: var(--sky-number); }
+/* stands on the baseline of its line, to find out where that is */
+.s-foot { display: inline-block; width: 0; height: 0; }
+/* a route bullet: a letter or number in a disc, as high as the capitals and a little more */
+.s-mark { display: inline-block; width: 1em; height: 1em; margin-right: .16em; vertical-align: -.14em; text-align: center; }
+.s-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .s-icon { position: absolute; }
-/* drawn for 96 px: as big as here, the plain icons want a finer line */
 .s-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 .s-price, .s-note { line-height: 1.4; }
 .s-price.right { text-align: right; }

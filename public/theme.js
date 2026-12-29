@@ -69,6 +69,7 @@
     or('news', t.surface); or('newsText', t.text); or('newsMuted', t.muted); or('newsRule', t.rule);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2); or('cast', t.chart2);
     or('heroArt1', t.heroText); or('heroArt2', t.heroAccent); or('heroArt3', t.heroAccent);
+    or('simpleFont', t.fontDisplay); or('simpleWeight', t.displayWeight); or('simpleTracking', t.displayTracking); or('simpleBody', t.fontBody);
     or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
@@ -147,12 +148,12 @@
   }
 
   var api = window.AhoyTheme = {
-    list: THEMES, id: null, dark: null, now: null, icons: {}, cls: cls, night: night,
+    list: THEMES, id: null, dark: null, now: null, icons: {}, big: {}, cls: cls, night: night,
     // Show a theme on the whole page. An unknown id gives the default theme.
     apply: function (id, dark, first) {
       var theme = find(id), t;
       if (theme.id === api.id && !!dark === api.dark) return false;
-      api.id = theme.id; api.dark = !!dark; t = api.now = tokens(theme, dark); api.icons = theme.icons || {};
+      api.id = theme.id; api.dark = !!dark; t = api.now = tokens(theme, dark); api.icons = theme.icons || {}; api.big = theme.big || {};
       fonts(theme, first);
       cls('dark', dark); cls('light', !dark);
       html.setAttribute('data-theme', theme.id);
@@ -168,12 +169,12 @@
       fonts(theme);
       if (!hasVars) { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
       api.freeze(el, t);
-      el.style.background = t.bg;
+      el.style.background = t.bg; el.style.fontFamily = t.fontBody;
     },
     // Keep one element in these tokens whatever the page changes to. False where that can't be done.
     freeze: function (el, t) {
       if (hasVars) each(t, function (k, v) { el.style.setProperty(k, v); });
-      el.style.color = t.pageText; el.style.fontFamily = t.fontBody;
+      el.style.color = t.pageText; el.style.fontFamily = t.simpleBody;
       return hasVars;
     },
     // Get the fonts of a theme before it is shown, so its type doesn't jump.

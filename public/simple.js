@@ -142,12 +142,58 @@
     old.parts = p.parts;
   }
 
+  // ---------- the date on route bullets ----------
+  // The first letter of the day and the number of the month, in the colours of the real lines:
+  // M and F orange, T turquoise, W yellow, S grey; 1 to 3 red, 4 to 6 green, 7 purple.
+  var DAY = { M: '#FF6319', T: '#00838F', W: '#FCCC0A', F: '#FF6319', S: '#808183' };
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var MONTH = ['#EE352E', '#EE352E', '#EE352E', '#00933C', '#00933C', '#00933C', '#B933AD', '#0039A6', '#0039A6', '#996633', '#996633', '#0039A6'];
+  function mark(text, fill, font) {
+    var a = window.AhoyPoster.ink('H', font), size = text.length > 1 ? 58 : 72;
+    return '<span class="s-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="' + fill + '"/><text x="50" y="' + (50 + a.up * size / 2) + '" font-size="' + size + '" text-anchor="middle" letter-spacing="' + (text.length > 1 ? -3 : 0) + '" fill="' + (fill === DAY.W ? '#111111' : '#FFFFFF') + '">' + text + '</text></svg></span>';
+  }
+  function marked(html, font) {
+    html = html.replace(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/, function (d) { return mark(d.charAt(0), DAY[d.charAt(0)], font) + d; });
+    for (var i = 0; i < 12; i++) if (html.indexOf(MONTHS[i] + ' ') >= 0) return html.replace(MONTHS[i], mark('' + (i + 1), MONTH[i], font) + MONTHS[i]);
+    return html;
+  }
+
+  // ---------- the picture ----------
+  // Where the drawing itself is, without its guides and shadows: that is what lines up with the rest.
+  function drawn(svg) {
+    var list = svg.querySelectorAll('path, circle, rect'), root, b = null;
+    try {
+      root = svg.getScreenCTM().inverse();
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i], c = ' ' + e.getAttribute('class') + ' ' + e.parentNode.getAttribute('class') + ' ', r = e.getBBox(), m = root.multiply(e.getScreenCTM());
+        if (/ (guide|edge|gap|cover|lens|cast) /.test(c)) continue;
+        var css = window.getComputedStyle(e), thick = css.stroke && css.stroke !== 'none' ? parseFloat(css.strokeWidth) / 2 || 0 : 0;
+        for (var q = 0; q < 4; q++) {
+          var x = r.x + (q % 2 ? r.width + thick : -thick), y = r.y + (q > 1 ? r.height + thick : -thick), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f;
+          if (!b) b = { l: X, r: X, t: Y, b: Y };
+          b.l = Math.min(b.l, X); b.r = Math.max(b.r, X); b.t = Math.min(b.t, Y); b.b = Math.max(b.b, Y);
+        }
+      }
+    } catch (err) { b = null; }
+    return b && b.r > b.l && b.b > b.t ? { x: b.l, y: b.t, w: b.r - b.l, h: b.b - b.t } : null;
+  }
+  function frame(node) {
+    var svg = node.getElementsByTagName('svg')[0], b;
+    if (!svg) return { w: 1, h: 1 };
+    if (node.ahoyFrame && node.ahoyFrame.svg === svg) return node.ahoyFrame;
+    b = drawn(svg) || { x: 0, y: 0, w: 120, h: 120 };
+    svg.setAttribute('viewBox', [b.x, b.y, b.w, b.h].join(' '));
+    b.svg = svg;
+    return (node.ahoyFrame = b);
+  }
+
   // ---------- the page ----------
   // What is on it. kind: how it changes.
   function wanted(o, upright) {
     var list = [], w = o.weather, i, say = '';
     function add(key, ground, cls, kind, html) { list.push({ key: key, ground: ground, cls: cls, kind: kind, html: html }); }
     for (i = 0; i < o.say.length; i++) say += (i ? '<br>' : '') + esc(o.say[i]);
+    if (o.look.simpleMarks) say = marked(say, { family: o.look.simpleFont, weight: o.look.simpleWeight });
     add('say', 'day', 's-say', 'whole', say);
     if (w) {
       add('icon', 'side', 's-icon', 'picture', w.icon);
@@ -253,6 +299,19 @@
     run(el);
   }
 
+  // How far below its top the last line of an element stands.
+  function baseline(el) {
+    var probe = document.createElement('span'), y;
+    probe.className = 's-foot';
+    el.appendChild(probe);
+    y = probe.offsetTop + probe.offsetHeight;
+    el.removeChild(probe);
+    return y;
+  }
+
+  // The grid, side by side: the capitals of the first line and the foot of the second are the top and the
+  // bottom of the temperature. The time and the picture start on the same line, and the time and the words
+  // stand on the same line. Everything on a side starts at the same distance from its edge.
   function layout(p, o, W, H, move) {
     var t = o.look, f = p.fields, upright = p.upright, short = Math.min(W, H), pad = Math.max(20, Math.min(110, short * 0.053)), tiny = Math.max(12, Math.min(26, short * 0.0172));
     function node(k) { return f[k] ? f[k].node : null; }
@@ -278,34 +337,44 @@
     var low = Math.max(end, note ? note.offsetHeight + (prices.length ? end : foot) : 0) + (prices.length || note ? pad * 0.85 : 0);
 
     // The day and the time.
+    var type = { family: t.simpleFont, weight: t.simpleWeight }, ink = window.AhoyPoster.ink, cap = ink('T', type).up;
+    // Put a line of text on y, its first letter exactly at the margin.
+    function stand(el, size, y) { place(el, { left: pad - ink(el.textContent.charAt(0), type).l * size, top: y - baseline(el) }); }
     var say = node('say'), room = dw - 2 * pad, top = upright ? Math.max(pad, 44) : pad;
-    var size = fit(say, Math.min(H * (upright ? 0.056 : 0.088), room * 0.105), room);
-    place(say, { left: pad - size * 0.04, top: top - size * 0.12 });
-    var from = top + say.offsetHeight + size * 0.35, till = dh - (upright ? pad * 1.2 : Math.max(low, end)), h = Math.min(till - from, room * 0.64);
+    var size = fit(say, Math.min(H * (upright ? 0.056 : 0.088), room * 0.105), room), second = top + size * (cap + 1.12);
+    place(say, { left: pad - ink('T', type).l * size, top: second - baseline(say) });
+    var from = second + size * 0.62, till = dh - (upright ? pad * 1.2 : Math.max(low, end)), h = Math.min(till - from, room * 0.64);
     var poster = window.AhoyPoster(t.poster, {
       time: o.time, w: room, h: h, bleed: pad, below: Math.min(dh - till, pad) * 0.4,
       ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast },
-      font: { family: t.fontDisplay, weight: t.displayWeight }
+      font: { family: t.simpleFont, weight: t.simpleWeight }
     });
     var tall = Math.min(h, poster.h || h);
     paint(p.art, poster, t, Math.round(room), Math.ceil(tall), move);
     place(p.art, { left: pad, top: till - tall, width: room, height: tall });
     p.art.setAttribute('aria-label', o.time);
 
-    // The weather: the words at the bottom, the picture in what is left.
+    // The weather.
     var icon = node('icon'), temp = node('temp'), text = node('text');
     if (!icon) return;
-    var wide = sw - 2 * pad, base = sh - low, words = fit(text, size * (upright ? 0.8 : 0.72), wide);
-    place(text, { left: pad, top: base - words * 1.05 });
-    var up = base - words * 1.05, big = 0;
-    if (temp) {
-      big = fit(temp, upright ? Math.min(sh * 0.36, W * 0.25) : Math.min(H * 0.2, wide * 0.42), wide * 0.6);
-      place(temp, { left: pad - big * 0.05, top: up - big * 1.02 });
+    var wide = sw - 2 * pad, base = upright ? sh - low : till, words = fit(text, size * (upright ? 0.8 : 1), wide), up = base - words * cap, big, box, k;
+    stand(text, words, base);
+    if (!temp) { place(icon, { left: 0, top: 0, width: 0, height: 0 }); return; }
+    var high = ink('0', type).up, free = { l: pad, r: sw - pad, t: from, b: up - pad * 0.8 };
+    if (upright) {
+      big = fit(temp, Math.min(sh * 0.36, W * 0.25), wide * 0.55);
+      free.b = up - words * 0.5; free.t = pad;
+      stand(temp, big, free.b);
+      free.l = sw - pad - wide * 0.42;
+    } else {
+      // The picture starts where the time does, if the time fills its side.
+      if (tall > h * 0.75) free.t = till - tall;
+      // Small screens need the corner for the buttons.
+      big = fit(temp, size * (cap + 1.12) / high, wide - (pad < 44 ? 170 : 0));
+      stand(temp, big, second);
     }
-    var x, y, s;
-    if (upright) { y = pad; s = Math.min(up - pad - words * 0.3, wide * 0.5); x = sw - pad - s; }
-    else { y = Math.max(pad, 56); s = Math.min(wide, up - big - y - pad * 0.3); x = pad + (wide - s) / 2; if (!temp) s = 0; }
-    place(icon, { left: x, top: y, width: s, height: s });
+    box = frame(icon); k = Math.min((free.r - free.l) / box.w, (free.b - free.t) / box.h);
+    place(icon, { left: upright ? free.r - box.w * k : free.l, top: upright ? free.b - box.h * k : free.t, width: box.w * k, height: box.h * k });
   }
 
   window.AhoySimple = { draw: draw };
