@@ -78,8 +78,6 @@ for (const theme of themes) {
       need("skyText", "sky", 4.5);
       need("skyMuted", "sky", 4.5);
       for (const k of ["skyChart1", "skyChart3"].concat(theme.icons ? ["art1", "art2", "art3"] : [])) need(k, "sky", 3);
-      // Simple view: the same icons without their card.
-      for (const k of theme.icons ? ["pageArt1", "pageArt2", "pageArt3"] : []) need(k, "bg", 3);
       if (/^#/.test(t.pill)) { need("text", "pill", 4.5); need("muted", "pill", 4.5); }
     });
   }
@@ -127,19 +125,19 @@ test("page scripts are plain ES5, for Safari on the old iMac", () => {
   for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "posters.js", "simple.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
 });
 
-test("Simple view: every theme has a poster that draws any time, wide and upright", () => {
+test("Simple view: every theme has a poster that draws any time", () => {
   const two = (n) => String(n).padStart(2, "0"), times = [];
   for (let m = 0; m < 1440; m += 7) times.push(`${two(Math.floor(m / 60))}:${two(m % 60)}`);
   for (const theme of themes) for (const dark of [false, true]) {
     const t = AhoyTheme.tokens(theme.id, dark), used = {};
     assert.ok(AhoyPoster.kinds[t.poster], `${theme.id} names a poster`);
-    for (const k of ["pageText", "pageMuted", "bg", "accent", "pageArt1", "pageArt2", "pageArt3", "pageArt4", "pageCast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
-    for (const stacked of [false, true]) for (const time of times) {
-      const p = AhoyPoster(t.poster, { time, w: stacked ? 350 : 1568, h: stacked ? 480 : 800, bleed: 40, below: 20, stacked, icon: "",
-        ink: { text: t.pageText, muted: t.pageMuted, bg: t.bg, accent: t.accent, a: t.pageArt1, b: t.pageArt2, c: t.pageArt3, sun: t.pageArt4, cast: t.pageCast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
+    for (const k of ["heroText", "heroMuted", "hero", "heroAccent", "heroArt1", "heroArt2", "heroArt3", "cast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
+    for (const time of times) {
+      const p = AhoyPoster(t.poster, { time, w: 930, h: 590, bleed: 40, below: 20,
+        ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
       assert.doesNotMatch(p.svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);
       used[p.svg] = 1;
     }
-    assert.equal(Object.keys(used).length, 2 * times.length, `${theme.id}: every time looks different`);
+    assert.equal(Object.keys(used).length, times.length, `${theme.id}: every time looks different`);
   }
 });

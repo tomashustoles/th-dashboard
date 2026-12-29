@@ -238,8 +238,8 @@
         { label: t.label, price: t.prefix + fmt(t.price, t.decimals), change: c ? (c.up ? '+' : '\u2212') + fmt(Math.abs(c.pct), 2) + '%' : '' });
     }
     window.AhoySimple.draw($('simple'), {
-      time: hm(d), look: Theme.now, date: DAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate(),
-      weather: w ? { icon: icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : null,
+      time: hm(d), look: Theme.now, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
+      weather: w ? { icon: icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
       note: isStale() ? statusText() : '', prices: prices
     });
   }

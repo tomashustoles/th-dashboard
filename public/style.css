@@ -532,39 +532,35 @@ svg { display: block; overflow: visible; }
 .simple, .simple.scrolls, .simple body { height: 100%; overflow: hidden; }
 /* the hidden dashboard is often taller than the screen: cut it off there */
 .simple body { position: relative; }
-.s-art { position: absolute; left: 0; top: 0; }
-.s-art text { -webkit-font-feature-settings: normal; -moz-font-feature-settings: normal; font-feature-settings: normal; }
-/* the date left, the weather right, on one line; upright screens have them below each other */
-.s-foot { position: absolute; text-align: left; white-space: nowrap; }
-.s-main { position: relative; font-family: var(--font-display); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); text-transform: var(--display-case); line-height: 1; }
-.s-date > span, .s-fit { display: inline-block; }
-.s-wx { position: absolute; right: 0; bottom: 0; }
-.s-wx b { font-weight: inherit; }
-.s-text { margin-left: .4em; }
-.s-icon { display: inline-block; width: 1.5em; height: 1.5em; margin: -.5em .4em -.32em 0; vertical-align: baseline; }
-.s-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.stacked .s-wx { position: static; margin-top: .75em; }
-.s-tiny { position: relative; overflow: hidden; line-height: 1.4; color: var(--page-muted); text-align: center; }
-.s-price.left { float: left; text-align: left; }
-.s-price.right { float: right; text-align: right; }
+/* The two grounds are the greeting card and the weather card (.hero and .sky), from edge to edge. */
+#simple > div { position: absolute; overflow: hidden; text-align: left; }
+.s-side { border: 0 solid var(--border); }
+/* one ground: the poster's shadow may cross over */
+#simple.one-ground { background: var(--sky); }
+#simple.one-ground > .s-day { overflow: visible; }
+.one-ground > .s-side { background: transparent; }
+.s-art { position: absolute; }
+/* not the digits of one width that the rest of the page uses: the poster spaces them itself */
+.s-art text { -webkit-font-feature-settings: normal; -moz-font-feature-settings: normal; font-feature-settings: normal; font-variant-numeric: normal; }
+.s-art svg, .s-icon svg { display: block; overflow: visible; }
+.s-say, .s-temp, .s-text, .s-price, .s-note { position: absolute; white-space: nowrap; }
+.s-say, .s-text { font-family: var(--font-display); text-transform: var(--display-case); }
+.s-say { font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1.12; }
+.s-text { font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); line-height: 1.1; }
+.s-temp { font-family: var(--font-number); font-weight: var(--temp-weight); letter-spacing: var(--temp-tracking); line-height: 1; color: var(--sky-number); }
+.s-icon { position: absolute; }
+/* drawn for 96 px: as big as here, the plain icons want a finer line */
+.s-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.s-price, .s-note { line-height: 1.4; }
+.s-price.right { text-align: right; }
 .s-price b { font-weight: 400; }
-.s-price .s-now { color: var(--page-text); font-weight: var(--medium); }
-.wrap .s-price b { display: block; }
-.wrap .s-note { clear: both; }
-/* the icons without their card: its colour is the page, and the inks are chosen for that */
-#simple .art .a { fill: var(--page-art-1); }
-#simple .art .b { fill: var(--page-art-2); }
-#simple .art .c, #simple .art .dot3 { fill: var(--page-art-3); }
-#simple .art .gap, #simple .art .cover, #simple .art .lens { fill: var(--bg); }
-#simple .art .edge { fill: var(--bg); stroke: var(--bg); }
-#simple .art .l1 { fill: var(--bg); stroke: var(--page-art-1); }
-#simple .art .l2 { fill: var(--bg); stroke: var(--page-art-2); }
-/* smaller than on the card, so the fine lines are a little heavier */
-#simple .art .l1, #simple .art .l2 { stroke-width: 1.9; }
-#simple .art .guide { stroke: var(--page-art-1); }
-#simple .art .leader { stroke: var(--page-art-2); }
-#simple .art .part { fill: var(--page-art-2); }
-#simple .art .cast1, #simple .art .cast0 { stop-color: var(--page-cast); }
+.hero .s-price, .hero .s-note { color: var(--hero-muted); }
+.sky .s-price, .sky .s-note { color: var(--sky-muted); }
+.hero .s-now { color: var(--hero-text); font-weight: var(--medium); }
+.sky .s-now { color: var(--sky-text); font-weight: var(--medium); }
+.wrap b { display: block; }
+.simple #simpleBtn { color: var(--sky-text); }
+.simple.upright #simpleBtn { color: var(--hero-text); }
 @media (prefers-reduced-motion: reduce) {
   .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .fading #topbtns > *:not(#simpleBtn), .simple #simpleBtn { -webkit-transition: none; transition: none; }
 }

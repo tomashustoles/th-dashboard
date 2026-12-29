@@ -93,14 +93,13 @@ Signed-in people choose **Customize** in the top bar to hide, replace and swap t
 
 ## Simple view
 
-The button right of the themes button shows only the time, as a poster in the style of the theme, with the date and the weather below it and, small in the corners, the two prices with their change today (BTC-USD: the last 24 hours). The button fades out after 3 seconds and comes back when the mouse moves or the screen is tapped. Click it again or press `Esc` for the full view.
+The button right of the themes button shows the first two cards, simplified and filling the screen: the greeting card is down to the day and the time, the weather card to its picture, the temperature and a few words. The two prices with their change today (BTC-USD: the last 24 hours) are small in the corners. The button fades out after 3 seconds and comes back when the mouse moves or the screen is tapped. Click it again or press `Esc` for the full view.
 
 - **Settings → Simple view → Show prices** hides the prices. Signed-out visitors have Settings too, with only this switch.
 - Both choices are saved with the account (`simple: { on, prices, at }`, see `lib/simple.mjs`), or in the browser when signed out. The layout from Customize is separate and never changes.
 - Paired devices follow the account, within 5 minutes. Switching on a paired device changes only that device, until someone next switches on the account.
-- **The posters** are in `public/posters.js`: ten ways to draw the time, all as SVG. A theme names its own with `poster` in its look (`public/themes.js`), for example `lines` for Echo or `route` for NYC Metro. Upright screens get the hours above the minutes.
-- The dashboard stays loaded, hidden, below it. `public/simple.js` puts the poster and the words on the screen and sizes them. After 15 minutes without an update it says so between the prices.
-- Theme icons are drawn for the weather card. Where their colours don't work on the page itself, a theme sets `pageArt1` to `pageArt3`. The posters use the same inks.
+- **The posters** are in `public/posters.js`: ten ways to draw the time, all as SVG. A theme names its own with `poster` in its look (`public/themes.js`), for example `lines` for Echo or `route` for NYC Metro. It uses the colours of the greeting card; `heroArt1` to `heroArt3` are for other inks.
+- The dashboard stays loaded, hidden, below it. `public/simple.js` puts everything on the screen and sizes it, side by side or, on upright screens, below each other. After 15 minutes without an update it says so above the BTC-USD price.
 
 ## Graphs
 
