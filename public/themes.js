@@ -19,6 +19,7 @@
                      buttonText                           on filled buttons (bg)
                      hero heroText heroMuted heroAccent   the greeting card (surface text muted accent)
                      heroArt1 heroArt2 heroArt3           the inks of the poster in Simple view, on hero (heroText heroAccent heroAccent)
+                     heroDay                              the name of the day there (heroAccent)
                      sky skyText skyMuted skyRule         the weather card (surface text muted rule)
                      skyChart1 skyChart2 skyChart3        its graph (chart1 chart2 chart3)
                      skyNumber                            the temperature (skyText)
@@ -551,7 +552,7 @@
         bg: '#F1E9C6', surface: '#FAF5DF', text: '#191714', muted: '#5E5742', border: '#191714', accent: '#BE2717',
         success: '#2F6B3A', warning: '#8F4A08', danger: '#BE2717', chart1: '#2C47DE', chart2: '#FF3300', chart3: '#191714',
         price1: '#2C47DE', price2: '#35898A', priceChart1: '#2C47DE', priceChart2: '#35898A',
-        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33', heroArt2: '#6A80F7',
+        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33',
         sky: '#CB2C1D', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#E4715F', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#F0A08F', skyChart3: '#191714',
         art1: '#FFF6D9', art2: '#191714', art3: '#FFB62D', rule: '#DCD2A8', active: '#D73324', activeText: '#FFFFFF'
       },
@@ -559,7 +560,7 @@
         bg: '#0E0D0B', surface: '#1D1B17', text: '#F1E9C6', muted: '#A59D83', border: '#F1E9C6', accent: '#FF7A5C',
         success: '#8CCB92', warning: '#FFB62D', danger: '#FF7A5C', chart1: '#6A80F7', chart2: '#FF5A33', chart3: '#F1E9C6',
         price1: '#6A80F7', price2: '#61C9C8', priceChart1: '#6A80F7', priceChart2: '#61C9C8',
-        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33', heroArt2: '#6A80F7',
+        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33',
         sky: '#BF2A1C', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#D85C4B', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#E89584', skyChart3: '#0E0D0B',
         art1: '#FFF6D9', art2: '#0E0D0B', art3: '#FFB62D', rule: '#39352C', active: '#FFB62D', activeText: '#0E0D0B'
       }
@@ -659,12 +660,12 @@
       light: {
         bg: '#FFFFFF', surface: '#FFFFFF', text: '#000000', muted: '#595959', border: '#000000', accent: '#767676',
         success: '#000000', warning: '#595959', danger: '#8A8A8A', chart1: '#000000', chart2: '#A6A6A6', chart3: '#767676',
-        art1: '#000000', art2: '#767676', art3: '#767676', rule: '#C4C4C4', active: '#000000', activeText: '#FFFFFF'
+        art1: '#000000', art2: '#767676', art3: '#767676', rule: '#C4C4C4', heroDay: '#000000', active: '#000000', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#000000', surface: '#000000', text: '#FFFFFF', muted: '#A3A3A3', border: '#5C5C5C', accent: '#9A9A9A',
         success: '#FFFFFF', warning: '#A3A3A3', danger: '#757575', chart1: '#FFFFFF', chart2: '#5C5C5C', chart3: '#9A9A9A',
-        art1: '#FFFFFF', art2: '#9A9A9A', art3: '#9A9A9A', rule: '#3A3A3A', active: '#FFFFFF', activeText: '#000000'
+        art1: '#FFFFFF', art2: '#9A9A9A', art3: '#9A9A9A', rule: '#3A3A3A', heroDay: '#FFFFFF', active: '#FFFFFF', activeText: '#000000'
       }
     },
     {
@@ -712,12 +713,12 @@
       light: {
         bg: '#ECEAE5', surface: '#FFFFFF', text: '#111111', muted: '#63605A', border: '#D9D6CF', accent: '#C8161D',
         success: '#111111', warning: '#8A5200', danger: '#C8161D', chart1: '#111111', chart2: '#B9B5AC', chart3: '#D7141C',
-        art1: '#111111', art2: '#D7141C', art3: '#111111', heroArt3: '#D7141C', active: '#C8161D', activeText: '#FFFFFF'
+        art1: '#111111', art2: '#D7141C', art3: '#111111', heroDay: '#D7141C', active: '#C8161D', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#000000', surface: '#151413', text: '#F6F3EC', muted: '#A5A098', border: '#383632', accent: '#FF5A50',
         success: '#F6F3EC', warning: '#F2C071', danger: '#FF5A50', chart1: '#F6F3EC', chart2: '#4A4741', chart3: '#E8262C',
-        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', heroArt3: '#E8262C', active: '#D01F25', activeText: '#FFFFFF'
+        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', heroDay: '#E8262C', active: '#D01F25', activeText: '#FFFFFF'
       }
     },
     {
@@ -765,12 +766,12 @@
       light: {
         bg: '#F1F3EC', surface: '#FAFBF7', text: '#12301D', muted: '#52695A', border: '#A9B9AD', accent: '#0B7A38',
         success: '#0B7A38', warning: '#8A5200', danger: '#B3261E', chart1: '#12301D', chart2: '#A9B9AD', chart3: '#0B8A3E',
-        art1: '#12301D', art2: '#B86E00', heroArt2: '#B86E00', art3: '#0B8A3E', rule: '#CBD5CD', active: '#0B7A38', activeText: '#FFFFFF'
+        art1: '#12301D', art2: '#B86E00', heroDay: '#B86E00', art3: '#0B8A3E', rule: '#CBD5CD', active: '#0B7A38', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#050805', surface: '#090E0A', text: '#B9F5CB', muted: '#6FA481', border: '#23462F', accent: '#3DFF7C',
         success: '#3DFF7C', warning: '#FFC247', danger: '#FF7A66', chart1: '#7FE3A0', chart2: '#2C5A3B', chart3: '#3DFF7C',
-        art1: '#7FE3A0', art2: '#FFC247', heroArt2: '#FFC247', art3: '#3DFF7C', rule: '#1B3624', active: '#3DFF7C', activeText: '#050805'
+        art1: '#7FE3A0', art2: '#FFC247', heroDay: '#FFC247', art3: '#3DFF7C', rule: '#1B3624', active: '#3DFF7C', activeText: '#050805'
       }
     },
     {
