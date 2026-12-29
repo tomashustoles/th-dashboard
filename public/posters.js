@@ -1,6 +1,6 @@
 /* The time in Simple view, drawn as a poster. Every theme names one of these in its look (poster):
 
-     type    big type from edge to edge, in one ink
+     type    big type in one ink, spaced by eye
      block   heavy slabs with slits for counters            blocks  the same, one ink per digit
      lines   digits made of parallel lines
      roof    digits as rooftops, with a long shadow
@@ -189,37 +189,50 @@
   };
 
   // ---------- type: the theme's own digits, placed by their ink ----------
-  // Left, width and height of a character at 1 px, from its pixels: some browsers answer wrongly when
+  // Left, width and height of a character at 1 px, and how far its ink is from both sides at twelve
+  // heights of a capital (left, right), from its pixels: some browsers answer wrongly when
   // asked (Safari says that no digit starts to the right of its origin). Old answers go when a font loads.
   var pen = null, known = {}, S = 300;
   function ink(ch, font) {
     try {
       if (!pen) { pen = document.createElement('canvas'); pen.width = pen.height = S * 2; pen = pen.getContext('2d', { willReadFrequently: true }); }
       pen.font = font.weight + ' ' + S + 'px ' + font.family;
-      var wide = pen.measureText(ch).width, key = [ch, pen.font, wide].join(), x, y, l = 1e9, r = -1, top = 1e9, low = -1;
+      var wide = pen.measureText(ch).width, key = [ch, pen.font, wide].join(), x, y, l = 1e9, r = -1, top = 1e9, low = -1, from = [], to = [];
       if (known[key]) return known[key];
       pen.clearRect(0, 0, S * 2, S * 2);
       pen.fillText(ch, S / 4, S * 1.25);
       var px = pen.getImageData(0, 0, S * 2, S * 2).data;
-      for (y = 0; y < S * 2; y++) for (x = 0; x < S * 2; x++) if (px[(y * S * 2 + x) * 4 + 3] > 127) { if (x < l) l = x; if (x > r) r = x; if (y < top) top = y; low = y; }
+      for (y = 0; y < S * 2; y++) for (x = 0; x < S * 2; x++) if (px[(y * S * 2 + x) * 4 + 3] > 127) { if (x < l) l = x; if (x > r) r = x; if (y < top) top = y; low = y; if (from[y] === undefined) from[y] = x; to[y] = x; }
       if (r < 0 || r - l > wide * 1.5) return { l: 0.04, w: wide / S - 0.08, up: 0.72, down: 0.01 };
-      return (known[key] = { l: (l - S / 4) / S, w: (r + 1 - l) / S, up: (S * 1.25 - top) / S, down: (low + 1 - S * 1.25) / S });
+      var left = [], right = [];
+      for (x = 0; x < 12; x++) {
+        y = Math.round(top + (low - top) * (x + 0.5) / 12);
+        left.push(from[y] === undefined ? 1 : (from[y] - l) / S); right.push(to[y] === undefined ? 1 : (r - to[y]) / S);
+      }
+      return (known[key] = { left: left, right: right, l: (l - S / 4) / S, w: (r + 1 - l) / S, up: (S * 1.25 - top) / S, down: (low + 1 - S * 1.25) / S });
     } catch (e) { return { l: 0.04, w: 0.5, up: 0.72, down: 0.01 }; }
   }
-  // Always the same size, and always from edge to edge: what narrow digits leave is shared by the gaps.
-  // middle: the room for the colon, in ems.
-  function setType(o, middle, tight) {
-    var widest = 0, cap, used = 0, x = 0, i, all = [], d = figures(o.time);
+  // The room between two digits, in ems, by eye: the more they lean or curve away from each other, the
+  // closer they stand. The fonts' own spacing is no help, most give every digit the same width.
+  function kern(a, b, room) {
+    if (!a.right || !b.left) return room;
+    var open = 0, i, count = a.right.length;
+    for (i = 0; i < count; i++) open += Math.min(a.right[i], 0.14) + Math.min(b.left[i], 0.14);
+    return Math.max(room * 0.85, Math.min(room * 1.3, room * 2 - open / count));
+  }
+  // Always the same size, the one at which four of the widest digits fill the room, and from the left edge.
+  // colon: how wide its dots are, room: about how far two digits are apart, both in ems.
+  function setType(o, colon, room) {
+    var widest = 0, cap, x = 0, i, all = [], d = figures(o.time);
     cap = ink('1', o.font).up;
     for (i = 0; i < 10; i++) { var g = ink('' + i, o.font); widest = Math.max(widest, g.w); all.push(g); }
-    var ems = 4 * widest + 4 * (tight || 0.05) + middle, size = Math.min(o.w / ems, o.h / cap), out = { size: size, cap: cap * size, list: [], h: cap * size };
-    for (i = 0; i < 4; i++) used += all[d[i]].w * size;
-    var gap = (Math.min(o.w, ems * size) - used - middle * size) / 4;
+    var beside = room * 1.2, size = Math.min(o.w / (4 * widest + 2 * room + 2 * beside + colon), o.h / cap), out = { size: size, cap: cap * size, list: [], h: cap * size };
     for (i = 0; i < 4; i++) {
       var a = all[d[i]];
       out.list.push({ d: d[i], x: x - a.l * size, left: x, w: a.w * size, base: cap * size });
-      x += a.w * size + gap;
-      if (i === 1) { out.middle = { x: x + middle * size / 2, w: middle * size }; x += middle * size + gap; }
+      x += a.w * size;
+      if (i === 1) { x += beside * size; out.middle = { x: x + colon * size / 2, w: colon * size }; x += (colon + beside) * size; }
+      else if (i < 3) x += kern(a, all[d[i + 1]], room) * size;
     }
     return out;
   }
@@ -239,17 +252,17 @@
   }
 
   POSTER.type = function (o) {
-    var set = setType(o, 0.17, 0.035);
+    var set = setType(o, 0.17, 0.082);
     return { parts: digits(o, set).concat(dots(set, o.ink.text)), h: set.h };
   };
 
   POSTER.plain = function (o) {
-    var set = setType(o, 0.13, 0.035);
+    var set = setType(o, 0.13, 0.082);
     return { parts: digits(o, set).concat(dots(set, o.ink.text)), h: set.h };
   };
 
   POSTER.guides = function (o) {
-    var set = setType(o, 0.13), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, under = [], over = [];
+    var set = setType(o, 0.13, 0.1), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, under = [], over = [];
     var levels = [0, cap / 2, cap];
     for (i = 0; i < levels.length; i++) s += line(-b, levels[i], o.w + b, levels[i], k.text, hair, dash);
     for (i = 0; i < set.list.length; i++) {
@@ -271,7 +284,7 @@
   POSTER.dial = function (o) {
     // From the top: the time, the scale, its numbers. The numbers stand on the bottom line.
     var size = Math.max(11, Math.min(o.h * 0.045, o.w * 0.026)), room = Math.min(o.h * 0.16, o.w * 0.1), k = o.ink;
-    var set = setType({ time: o.time, w: o.w, h: o.h - room * 1.5 - size * 1.7, font: o.font }, 0.13), s = '';
+    var set = setType({ time: o.time, w: o.w, h: o.h - room * 1.5 - size * 1.7, font: o.font }, 0.13, 0.1), s = '';
     var low = o.h - size * 1.45, every = o.w < 700 ? 2 : 4, count = 24 * every, i, fine = Math.max(1, o.w / 900);
     for (i = 0; i <= count; i++) {
       var x = i / count * o.w, hour = i % every === 0, main = i % (6 * every) === 0;
