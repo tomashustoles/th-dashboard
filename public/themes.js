@@ -429,7 +429,7 @@
       light: {
         bg: '#F2F2F7', surface: '#FFFFFF', text: '#000000', muted: '#464168', border: '#000000', accent: '#DE2C00',
         success: '#0B6B3A', warning: '#8A5200', danger: '#DE2C00', chart1: '#000000', chart2: '#DE2C00', chart3: '#2C47DE',
-        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33', heroArt3: '#000000',
+        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33',
         sky: '#2C47DE', skyText: '#FFFFFF', skyMuted: '#DDE2FF', skyRule: '#6A80F7', skyChart1: '#FFFFFF', skyChart2: '#6A80F7', skyChart3: '#FFCC33',
         art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', rule: '#DCDCE4', active: '#DE2C00', activeText: '#FFFFFF',
         market1: '#FFBF00', market2: '#61C9C8', marketText: '#000000', marketMuted: '#191439', priceChart1: '#000000', priceChart2: '#000000', marketChart2: '#A61E00', marketChart3: '#2C47DE', marketUp: '#0B5C32', marketDown: '#A61E00',
@@ -438,7 +438,7 @@
       dark: {
         bg: '#000000', surface: '#1C1C1C', text: '#FFFFFF', muted: '#B3B3B3', border: '#FFFFFF', accent: '#FF7452',
         success: '#61C9C8', warning: '#FFCC33', danger: '#FF7452', chart1: '#FFFFFF', chart2: '#FF7452', chart3: '#FFCC33',
-        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33', heroArt3: '#000000',
+        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33',
         sky: '#2C47DE', skyText: '#FFFFFF', skyMuted: '#DDE2FF', skyRule: '#6A80F7', skyChart1: '#FFFFFF', skyChart2: '#6A80F7', skyChart3: '#FFCC33',
         art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', rule: '#474747', active: '#FFCC33', activeText: '#000000',
         market1: '#FFBF00', market2: '#61C9C8', marketText: '#000000', marketMuted: '#191439', priceChart1: '#000000', priceChart2: '#000000', marketChart2: '#A61E00', marketChart3: '#2C47DE', marketUp: '#0B5C32', marketDown: '#A61E00'

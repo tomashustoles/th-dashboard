@@ -98,7 +98,7 @@ The button right of the themes button shows the first two cards, simplified and 
 - **Settings → Simple view → Show prices** hides the prices. Signed-out visitors have Settings too, with only this switch.
 - Both choices are saved with the account (`simple: { on, prices, at }`, see `lib/simple.mjs`), or in the browser when signed out. The layout from Customize is separate and never changes.
 - Paired devices follow the account, within 5 minutes. Switching on a paired device changes only that device, until someone next switches on the account.
-- **The posters** are in `public/posters.js`: ten ways to draw the time, all as SVG. A theme names its own with `poster` in its look (`public/themes.js`), for example `lines` for Echo or `route` for NYC Metro. It uses the colours of the greeting card; `heroArt1` to `heroArt3` are for other inks.
+- **The posters** are in `public/posters.js`: ten ways to draw the time, all as SVG. A theme names its own with `poster` in its look (`public/themes.js`), for example `lines` for Echo or `route` for NYC Metro. It uses the colours of the greeting card; `heroArt1` to `heroArt3` are for other inks. Keep them calm: the view lives from its empty space.
 - The dashboard stays loaded, hidden, below it. `public/simple.js` puts everything on the screen and sizes it, side by side or, on upright screens, below each other. After 15 minutes without an update it says so above the BTC-USD price.
 
 ## Graphs

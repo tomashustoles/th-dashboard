@@ -44,7 +44,7 @@
   function draw(el, o) {
     var W = el.clientWidth, H = el.clientHeight, t = o.look;
     if (!W || !H) return;
-    var upright = W < H * 0.95, short = Math.min(W, H), pad = Math.max(20, Math.min(110, short * 0.053)), tiny = Math.max(12, Math.min(26, short * 0.0172));
+    var upright = W < H * 0.95, short = Math.min(W, H), pad = Math.max(26, Math.min(170, short * 0.086)), tiny = Math.max(12, Math.min(26, short * 0.0172));
     window.AhoyTheme.cls('upright', upright);
     var body = [W, H, html(o, upright)].join();
     if (el.getAttribute('data-html') !== body) { el.innerHTML = html(o, upright); el.setAttribute('data-html', body); }
@@ -57,9 +57,9 @@
     q('.s-side').style.borderWidth = upright ? line + 'px 0 0' : '0 0 0 ' + line + 'px';
 
     // The bottom line: the prices, and the note above the left one.
-    var prices = el.querySelectorAll('.s-price'), note = q('.s-note'), both = 0, foot = pad * 0.8, i;
-    for (i = 0; i < prices.length; i++) { prices[i].style.fontSize = Math.round(tiny) + 'px'; both = upright ? both + prices[i].offsetWidth : Math.max(both, prices[i].offsetWidth); }
-    var wrap = both > (upright ? W : sw) - 2 * pad - (upright && prices.length > 1 ? 20 : 0), end = foot;
+    var prices = el.querySelectorAll('.s-price'), note = q('.s-note'), both = 0, foot = pad * 0.75, i;
+    for (i = 0; i < prices.length; i++) { prices[i].className = prices[i].className.replace(' wrap', ''); prices[i].style.fontSize = Math.round(tiny) + 'px'; both = upright ? both + prices[i].offsetWidth : Math.max(both, prices[i].offsetWidth); }
+    var wrap = both > (upright ? W : sw) - 2 * pad - (upright && prices.length > 1 ? 28 : 0), end = foot;
     for (i = 0; i < prices.length; i++) {
       var side = /left/.test(prices[i].className) ? 'left' : 'right';
       prices[i].className = 's-price ' + side + (wrap ? ' wrap' : '');
@@ -71,15 +71,15 @@
 
     // The day and the time.
     var say = q('.s-say'), room = dw - 2 * pad, top = upright ? Math.max(pad, 44) : pad;
-    var size = fit(say, Math.min(H * (upright ? 0.056 : 0.088), room * 0.105), room);
+    var size = fit(say, Math.min(H * (upright ? 0.042 : 0.058), room * 0.085), room);
     place(say, { left: pad - size * 0.04, top: top - size * 0.12 });
-    var from = top + say.offsetHeight + size * 0.35, till = dh - (upright ? pad * 1.2 : Math.max(low, end)), h = Math.min(till - from, room * 0.64), art = q('.s-art');
+    var wide = room * (upright ? 0.92 : 0.86), from = top + say.offsetHeight + size * 0.9, till = dh - (upright ? pad * 1.2 : Math.max(low, end)), h = Math.min(till - from, wide * 0.52), art = q('.s-art');
     var p = window.AhoyPoster(t.poster, {
-      time: o.time, w: room, h: h, bleed: pad, below: Math.min(dh - till, pad) * 0.4,
+      time: o.time, w: wide, h: h, bleed: pad + room - wide, below: Math.min(dh - till, pad) * 0.4,
       ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast },
       font: { family: t.fontDisplay, weight: t.displayWeight }
     });
-    var tall = Math.min(h, p.h || h), svg = '<svg width="' + Math.round(room) + '" height="' + Math.ceil(tall) + '">' + p.svg + '</svg>';
+    var tall = Math.min(h, p.h || h), svg = '<svg width="' + Math.round(wide) + '" height="' + Math.ceil(tall) + '">' + p.svg + '</svg>';
     if (art.getAttribute('data-svg') !== svg) { art.innerHTML = svg; art.setAttribute('data-svg', svg); }
     place(art, { left: pad, top: till - tall });
     art.setAttribute('role', 'img'); art.setAttribute('aria-label', o.time);
@@ -87,16 +87,17 @@
     // The weather: the words at the bottom, the picture in what is left.
     var icon = q('.s-icon'), temp = q('.s-temp'), text = q('.s-text');
     if (!icon) return;
-    var wide = sw - 2 * pad, base = sh - low, words = fit(text, size * (upright ? 0.8 : 0.72), wide);
+    wide = sw - 2 * pad;
+    var base = sh - low, words = fit(text, size * 0.8, wide);
     place(text, { left: pad, top: base - words * 1.05 });
     var up = base - words * 1.05, big = 0;
     if (temp) {
-      big = fit(temp, upright ? Math.min(sh * 0.36, W * 0.25) : Math.min(H * 0.2, wide * 0.42), wide * 0.6);
+      big = fit(temp, upright ? Math.min(sh * 0.26, W * 0.17) : Math.min(H * 0.13, wide * 0.3), wide * 0.6);
       place(temp, { left: pad - big * 0.05, top: up - big * 1.02 });
     }
     var x, y, s;
-    if (upright) { y = pad; s = Math.min(up - pad - words * 0.3, wide * 0.5); x = sw - pad - s; }
-    else { y = Math.max(pad, 56); s = Math.min(wide, up - big - y - pad * 0.3); x = pad + (wide - s) / 2; if (!temp) s = 0; }
+    if (upright) { y = pad; s = Math.min(up - pad - words * 0.3, wide * 0.36); x = sw - pad - s; }
+    else { y = Math.max(pad, 56); s = Math.min(wide * 0.72, up - big - y - pad * 0.5); x = pad; if (!temp) s = 0; }
     place(icon, { left: x, top: y, width: s, height: s });
   }
 
