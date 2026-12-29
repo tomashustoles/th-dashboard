@@ -95,7 +95,7 @@ Signed-in people choose **Customize** in the top bar to hide, replace and swap t
 
 The button right of the themes button shows the first two cards, simplified and filling the screen: the greeting card is down to the day and the time, the weather card to its picture, the temperature and a few words. The two prices with their change today (BTC-USD: the last 24 hours) are small in the corners. The three buttons fade out after 3 seconds and come back when the mouse moves or the screen is tapped. Click the button again or press `Esc` for the full view.
 
-- **Arrow keys:** left and right change the theme, up and down switch between light and dark. Clicking or tapping that edge of the screen does the same. The mode button also has Auto.
+- **Arrow keys:** left and right change the theme, up and down switch between light and dark. Clicking or tapping that edge of the screen does the same, and so do swipes on a phone or tablet: left for the next theme, right for the one before, up or down for light and dark. The mode button also has Auto.
 - **Settings → Simple view → Show prices** hides the prices. Signed-out visitors have Settings too, with only this switch.
 - Both choices are saved with the account (`simple: { on, prices, at }`, see `lib/simple.mjs`), or in the browser when signed out. The layout from Customize is separate and never changes.
 - Paired devices follow the account, within 5 minutes. Switching on a paired device changes only that device, until someone next switches on the account.

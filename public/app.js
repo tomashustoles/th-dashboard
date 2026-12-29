@@ -232,7 +232,7 @@
   }
   // A choice made elsewhere waits until a dialog is closed.
   function syncSimple() { if (simpleOn() !== simple && !dialogOpen()) showSimple(simpleOn(), true); }
-  // move: how, if not by itself (see simple.js). way: which theme is next to come, by arrow key or edge.
+  // move: how, if not by itself (see simple.js). way: which theme is next to come, by arrow key, edge or swipe.
   var way = 0;
   function drawSimple(move) {
     if (!simple) return;
@@ -333,7 +333,7 @@
     markTheme();
     nameEdges();
   }
-  // Simple view: one theme on or back, and the other of light and dark. By arrow key or screen edge.
+  // Simple view: one theme on or back, and the other of light and dark. By arrow key, screen edge or swipe.
   function themeAt(step) {
     var list = Theme.list, i = 0;
     while (list[i].id !== Theme.id) i++;
@@ -1438,6 +1438,26 @@
     };
   }
 
+  // Swipes in Simple view do what the arrow keys do, once per touch. The page follows the finger: to the left
+  // for the next theme. The browser must not scroll, bounce or reload with the same finger. Two fingers
+  // still zoom, and one still moves a zoomed page.
+  var swipe = null, SWIPE = 40;
+  function swipeStart(e) {
+    var t = e.touches, view = window.visualViewport;
+    swipe = simple && t.length === 1 && !dialogOpen() && !(view && view.scale > 1.01) ? { x: t[0].clientX, y: t[0].clientY } : null;
+  }
+  function swipeMove(e) {
+    if (!swipe) return;
+    if (e.cancelable !== false) e.preventDefault();
+    var x = e.touches[0].clientX - swipe.x, y = e.touches[0].clientY - swipe.y, far = Math.max(Math.abs(x), Math.abs(y));
+    // Not when it is unclear which way it goes.
+    if (swipe.done || !simple || far < SWIPE || Math.min(Math.abs(x), Math.abs(y)) > far * 0.6) return;
+    swipe.done = true;
+    if (far === Math.abs(x)) stepTheme(x < 0 ? 1 : -1); else flipMode();
+    wake();
+  }
+  function swipeEnd() { swipe = null; }
+
   // ---------- start ----------
   $('themeBtn').onclick = unlessWoke(cycleTheme);
   $('simpleBtn').onclick = unlessWoke(switchSimple);
@@ -1476,7 +1496,13 @@
     }
   };
   document.onmousemove = mouseMoved;
-  if (document.addEventListener) document.addEventListener('touchstart', touched, false);
+  if (document.addEventListener) {
+    document.addEventListener('touchstart', touched, false);
+    document.addEventListener('touchstart', swipeStart, false);
+    document.addEventListener('touchmove', swipeMove, { passive: false });   // old browsers read "true", which is fine too
+    document.addEventListener('touchend', swipeEnd, false);
+    document.addEventListener('touchcancel', swipeEnd, false);
+  }
   var resizeTimer, lastWidth = screenWidth();
   window.onresize = function () {
     // Phones resize while scrolling, when the address bar hides. Only the width matters there.
