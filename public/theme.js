@@ -170,6 +170,12 @@
       else { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
       el.style.background = t.bg; el.style.color = t.pageText; el.style.fontFamily = t.fontBody;
     },
+    // Get the fonts of a theme before it is shown, so its type doesn't jump.
+    warm: function (id) {
+      var theme = find(id), list = theme.fonts || [];
+      fonts(theme);
+      if (document.fonts && document.fonts.load) for (var i = 0; i < list.length; i++) document.fonts.load(list[i][2] + ' 20px "' + list[i][0] + '"', 'a0');
+    },
     tokens: function (id, dark) { return tokens(find(id), dark); },
     iconsOf: function (id) { return find(id).icons || {}; }
   };

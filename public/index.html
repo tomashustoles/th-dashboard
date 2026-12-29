@@ -111,6 +111,13 @@
 
 <!-- Simple view: only the time, date, weather and prices, on top of the hidden dashboard -->
 <div id="simple"></div>
+<!-- Its edges: left and right for the theme, top and bottom for light and dark, like the arrow keys -->
+<div id="edges">
+  <button type="button" id="edgeUp"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+  <button type="button" id="edgeLeft"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" id="edgeRight"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button type="button" id="edgeDown"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+</div>
 
 <!-- Themes: opened by the button in the top bar -->
 <div id="themes" class="overlay" style="display:none">

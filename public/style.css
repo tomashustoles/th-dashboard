@@ -525,10 +525,10 @@ svg { display: block; overflow: visible; }
 #simple { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; color: var(--page-text); text-align: center; opacity: 0; visibility: hidden; }
 .simple #simple { opacity: 1; visibility: visible; }
 .simple.holding #simple { visibility: hidden; }
-.simple #stage > *:not(#topbar), .simple #topbar > *:not(#topbtns), .simple #topbtns > *:not(#simpleBtn) { opacity: 0; visibility: hidden; }
-.fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .fading #topbtns > *:not(#simpleBtn) { -webkit-transition: opacity .3s ease, visibility .3s; transition: opacity .3s ease, visibility .3s; }
-.simple #simpleBtn { -webkit-transition: opacity .4s ease; transition: opacity .4s ease; }
-.simple.idle #simpleBtn { opacity: 0; }
+.simple #stage > *:not(#topbar), .simple #topbar > *:not(#topbtns) { opacity: 0; visibility: hidden; }
+.fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns) { -webkit-transition: opacity .3s ease, visibility .3s; transition: opacity .3s ease, visibility .3s; }
+.simple #topbtns { -webkit-transition: opacity .4s ease; transition: opacity .4s ease; }
+.simple.idle #topbtns { opacity: 0; }
 .simple, .simple.scrolls, .simple body { height: 100%; overflow: hidden; }
 /* the hidden dashboard is often taller than the screen: cut it off there */
 .simple body { position: relative; }
@@ -559,12 +559,37 @@ svg { display: block; overflow: visible; }
 .hero .s-now { color: var(--hero-text); font-weight: var(--medium); }
 .sky .s-now { color: var(--sky-text); font-weight: var(--medium); }
 .wrap b { display: block; }
-/* the button is above the grounds, in the ink of the one it is on */
-.simple #topbar { z-index: 2; }
-.simple #simpleBtn { color: var(--sky-text); }
-.simple.upright #simpleBtn { color: var(--hero-text); }
+/* the buttons are above the grounds and the edges, in the ink of the ground they are on */
+.simple #stage { z-index: 2; pointer-events: none; }
+.simple #topbtns { pointer-events: auto; }
+.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); }
+.simple.upright #topbtns .tbtn, .simple.upright #topbtns .caption { color: var(--hero-text); }
+/* the edges can be clicked. Only a faint arrow says so, when the mouse is there */
+#edges { visibility: hidden; }
+.simple #edges { visibility: visible; }
+.simple.holding #edges { visibility: hidden; }
+#edges button { position: fixed; z-index: 1; margin: 0; padding: 0; border: 0; background: transparent; color: var(--hero-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#edgeLeft, #edgeRight { top: 0; bottom: 0; width: 8%; min-width: 40px; }
+#edgeLeft { left: 0; }
+#edges #edgeRight { right: 0; color: var(--sky-text); }
+#edgeUp, #edgeDown { left: 8%; right: 8%; height: 8%; min-height: 40px; }
+#edgeUp { top: 0; }
+#edgeDown { bottom: 0; }
+.upright #edges #edgeRight { color: var(--hero-text); }
+.upright #edges #edgeDown { color: var(--sky-text); }
+#edges svg { position: absolute; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; -webkit-transition: opacity .3s ease; transition: opacity .3s ease; }
+#edgeLeft svg, #edgeRight svg { top: 50%; margin-top: -10px; }
+#edgeLeft svg { left: 12px; }
+#edgeRight svg { right: 12px; }
+#edgeUp svg, #edgeDown svg { left: 50%; margin-left: -10px; }
+#edgeUp svg { top: 12px; }
+#edgeDown svg { bottom: 12px; }
+#edges button:hover svg { opacity: .45; }
+.touch #edges button:hover svg, .idle #edges button:hover svg { opacity: 0; }
+#edges button:focus-visible { outline: 0; }
+#edges button:focus-visible svg { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .fading #topbtns > *:not(#simpleBtn), .simple #simpleBtn { -webkit-transition: none; transition: none; }
+  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, #edges svg { -webkit-transition: none; transition: none; }
 }
 /* the switch for the prices in Settings */
 .set-switch { position: relative; height: 44px; line-height: 44px; }

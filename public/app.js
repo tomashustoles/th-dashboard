@@ -226,6 +226,7 @@
     }
     $('simpleBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
     drawSimple();
+    nameEdges();
   }
   // A choice made elsewhere waits until a dialog is closed.
   function syncSimple() { if (simpleOn() !== simple && !dialogOpen()) showSimple(simpleOn(), true); }
@@ -315,6 +316,7 @@
     walls();
     refreshPreviews();
     drawSimple();
+    nameEdges();
   }
   function cycleTheme() {
     mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
@@ -325,6 +327,28 @@
     store('style', id);
     if (Theme.apply(id, Theme.dark)) redraw();
     markTheme();
+    nameEdges();
+  }
+  // Simple view: one theme on or back, and the other of light and dark. By arrow key or screen edge.
+  function themeAt(step) {
+    var list = Theme.list, i = 0;
+    while (list[i].id !== Theme.id) i++;
+    return list[(i + step + list.length) % list.length];
+  }
+  function stepTheme(step) { pickTheme(themeAt(step).id); }
+  function flipMode() {
+    mode = Theme.dark ? 'light' : 'dark';
+    store('theme', mode);
+    applyTheme();
+  }
+  // What a click on each edge does, for screen readers. The next themes get their fonts ahead of time.
+  function nameEdges() {
+    if (!simple) return;
+    var other = 'Switch to ' + (Theme.dark ? 'light' : 'dark');
+    $('edgeLeft').setAttribute('aria-label', 'Previous theme: ' + themeAt(-1).name);
+    $('edgeRight').setAttribute('aria-label', 'Next theme: ' + themeAt(1).name);
+    $('edgeUp').setAttribute('aria-label', other); $('edgeDown').setAttribute('aria-label', other);
+    Theme.warm(themeAt(-1).id); Theme.warm(themeAt(1).id);
   }
   // Type and spacing changed: place the cards again and redraw what is measured.
   function redraw() {
@@ -1382,7 +1406,7 @@
     }, function () {}, { timeout: 15000, maximumAge: 6 * 3600 * 1000 });
   }
 
-  // Hide the cursor when the mouse rests, and in Simple view the button too.
+  // Hide the cursor when the mouse rests, and in Simple view the buttons too.
   var idleTimer, mouseAt = '';
   function idle() { return /(^| )idle( |$)/.test(document.documentElement.className); }
   function wake() {
@@ -1390,26 +1414,32 @@
     clearTimeout(idleTimer);
     idleTimer = setTimeout(function () { Theme.cls('idle', true); }, simple ? 3000 : 4000);
   }
-  // Browsers also say "the mouse moved" when the page changed under it.
+  // Browsers also say "the mouse moved" when the page changed under it, or has just opened there.
   function mouseMoved(e) {
     e = e || window.event;
     var at = e.clientX + ',' + e.clientY;
     if (at === mouseAt) return;
+    var first = !mouseAt;
     mouseAt = at;
-    wake();
+    if (!first) wake();
   }
-  // The first tap in Simple view only brings the button back, also where the button is.
+  // The first tap in Simple view only brings the buttons back, also where a button is.
   var onlyWoke = false;
-  function touched() { onlyWoke = simple && idle(); wake(); }
-  function clickSimple() {
-    if (onlyWoke) { onlyWoke = false; return; }
-    switchSimple();
-    wake();
+  function touched() { Theme.cls('touch', true); onlyWoke = simple && idle(); wake(); }
+  function unlessWoke(fn) {
+    return function () {
+      if (onlyWoke) { onlyWoke = false; return; }
+      fn();
+      wake();
+    };
   }
 
   // ---------- start ----------
-  $('themeBtn').onclick = cycleTheme;
-  $('simpleBtn').onclick = clickSimple;
+  $('themeBtn').onclick = unlessWoke(cycleTheme);
+  $('simpleBtn').onclick = unlessWoke(switchSimple);
+  $('edgeLeft').onclick = function () { stepTheme(-1); };
+  $('edgeRight').onclick = function () { stepTheme(1); };
+  $('edgeUp').onclick = $('edgeDown').onclick = flipMode;
   $('mk0').onclick = clickMarket(0);
   $('mk1').onclick = clickMarket(1);
   $('insp').onclick = nextInspiration;
@@ -1421,7 +1451,7 @@
   $('settingsClose').onclick = closeSettings;
   $('settings').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('settings')) closeSettings(); };
   $('pairClose').onclick = function () { $('pair').style.display = 'none'; return false; };
-  $('stylesBtn').onclick = openThemes;
+  $('stylesBtn').onclick = unlessWoke(openThemes);
   $('themesClose').onclick = closeThemes;
   $('themes').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('themes')) closeThemes(); };
   $('themesBody').onscroll = showPreviews;
@@ -1435,6 +1465,11 @@
     else if (themesOpen()) return themesKey(e, key);
     else if (editor) return editor.key(e, key);
     else if (simple && key === 27) { switchSimple(); return stop(e); }
+    else if (simple && key >= 37 && key <= 40 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !dialogOpen()) {
+      if (e.repeat) return stop(e);                       // holding the key would flicker
+      if (key === 37 || key === 39) stepTheme(key === 37 ? -1 : 1); else flipMode();
+      return stop(e);
+    }
   };
   document.onmousemove = mouseMoved;
   if (document.addEventListener) document.addEventListener('touchstart', touched, false);
