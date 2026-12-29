@@ -559,6 +559,8 @@ svg { display: block; overflow: visible; }
 .hero .s-now { color: var(--hero-text); font-weight: var(--medium); }
 .sky .s-now { color: var(--sky-text); font-weight: var(--medium); }
 .wrap b { display: block; }
+/* the button is above the grounds, in the ink of the one it is on */
+.simple #topbar { z-index: 2; }
 .simple #simpleBtn { color: var(--sky-text); }
 .simple.upright #simpleBtn { color: var(--hero-text); }
 @media (prefers-reduced-motion: reduce) {
