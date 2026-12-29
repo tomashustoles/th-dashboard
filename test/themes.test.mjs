@@ -101,7 +101,8 @@ for (const theme of themes) {
     const names = [...read("app.js").match(/var ICON = \{([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}'?([a-z-]+)'?: /gm)].map((m) => m[1]);
     assert.ok(names.length > 10);
     if (theme.icons) assert.deepEqual(Object.keys(theme.icons).sort(), names.sort());
-    for (const svg of Object.values(theme.icons || {})) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
+    if (theme.big) assert.deepEqual(Object.keys(theme.big).sort(), names.filter((n) => !/^(umbrella|check|shirt)$/.test(n)).sort());
+    for (const svg of Object.values({ ...theme.icons }).concat(Object.values({ ...theme.big }))) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
   });
   test(`${theme.name}: only changes tokens that exist`, () => {
     for (const k of Object.keys(theme.look || {})) assert.ok(k in base || /^simple/.test(k) && k in AhoyTheme.tokens("default", false), `${k} is not in AHOY_BASE`);

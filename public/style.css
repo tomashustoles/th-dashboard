@@ -246,7 +246,7 @@ svg { display: block; overflow: visible; }
 
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,
-   guide leader part and lens are construction lines and highlights, cast a long shadow that fades out */
+   k is a heavy stroke and kg the hairline around it, guide leader part and lens are construction lines and highlights, cast a long shadow that fades out */
 .art .a { fill: var(--art-1); stroke: none; }
 .art .b { fill: var(--art-2); stroke: none; }
 .art .c { fill: var(--art-3); stroke: none; }
@@ -255,6 +255,9 @@ svg { display: block; overflow: visible; }
 .art .l1 { fill: var(--sky); stroke: var(--art-1); stroke-width: 1.3; }
 .art .l2 { fill: var(--sky); stroke: var(--art-2); stroke-width: 1.3; }
 .art .dot3 { fill: var(--art-3); stroke: none; }
+.art .k, .art .kg { fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.art .k { stroke: var(--art-1); }
+.art .kg { stroke: var(--sky); }
 .art .guide { fill: none; stroke: var(--art-1); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 3 3; }
 .art .leader { fill: none; stroke: var(--art-2); stroke-width: 1.2; }
 .art .part { fill: var(--art-2); fill-opacity: .5; stroke: none; }
@@ -557,9 +560,10 @@ svg { display: block; overflow: visible; }
 .s-temp { line-height: 1; color: var(--sky-number); }
 /* stands on the baseline of its line, to find out where that is */
 .s-foot { display: inline-block; width: 0; height: 0; }
-/* a route bullet: a letter or number in a disc, as high as the capitals and a little more */
-.s-mark { display: inline-block; width: 1em; height: 1em; margin-right: .16em; vertical-align: -.14em; text-align: center; }
-.s-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* a disc under one letter: of no size itself, so the text runs on, and behind all of it */
+.s-say { z-index: 0; }
+.s-mark { display: inline-block; position: relative; width: 0; height: 0; }
+.s-mark svg { position: absolute; z-index: -1; display: block; }
 .s-icon { position: absolute; }
 .s-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 .s-price, .s-note { line-height: 1.4; }
@@ -573,7 +577,10 @@ svg { display: block; overflow: visible; }
 /* the buttons are above the grounds and the edges, in the ink of the ground they are on */
 .simple #stage { z-index: 2; pointer-events: none; }
 .simple #topbtns { pointer-events: auto; }
-.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); -webkit-transition: color .5s ease; transition: color .5s ease; }
+.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); }
+/* said again for the drawings: Safari can keep the colour of the page for them */
+.simple #topbtns .tbtn svg { stroke: var(--sky-text); }
+.simple.upright #topbtns .tbtn svg { stroke: var(--hero-text); }
 .simple.upright #topbtns .tbtn, .simple.upright #topbtns .caption { color: var(--hero-text); }
 /* the edges can be clicked. Only a faint arrow says so, when the mouse is there */
 #edges { visibility: hidden; }
@@ -600,7 +607,7 @@ svg { display: block; overflow: visible; }
 #edges button:focus-visible { outline: 0; }
 #edges button:focus-visible svg { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, .simple #topbtns .tbtn, .simple #topbtns .caption, #edges svg { -webkit-transition: none; transition: none; }
+  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, #edges svg { -webkit-transition: none; transition: none; }
 }
 /* the switch for the prices in Settings */
 .set-switch { position: relative; height: 44px; line-height: 44px; }

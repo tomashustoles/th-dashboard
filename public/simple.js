@@ -142,26 +142,22 @@
     old.parts = p.parts;
   }
 
-  // ---------- the date on route bullets ----------
-  // The first letter of the day and the number of the month, in the colours of the real lines:
-  // M and F orange, T turquoise, W yellow, S grey; 1 to 3 red, 4 to 6 green, 7 purple.
-  var DAY = { M: '#FF6319', T: '#00838F', W: '#FCCC0A', F: '#FF6319', S: '#808183' };
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var MONTH = ['#EE352E', '#EE352E', '#EE352E', '#00933C', '#00933C', '#00933C', '#B933AD', '#0039A6', '#0039A6', '#996633', '#996633', '#0039A6'];
-  function mark(text, fill, font) {
-    var a = window.AhoyPoster.ink('H', font), size = text.length > 1 ? 58 : 72;
-    return '<span class="s-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="' + fill + '"/><text x="50" y="' + (50 + a.up * size / 2) + '" font-size="' + size + '" text-anchor="middle" letter-spacing="' + (text.length > 1 ? -3 : 0) + '" fill="' + (fill === DAY.W ? '#111111' : '#FFFFFF') + '">' + text + '</text></svg></span>';
-  }
+  // ---------- the day on a route bullet ----------
+  // One disc, under the first letter of the day, in a colour of the subway lines that white reads on.
+  var LINES = { M: '#FF6319', T: '#00838F', W: '#EE352E', F: '#B933AD', S: '#0039A6' };
   function marked(html, font) {
-    html = html.replace(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/, function (d) { return mark(d.charAt(0), DAY[d.charAt(0)], font) + d; });
-    for (var i = 0; i < 12; i++) if (html.indexOf(MONTHS[i] + ' ') >= 0) return html.replace(MONTHS[i], mark('' + (i + 1), MONTH[i], font) + MONTHS[i]);
-    return html;
+    return html.replace(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/, function (d) {
+      var c = d.charAt(0), ink = window.AhoyPoster.ink(c, font), D = Math.max(0.98, ink.w * 1.25);
+      function em(v) { return Math.round(v * 1000) / 1000 + 'em'; }
+      return '<span class="s-mark"><svg viewBox="0 0 2 2" style="width:' + em(D) + ';height:' + em(D) + ';left:' + em(ink.l + ink.w / 2 - D / 2) + ';bottom:' + em(ink.up / 2 - D / 2) + '"><circle cx="1" cy="1" r="1" fill="' + LINES[c] + '"/></svg></span>' + d;
+    });
   }
 
   // ---------- the picture ----------
   // Where the drawing itself is, without its guides and shadows: that is what lines up with the rest.
   function drawn(svg) {
-    var list = svg.querySelectorAll('path, circle, rect'), root, b = null;
+    var list = svg.querySelectorAll('path, circle, rect'), root, b = null, whole = svg.getAttribute('data-whole');
+    if (whole) return { x: 0, y: 0, w: +whole.split(' ')[0], h: +whole.split(' ')[1] };
     try {
       root = svg.getScreenCTM().inverse();
       for (var i = 0; i < list.length; i++) {

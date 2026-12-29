@@ -65,7 +65,7 @@
     // todayShadow a box-shadow around today in the calendar
     chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none',
     // the time in Simple view: one of the drawings in posters.js
-    poster: 'type', simpleMarks: 0   // 1: the date on route bullets
+    poster: 'type', simpleMarks: 0   // 1: the day on a route bullet
     // Optional, for the words and the temperature there: simpleFont simpleWeight simpleTracking (those of
     // the greeting) and simpleBody for the small print (fontBody)
   };
@@ -355,6 +355,96 @@
     return i;
   }
 
+  // In Simple view: the same words built like modern Japanese lettering. Bars and quarter circles of one
+  // thickness fill a block, a hairline apart, and the sun in a character is a red disc.
+  function lettering() {
+    var i = {}, G = 1.5, out;
+    function s(d, t) { out += '<path class="kg" stroke-width="' + n1(t + 2 * G) + '" d="' + d + '"/><path class="k" stroke-width="' + t + '" d="' + d + '"/>'; }
+    function h(x1, x2, y, t) { s('M' + n1(x1) + ' ' + n1(y) + 'H' + n1(x2), t); }
+    function v(x, y1, y2, t) { s('M' + n1(x) + ' ' + n1(y1) + 'V' + n1(y2), t); }
+    function dot(x, y, r) { out += disc('gap', x, y, r + G) + disc('b', x, y, r); }
+    function q(r, sweep, x, y) { return 'A' + n1(r) + ' ' + n1(r) + ' 0 0 ' + sweep + ' ' + n1(x) + ' ' + n1(y); }
+    // An open frame: up the left, over the top, down the right.
+    function gate(x, y, w, b, t, r) { return 'M' + n1(x + t / 2) + ' ' + n1(b) + 'V' + n1(y + t / 2 + r) + q(r, 1, x + t / 2 + r, y + t / 2) + 'H' + n1(x + w - t / 2 - r) + q(r, 1, x + w - t / 2, y + t / 2 + r) + 'V' + n1(b); }
+    // 日, with the sun itself inside
+    function sun(x, y, w, b, t) {
+      var m = (y + b) / 2;
+      h(x + t, x + w - t, m, t);
+      s('M' + n1(x + t / 2) + ' ' + n1(m) + 'V' + n1(y + t * 1.5) + q(t, 1, x + t * 1.5, y + t / 2) + 'H' + n1(x + w - t * 1.5) + q(t, 1, x + w - t / 2, y + t * 1.5) + 'V' + n1(b - t / 2) + 'H' + n1(x + t / 2) + 'V' + n1(m), t);
+      dot(x + w / 2, m, Math.min(w, b - y) / 2 - t - G);
+    }
+    // 雨 on top of another character, or alone when it is tall: then the drops are discs of ink.
+    function rain(x, y, w, b, t, alone) {
+      var c = x + w / 2, y2 = y + t + 2 * G + (alone ? 5 : 0), k, side, in1 = x + t + 2.2 * G, in2 = c - t / 2 - 2.2 * G, top = y2 + t, rows = [0.33, 0.8];
+      s(gate(x, y2, w, b, t, t * 1.1), t);
+      for (k = 0; k < 2; k++) for (side = 0; side < 2; side++) {
+        var yy = top + (b - top) * rows[k], from = side ? 2 * c - in2 : in1, to = side ? 2 * c - in1 : in2;
+        if (alone) { var R = Math.min((to - from) / 2, 8.5); out += disc('a', (from + to) / 2, top + (b - top) * [0.27, 0.73][k], R); }
+        else h(from, to, yy, t * 0.74);
+      }
+      v(c, y + t / 2, b, t);
+      h(x + w * 0.07, x + w * 0.93, y + t / 2, t);
+    }
+    // 月, also the lower half of 青
+    function moon(x, y, w, b, t) {
+      var m = b - y, r = Math.min(w * 0.3, m * 0.3);
+      h(x + t, x + w - t, y + t + (m - t) * 0.27, t); h(x + t, x + w - t, y + t + (m - t) * 0.62, t);
+      s('M' + n1(x) + ' ' + n1(b - t / 2) + q(t * 0.8, 0, x + t * 0.5 + 0.1, b - t * 1.4) + 'V' + n1(y + t / 2 + r) + q(r, 1, x + t / 2 + r, y + t / 2) + 'H' + n1(x + w - t / 2 - r) + q(r, 1, x + w - t / 2, y + t / 2 + r) + 'V' + n1(b), t);
+    }
+    var CHAR = {
+      sunny: function (x, w) {
+        var a = w * 0.38, X = x + a + 2.5 * G, W = w - a - 2.5 * G, t = w < 100 ? 7.4 : 9, c = X + W / 2;
+        sun(x, 10, a, 90, t);
+        moon(X + W * 0.09, 47, W * 0.82, 100, t);
+        h(X + W * 0.06, X + W * 0.94, 9.5, t); h(X + W * 0.13, X + W * 0.87, 23, t); h(X, X + W, 36.5, t); v(c, 0, 36.5 + t / 2, t);
+      },
+      cloudy: function (x, w) {
+        var t = 7.4;
+        sun(x + w * 0.12, 0, w * 0.76, 31, t);
+        rain(x, 32.5, w, 65, t);
+        // 云
+        s('M' + n1(x + w * 0.4) + ' 84' + q(10, 1, x + w * 0.4 - 10, 94) + 'V96.3H' + n1(x + w * 0.7), t);
+        s('M' + n1(x + w * 0.66) + ' 86' + q(14, 1, x + w * 0.66 + 14, 100), t);
+        h(x + w * 0.12, x + w * 0.88, 70.2, t); h(x, x + w, 81.4, t);
+      },
+      rain: function (x, w) { rain(x, 0, w, 100, 11, true); },
+      snow: function (x, w) { var t = 9.5; rain(x, 0, w, 52, t); s('M' + n1(x + w * 0.08) + ' 60.5H' + n1(x + w * 0.9 - 9) + q(9, 1, x + w * 0.9, 69.5) + 'V100', t); h(x + w * 0.13, x + w * 0.9 - t / 2, 77.8, t); h(x + w * 0.04, x + w * 0.9 + t / 2, 95.2, t); },
+      thunder: function (x, w) { var t = 9.5, c = x + w / 2, l = x + w * 0.08 + t / 2, r = x + w * 0.92 - t / 2; rain(x, 0, w, 50, t); h(l, r, 75.5, t); v(c, 58, 95, t); s('M' + n1(l) + ' 75V65' + q(8, 1, l + 8, 57) + 'H' + n1(r - 8) + q(8, 1, r, 65) + 'V95.2H' + n1(l) + 'V75', t); },
+      moon: function (x, w) { moon(x + w * 0.1, 0, w * 0.8, 100, 12); },
+      small: function (x, w) {
+        var t = 12, c = x + w / 2;
+        s('M' + n1(x + t / 2) + ' 78V' + 48 + q(16, 1, x + t / 2 + 16, 32), t);
+        s('M' + n1(x + w - t / 2) + ' 78V' + 48 + q(16, 0, x + w - t / 2 - 16, 32), t);
+        s('M' + n1(c) + ' 0V84' + q(10, 1, c - 10, 94) + 'H' + n1(c - 20), t);
+      },
+      fog: function (x, w) {
+        var t = 6.4, a = w * 0.44, X = x + a + 2.5 * G, W = w - a - 2.5 * G, c = x + a * 0.52;
+        rain(x, 0, w, 39, t);
+        // 矛
+        h(x + 2, x + a - 7, 45.2, t); s('M' + n1(x + a - 7) + ' 42Q' + n1(x + a - 8) + ' 54 ' + n1(x + a * 0.46) + ' 60', t);
+        s('M' + n1(c) + ' 66V90' + q(6, 1, c - 6, 96.8) + 'H' + n1(x + 5), t);
+        s('M' + n1(x + a * 0.42) + ' 72' + q(20, 1, x + 1, 87), t);
+        h(x, x + a, 66, t); s('M' + n1(x + a - t / 2) + ' 66V77', t);
+        // 務, right half
+        s('M' + n1(X + W * 0.34) + ' 42' + q(18, 1, X + 2, 55), t);
+        h(X + W * 0.26, X + W * 0.84, 48.5, t);
+        s('M' + n1(X + W * 0.8) + ' 45.3Q' + n1(X + W * 0.7) + ' 65 ' + n1(X) + ' 70.5', t);
+        s('M' + n1(X + W * 0.28) + ' 54Q' + n1(X + W * 0.46) + ' 67 ' + n1(X + W) + ' 70.5', t);
+        s('M' + n1(X + W * 0.42) + ' 72V80' + q(17, 1, X + 3, 98), t);
+        s('M' + n1(X + 3) + ' 79.5H' + n1(X + W - 9) + q(6, 1, X + W - 3.4, 85.5) + 'V91' + q(6, 1, X + W - 9.4, 96.8) + 'H' + n1(X + W * 0.62), t);
+      }
+    };
+    function word(a, b) {
+      out = '';
+      CHAR[a](0, b ? 82 : 116);
+      if (b) CHAR[b](87, 82);
+      return '<svg class="art" data-whole="' + (b ? 169 : 116) + ' 100" viewBox="0 0 ' + (b ? 169 : 116) + ' 100">' + out + '</svg>';
+    }
+    i.clear = word('sunny'); i['clear-night'] = word('moon'); i.partly = word('sunny', 'cloudy'); i['partly-night'] = word('moon', 'cloudy');
+    i.cloud = word('cloudy'); i.fog = word('fog'); i.drizzle = word('small', 'rain'); i.rain = word('rain'); i.snow = word('snow'); i.storm = word('thunder', 'rain');
+    return i;
+  }
+
   // ---------- Terminal: pixels ----------
   // Rows of pixels from top to bottom: # o x are the three inks.
   function terminal() {
@@ -609,7 +699,7 @@
     {
       id: 'japan', name: 'Japan',
       look: {
-        poster: 'type',
+        poster: 'joints', simpleFont: '"Archivo Wide", Archivo, "Arial Black", sans-serif', simpleWeight: 800, simpleTracking: '-0.03em',
         fontDisplay: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontNumber: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontBrand: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif',
         displaySize: 60, displayLine: 70, displayWeight: 800, displayTracking: '-0.03em', headingWeight: 800, headingTracking: '-0.01em',
         priceSize: 50, priceWeight: 800, priceTracking: '-0.03em', tempSize: 116, tempWeight: 800, tempTracking: '-0.05em',
@@ -617,23 +707,23 @@
         radius: '0', radiusSmall: '0', radiusField: '0', radiusPill: '0', gap: 10,
         chart: 'ink', iconSize: 132, skyTop: 172
       },
-      fonts: [['Shippori Mincho B1', 'shippori-mincho-b1-800', 800, 'normal']],
-      icons: japan(),
+      fonts: [['Shippori Mincho B1', 'shippori-mincho-b1-800', 800, 'normal'], ['Archivo Wide', 'archivo-wide-800', 800, 'normal']],
+      icons: japan(), big: lettering(),
       light: {
         bg: '#ECEAE5', surface: '#FFFFFF', text: '#111111', muted: '#63605A', border: '#D9D6CF', accent: '#C8161D',
         success: '#111111', warning: '#8A5200', danger: '#C8161D', chart1: '#111111', chart2: '#B9B5AC', chart3: '#D7141C',
-        art1: '#111111', art2: '#D7141C', art3: '#111111', active: '#C8161D', activeText: '#FFFFFF'
+        art1: '#111111', art2: '#D7141C', art3: '#111111', heroArt3: '#D7141C', active: '#C8161D', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#000000', surface: '#151413', text: '#F6F3EC', muted: '#A5A098', border: '#383632', accent: '#FF5A50',
         success: '#F6F3EC', warning: '#F2C071', danger: '#FF5A50', chart1: '#F6F3EC', chart2: '#4A4741', chart3: '#E8262C',
-        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', active: '#D01F25', activeText: '#FFFFFF'
+        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', heroArt3: '#E8262C', active: '#D01F25', activeText: '#FFFFFF'
       }
     },
     {
       id: 'metro', name: 'NYC Metro',
       look: {
-        // the date on route bullets, the time in the plain type of the signs
+        // the day on a route bullet, the time in the plain type of the signs
         poster: 'plain', simpleMarks: 1,
         // the subway's own Helvetica, white on black. Arial is closer to it than Inter
         fontBody: HELVETICA, fontDisplay: HELVETICA, fontNumber: HELVETICA, fontBrand: HELVETICA,

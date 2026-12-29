@@ -6,6 +6,7 @@
      roof    digits as rooftops, with a long shadow
      guides  type with its construction lines and pins
      shapes  digits of circles and straight lines, two coloured squares between them
+     joints  strokes of Japanese lettering, a hairline apart, and one sun between them
      plain   type like 'type', all in one ink
      pixels  a dot matrix
      dial    type over a radio scale, the needle at the time of day
@@ -135,6 +136,35 @@
     s.push(piece('colon', rect(b.colon.x - c / 2, o.h * 0.3 - c / 2, c, c, k.b) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b), b.colon.x, 0));
     return { parts: s };
   };
+
+  // Japanese lettering: each figure is a few heavy strokes. A stroke cuts a hairline into those before it.
+  POSTER.joints = function (o) {
+    var k = o.ink, b = boxes(o, o.w * 0.026, o.w * 0.11), s = [], c = b.colon.w / 2;
+    for (var i = 0; i < b.list.length; i++) {
+      var q = b.list[i], t = Math.min(q.unit * 0.36, q.h * 0.25), g = Math.max(1.2, t * 0.055), list = joints(q.d, q.w, q.h, t, g), body = '';
+      for (var m = 0; m < list.length; m++) body += stroke(list[m], t + 2 * g, k.bg) + stroke(list[m], t, k.text);
+      s.push(piece('d' + i, group(q.x, 0, q.d === 9 ? el('g', { transform: 'rotate(180 ' + n(q.w / 2) + ' ' + n(q.h / 2) + ')' }, body) : body), q.x, q.w, q.d));
+    }
+    s.push(piece('colon', circle(b.colon.x, o.h / 2, c * 0.94, k.c), b.colon.x, 0));
+    return { parts: s };
+  };
+  function joints(d, w, h, t, g) {
+    var L = t / 2, R = w - t / 2, T = t / 2, B = h - t / 2, M = h / 2, C = w / 2, r = Math.min((R - L) / 2 * 0.96, (M - T) / 2 * 0.96), e = g / 2 + 0.3;
+    function p(x, y) { return n(x) + ' ' + n(y); }
+    function a(sweep, x, y) { return 'A' + p(r, r) + ' 0 0 ' + sweep + ' ' + p(x, y); }
+    // Half of a ring from y0 to y1, open to the right (-1) or to the left (1).
+    function half(side, y0, y1) { var x = side < 0 ? L : R, i = side < 0 ? L + r : R - r, w1 = side < 0 ? 0 : 1; return 'M' + p(C + side * e, y0) + 'H' + n(i) + a(w1, x, y0 + r) + 'V' + n(y1 - r) + a(w1, i, y1) + 'H' + n(C + side * e); }
+    if (d === 0) return [half(-1, T, B), half(1, T, B)];
+    if (d === 1) return ['M' + p(0, T) + 'H' + n(R) + 'V' + n(h)];
+    if (d === 2) return ['M' + p(L, Math.max(t + r * 0.5, h * 0.3)) + 'V' + n(T + r) + a(1, L + r, T) + 'H' + n(R - r) + a(1, R, T + r) + 'V' + n(M), 'M' + p(w, M) + 'H' + n(L + r) + a(0, L, M + r) + 'V' + n(B), 'M' + p(0, B) + 'H' + n(w)];
+    if (d === 3) return ['M' + p(0, T) + 'H' + n(R - r) + a(1, R, T + r) + 'V' + n(M), 'M' + p(0, B) + 'H' + n(R - r) + a(0, R, B - r) + 'V' + n(M), 'M' + p(w * 0.22, M) + 'H' + n(w)];
+    if (d === 4) return ['M' + p(L, 0) + 'V' + n(h * 0.66 - r) + a(0, L + r, h * 0.66) + 'H' + n(w), 'M' + p(R, 0) + 'V' + n(h)];
+    if (d === 5) return ['M' + p(L, T) + 'V' + n(M), 'M' + p(0, T) + 'H' + n(w), 'M' + p(0, M) + 'H' + n(R - r) + a(1, R, M + r) + 'V' + n(B - r) + a(1, R - r, B) + 'H0'];
+    if (d === 7) return ['M' + p(R, T) + 'V' + n(h * 0.42) + 'C' + p(R, h * 0.6) + ' ' + p(w * 0.42, h * 0.56) + ' ' + p(w * 0.42, h * 0.78) + 'V' + n(h), 'M' + p(0, T) + 'H' + n(w)];
+    if (d === 8) return [half(-1, T, M), half(1, T, M), half(-1, M, B), half(1, M, B)];
+    // Six, and nine is the same upside down.
+    return ['M' + p(L, M) + 'H' + n(R - r) + a(1, R, M + r) + 'V' + n(B - r) + a(1, R - r, B) + 'H' + n(C + e), 'M' + p(w, T) + 'H' + n(L + r) + a(0, L, T + r) + 'V' + n(B - r) + a(0, L + r, B) + 'H' + n(C - e)];
+  }
 
   var GLYPH = {
     0: '01110 10001 10001 10001 10001 10001 10001 10001 01110', 1: '00100 01100 10100 00100 00100 00100 00100 00100 11111', 2: '01110 10001 00001 00001 00110 01000 10000 10000 11111',
