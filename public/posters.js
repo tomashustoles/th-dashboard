@@ -1,10 +1,10 @@
 /* The time in Simple view, drawn as a poster. Every theme names one of these in its look (poster):
 
      type    big type from edge to edge, the colon in the accent colour
-     block   heavy slabs with slits for counters            blocks  the same, the minutes in another ink
+     block   heavy slabs with slits for counters            blocks  the same, one ink per digit
      lines   digits made of parallel lines
      roof    digits as rooftops, with a long shadow
-     guides  type between its construction lines, with a pin
+     guides  type with its construction lines and pins
      shapes  digits whose counters are filled with circles, squares and arches
      route   subway bullets on a line, coloured like the real lines
      pixels  a dot matrix
@@ -78,13 +78,13 @@
     return { svg: s };
   }
   POSTER.block = function (o) { var k = o.ink; return slabs(o, [k.text, k.text, k.text, k.text, k.c, k.b]); };
-  POSTER.blocks = function (o) { var k = o.ink; return slabs(o, [k.a, k.a, k.b, k.b, k.a, k.b]); };
+  POSTER.blocks = function (o) { var k = o.ink; return slabs(o, [k.a, k.b, k.c, k.a, k.c, k.b]); };
 
   // The same path again and again, each time thinner and in the other colour: that leaves lines.
   POSTER.lines = function (o) {
     var b = boxes(o, o.w * 0.016, o.w * 0.08), s = '', i, k;
     for (i = 0; i < b.list.length; i++) {
-      var q = b.list[i], t = weightOf(q, 0.36), step = Math.max(4.8, Math.min(o.w, 1400) * 0.0125), rings = Math.max(3, Math.round(t / step / 2)), one = t / (rings * 2 + 0.45), p = spine(q.d, q.w, q.h, t, q.unit * 0.3), body = '';
+      var q = b.list[i], t = weightOf(q, 0.36), step = Math.max(4.4, Math.min(o.w, 1400) * 0.0078), rings = Math.max(3, Math.round(t / step / 2)), one = t / (rings * 2 + 0.45), p = spine(q.d, q.w, q.h, t, q.unit * 0.3), body = '';
       for (k = 0; k < rings; k++) body += stroke(p, t - k * 2 * one, o.ink.text) + stroke(p, t - k * 2 * one - one * 0.9, o.ink.bg);
       // The innermost line.
       body += stroke(p, one * 0.45, o.ink.text);
@@ -104,7 +104,7 @@
     return c;
   }
   POSTER.roof = function (o) {
-    var far = Math.min(o.w, o.h) * 0.16, gap = o.w * 0.022, size = { time: o.time, w: o.w - far * 0.35, h: o.h - far * 0.85 };
+    var far = Math.min(o.w, o.h) * 0.22, gap = o.w * 0.022, size = { time: o.time, w: o.w - far * 0.35, h: o.h - far * 0.85 };
     var b = boxes(size, gap, o.w * 0.05), s = '', i, k, steps = Math.round(far / 1.5), list = [];
     for (i = 0; i < b.list.length; i++) { var q = b.list[i], t = weightOf(q, 0.3); list.push({ x: q.x, p: spine(q.d, q.w, q.h, t, q.unit * 0.34), t: t }); }
     // From far to near, all digits at once, so no shadow falls on a roof.
@@ -147,17 +147,19 @@
     6: '01110 10001 10000 10000 11110 10001 10001 10001 01110', 7: '11111 00001 00001 00010 00010 00100 00100 00100 00100', 8: '01110 10001 10001 10001 01110 10001 10001 10001 01110', 9: '01110 10001 10001 10001 01111 00001 00001 10001 01110'
   };
   POSTER.pixels = function (o) {
-    var cols = 25, need = 9, size = Math.min(o.w / cols, o.h / need), on = {}, x, y;
+    var cols = 25, need = 9, cell = Math.min(o.w / cols, o.h / need), rows = Math.floor(o.h / cell), on = {}, x, y;
+    // More columns when the screen is low and wide.
+    var all = Math.floor(o.w / cell + 0.01), left = Math.floor((all - cols) / 2), top = rows - need, size = o.w / all;
     function put(d, cx, cy) { var g = GLYPH[d].split(' '); for (var r = 0; r < 9; r++) for (var c = 0; c < 5; c++) if (g[r].charAt(c) === '1') on[(cx + c) + ',' + (cy + r)] = 1; }
     var at = [0, 6, 14, 20];
-    for (x = 0; x < 4; x++) put(+o.time.charAt(x < 2 ? x : x + 1), at[x], 0);
-    on['12,2'] = on['12,6'] = 2;
-    var lit = '', dots = '';
-    for (y = 0; y < need; y++) for (x = 0; x < cols; x++) {
-      var v = on[x + ',' + y], z = size * 0.88, px = n(x * size + (size - z) / 2), py = n(y * size + (size - z) / 2), one = 'M' + px + ' ' + py + 'h' + n(z) + 'v' + n(z) + 'h' + n(-z) + 'z';
-      if (v === 2) dots += one; else if (v) lit += one;
+    for (x = 0; x < 4; x++) put(+o.time.charAt(x < 2 ? x : x + 1), left + at[x], top);
+    on[(left + 12) + ',' + (top + 2)] = on[(left + 12) + ',' + (top + 6)] = 2;
+    var dim = '', lit = '', dots = '';
+    for (y = 0; y < rows; y++) for (x = 0; x < all; x++) {
+      var v = on[x + ',' + y], z = v ? size * 0.88 : size * 0.12, px = n(x * size + (size - z) / 2), py = n(y * size + (size - z) / 2), one = 'M' + px + ' ' + py + 'h' + n(z) + 'v' + n(z) + 'h' + n(-z) + 'z';
+      if (v === 2) dots += one; else if (v) lit += one; else dim += one;
     }
-    return { svg: el('path', { d: lit, fill: o.ink.text }) + el('path', { d: dots, fill: o.ink.b }), h: need * size };
+    return { svg: el('path', { d: dim, fill: o.ink.muted, 'fill-opacity': 0.45 }) + el('path', { d: lit, fill: o.ink.text }) + (dots ? el('path', { d: dots, fill: o.ink.b }) : ''), h: rows * size };
   };
 
   // ---------- type: the theme's own digits, placed by their ink ----------
@@ -204,15 +206,22 @@
   };
 
   POSTER.guides = function (o) {
-    var set = setType(o, 0.13), k = o.ink, hair = Math.max(1, o.w / 900), dash = n(hair * 4) + ' ' + n(hair * 4), q = set.list[0], i, s, pin = '';
-    // The two lines the digits stand between, and one pin: in the first round digit there is.
-    s = line(-o.bleed, 0, o.w + o.bleed, 0, k.text, hair, dash) + line(-o.bleed, set.cap, o.w + o.bleed, set.cap, k.text, hair, dash);
-    for (i = 3; i >= 0; i--) if (/[0689]/.test(set.list[i].d)) q = set.list[i];
-    if (/[0689]/.test(q.d)) {
-      var x = q.left + q.w / 2, y = q.d === 0 ? set.cap / 2 : q.d === 9 ? set.cap * 0.31 : set.cap * 0.71, out = set.cap + Math.min(set.cap * 0.2, o.below);
-      pin = circle(x, y, q.w * 0.17, k.b) + line(x, y, x, out, k.b, hair * 1.4) + circle(x, out, hair * 3.4, k.b);
+    var set = setType(o, 0.13), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, pins = '';
+    var levels = [0, cap / 2, cap];
+    for (i = 0; i < levels.length; i++) s += line(-b, levels[i], o.w + b, levels[i], k.text, hair, dash);
+    for (i = 0; i < set.list.length; i++) {
+      var q = set.list[i], x = q.left + q.w / 2, top = q.base - cap, out = Math.min(cap * 0.2, o.below), r = q.w * 0.2;
+      // The round parts of a digit, as the circles they are drawn from.
+      if (q.d === 0 || q.d === 8 || q.d === 6 || q.d === 9) {
+        var low = q.d === 6 || q.d === 8, y = q.d === 0 ? top + cap / 2 : low ? q.base - cap * 0.29 : top + cap * 0.31;
+        s += el('circle', { cx: x, cy: y, r: q.w * 0.5, fill: 'none', stroke: k.b, 'stroke-width': hair, 'stroke-dasharray': dash }) + el('circle', { cx: x, cy: y, r: r, fill: k.b, 'fill-opacity': 0.35 });
+        pins += line(x, y, x, q.base + out, k.b, hair * 1.4) + circle(x, y, hair * 3.4, k.b) + circle(x, q.base + out, hair * 3.4, k.b);
+      } else {
+        s += line(q.left, top - out * 0.6, q.left, q.base + out * 0.6, k.b, hair, dash) + line(q.left + q.w, top - out * 0.6, q.left + q.w, q.base + out * 0.6, k.b, hair, dash);
+        pins += circle(q.left, top, hair * 3.4, k.b) + circle(q.left + q.w, q.base, hair * 3.4, k.b);
+      }
     }
-    return { svg: s + digits(o, set) + dots(set, k.b) + pin, h: set.h };
+    return { svg: s + digits(o, set) + dots(set, k.b) + pins, h: set.h };
   };
 
   // The lines that carry each number in New York. 0, 8 and 9 are free (or retired).
@@ -231,11 +240,11 @@
 
   POSTER.dial = function (o) {
     var room = Math.min(o.h * 0.26, o.w * 0.16), set = setType({ time: o.time, w: o.w, h: o.h - room * 1.25, font: o.font }, 0.13), k = o.ink, s = digits(o, set) + dots(set, k.text, k.text, 0.45);
-    var top = o.h - room, count = 24, i, fine = Math.max(1, o.w / 900), size = Math.max(11, room * 0.16);
+    var top = o.h - room, every = o.w < 700 ? 2 : 4, count = 24 * every, i, fine = Math.max(1, o.w / 900), size = Math.max(11, room * 0.16);
     for (i = 0; i <= count; i++) {
-      var x = i / count * o.w, main = i % 6 === 0;
-      s += line(x, top + room * 0.62, x, top + room * (main ? 0.2 : 0.4), k.text, fine * 1.2);
-      if (main) s += el('text', { x: x, y: top + room * 0.62 + size * 1.5, 'font-size': size, fill: k.muted, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, i);
+      var x = i / count * o.w, hour = i % every === 0, main = i % (6 * every) === 0;
+      s += line(x, top + room * 0.62, x, top + room * (main ? 0.14 : hour ? 0.3 : 0.46), k.text, hour ? fine * 1.4 : fine * 0.8);
+      if (i % ((o.w < 700 ? 6 : 2) * every) === 0) s += el('text', { x: x, y: top + room * 0.62 + size * 1.5, 'font-size': size, fill: k.muted, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, i / every);
     }
     var at = (+o.time.slice(0, 2) + o.time.slice(3) / 60) / 24 * o.w;
     s += rect(at - fine * 2, top, fine * 4, room * 0.74, k.b) + circle(at, top, Math.min(fine * 8, room * 0.12), k.b);
