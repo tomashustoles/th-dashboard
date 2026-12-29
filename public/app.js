@@ -62,7 +62,7 @@
   // ---------- options ----------
   var q = query();
   var OPTIONS = ['lat', 'lon', 'place', 'geo', 'theme', 'style', 'units', 'scale'];
-  if (q.reset) { var ks = OPTIONS.concat('ranges'); for (var r = 0; r < ks.length; r++) store(ks[r], null); }
+  if (q.reset) { var ks = OPTIONS.concat('ranges', 'simple', 'simplePrices', 'simpleAccount', 'simpleHere'); for (var r = 0; r < ks.length; r++) store(ks[r], null); }
   var opts = {};
   (function () {
     var ks = OPTIONS;
@@ -150,10 +150,103 @@
     api('GET', 'api/layout', null, function (err, j) {
       if (err || released) return;
       takeLayout(j.layout, j.signedIn, 0);
+      takeSimple(j.simple, j.signedIn, j.paired, 0);
+      showSimple(simpleOn(), false);
       end();
     });
   }
   var release = null;
+
+  // ---------- simple view ----------
+  // Saved with the account, or in this browser when signed out. A paired device follows the account;
+  // switching there counts only on that device, until the next switch on the account.
+  //   simple    is it on screen now. theme.js has set the class already, so nothing flashes
+  //   account   what the account says: { on, prices, at, paired }, or null when signed out
+  //   wish      chosen here, not yet confirmed by the account
+  // On this machine: simple and simplePrices when signed out, simpleAccount and simpleHere ("on,at") when signed in.
+  var simple = /(^| )simple( |$)/.test(document.documentElement.className);
+  var account = (function () {
+    var a = (store('simpleAccount') || '').split(',');
+    return a.length === 5 ? { on: a[1] === '1', prices: a[2] === '1', at: +a[3], paired: a[4] === '1' } : null;
+  })();
+  var wish = null, simpleSaves = 0, simpleSending = false, simpleScroll = 0;
+  function bit(v) { return v ? '1' : '0'; }
+  function simpleOn() {
+    if (wish !== null) return wish;
+    if (!account) return store('simple') === '1';
+    var here = account.paired ? (store('simpleHere') || '').split(',') : [];
+    return here.length === 2 && +here[1] === account.at ? here[0] === '1' : account.on;
+  }
+  function simplePrices() { return account ? account.prices : store('simplePrices') !== '0'; }
+  function keepAccount() { store('simpleAccount', account ? [bit(simpleOn()), bit(account.on), bit(account.prices), account.at, bit(account.paired)].join() : null); }
+  // since: simpleSaves when the server was asked. An answer from before the last switch is old news.
+  function takeSimple(answer, signed, paired, since) {
+    if (signed && !answer || since !== undefined && since !== simpleSaves) return;
+    if (signed) account = { on: answer.on, prices: answer.prices, at: answer.at, paired: !!paired };
+    else {
+      if (wish !== null) store('simple', bit(wish));      // signed out in the meantime
+      account = wish = null; store('simpleHere', null);
+    }
+    keepAccount();
+  }
+  function switchSimple() {
+    var on = !simple;
+    simpleSaves++;
+    if (!account) store('simple', bit(on));
+    else if (account.paired) store('simpleHere', bit(on) + ',' + account.at);
+    else { wish = on; sendSimple(); }
+    keepAccount();
+    showSimple(on, true);
+  }
+  // One request at a time, so the last choice is the last one saved. If it fails, the choice stays
+  // on screen and goes out again with the next update.
+  function sendSimple() {
+    if (wish === null || simpleSending) return;
+    var on = wish;
+    simpleSending = true;
+    api('POST', 'api/settings', { simple: { on: on } }, function (err, j) {
+      simpleSending = false;
+      if (err) return;
+      simpleSaves++;
+      if (wish !== on) { sendSimple(); return; }
+      wish = null;
+      takeSimple(j.simple, true, false);
+    });
+  }
+  function dialogOpen() { return !!editor || themesOpen() || settingsOpen() || $('pair').style.display !== 'none'; }
+  function showSimple(on, soft) {
+    var changed = on !== simple;
+    if (changed) {
+      simple = on;
+      Hover.hide();
+      if (on) simpleScroll = window.pageYOffset || 0;
+      Theme.cls('fading', soft);
+      Theme.cls('simple', on);
+      window.scrollTo(0, on ? 0 : simpleScroll);
+      setTimeout(function () { Theme.cls('fading', false); }, 400);
+    }
+    $('simpleBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    drawSimple(changed ? soft ? 'enter' : 'none' : '');
+    nameEdges();
+  }
+  // A choice made elsewhere waits until a dialog is closed.
+  function syncSimple() { if (simpleOn() !== simple && !dialogOpen()) showSimple(simpleOn(), true); }
+  // move: how, if not by itself (see simple.js). way: which theme is next to come, by arrow key or edge.
+  var way = 0;
+  function drawSimple(move) {
+    if (!simple) return;
+    var d = now(), w = data && data.weather, prices = [], i;
+    for (i = 0; i < tiles.length && simplePrices(); i++) {
+      var t = tiles[i], c = Format.change(t.price, t.dayStart);
+      prices.push(t.error ? { label: t.label, price: 'Price unavailable' } :
+        { label: t.label, price: t.prefix + fmt(t.price, t.decimals), change: c ? (c.up ? '+' : '\u2212') + fmt(Math.abs(c.pct), 2) + '%' : '' });
+    }
+    window.AhoySimple.draw($('simple'), {
+      time: hm(d), look: Theme.now, theme: Theme.id, way: way, move: move, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
+      weather: w ? { icon: Theme.big[w.now.icon] || icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
+      note: isStale() ? statusText() : '', prices: prices
+    });
+  }
   // Not innerWidth: phones report the width of an overflowing page there, not of the screen.
   function screenWidth() { return document.documentElement.clientWidth || window.innerWidth; }
   function layout() {
@@ -163,6 +256,7 @@
     var phone = vw < PHONE;
     Theme.cls('phone', phone);
     showCards();
+    drawSimple();
     if (phone) {
       Theme.cls('scrolls', true);
       st.width = (zooms ? PHONE_W : vw) + 'px'; st.height = 'auto';
@@ -224,6 +318,8 @@
     $('themeLabel').innerHTML = mode.charAt(0).toUpperCase() + mode.slice(1);
     walls();
     refreshPreviews();
+    drawSimple();
+    nameEdges();
   }
   function cycleTheme() {
     mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
@@ -234,6 +330,28 @@
     store('style', id);
     if (Theme.apply(id, Theme.dark)) redraw();
     markTheme();
+    nameEdges();
+  }
+  // Simple view: one theme on or back, and the other of light and dark. By arrow key or screen edge.
+  function themeAt(step) {
+    var list = Theme.list, i = 0;
+    while (list[i].id !== Theme.id) i++;
+    return list[(i + step + list.length) % list.length];
+  }
+  function stepTheme(step) { way = step; pickTheme(themeAt(step).id); way = 0; }
+  function flipMode() {
+    mode = Theme.dark ? 'light' : 'dark';
+    store('theme', mode);
+    applyTheme();
+  }
+  // What a click on each edge does, for screen readers. The next themes get their fonts ahead of time.
+  function nameEdges() {
+    if (!simple) return;
+    var other = 'Switch to ' + (Theme.dark ? 'light' : 'dark');
+    $('edgeLeft').setAttribute('aria-label', 'Previous theme: ' + themeAt(-1).name);
+    $('edgeRight').setAttribute('aria-label', 'Next theme: ' + themeAt(1).name);
+    $('edgeUp').setAttribute('aria-label', other); $('edgeDown').setAttribute('aria-label', other);
+    Theme.warm(themeAt(-1).id); Theme.warm(themeAt(1).id);
   }
   // Type and spacing changed: place the cards again and redraw what is measured.
   function redraw() {
@@ -252,6 +370,7 @@
 
   function tick() {
     var d = now();
+    syncSimple();
     var minute = d.getUTCHours() * 60 + d.getUTCMinutes();
     if (minute !== lastMinute) {
       lastMinute = minute;
@@ -339,13 +458,12 @@
     Hover.set('year', live ? { xs: [inner('cal') / 2], ys: null, w: inner('cal'), h: el.offsetHeight, whole: true, tip: function () { return tip; } } : null);
   }
 
-  function renderStatus() {
-    var el = $('status');
-    if (!lastOk) { el.innerHTML = data === null ? 'Loading' : 'Offline'; return; }
-    var t = new Date(lastOk + offset * 60000);
-    var stale = new Date().getTime() - lastOk > 3 * REFRESH;
-    el.innerHTML = (stale ? 'Offline \u00b7 last update ' : 'Updated ') + hm(t);
+  function isStale() { return lastOk ? new Date().getTime() - lastOk > 3 * REFRESH : data !== null; }
+  function statusText() {
+    if (!lastOk) return data === null ? 'Loading' : 'Offline';
+    return (isStale() ? 'Offline \u00b7 last update ' : 'Updated ') + hm(new Date(lastOk + offset * 60000));
   }
+  function renderStatus() { $('status').innerHTML = statusText(); }
 
   // ---------- icons (24 x 24, stroke) ----------
   var ICON = {
@@ -737,7 +855,7 @@
   var signinNote = { failed: 'Sign-in failed', cancelled: 'Sign-in cancelled', off: 'Sign-in is not set up' }[q.signin] || '';
   function renderAccount() {
     var a = data && data.auth, el = $('account');
-    if (!a || !a.enabled) { el.innerHTML = signinNote; return; }
+    if (!a) { el.innerHTML = signinNote; return; }
     if (a.name) {
       // The status refreshes every 5 minutes: don't take the focus away from the links.
       var custom = !a.paired && layoutKnown && !!window.AhoyCustomize, key = a.name + (custom ? '+' : '');
@@ -750,8 +868,11 @@
       if (!a.paired) $('settingsLink').onclick = function () { openSettings(); return false; };
       if (custom) $('customizeLink').onclick = function () { openCustomize(); return false; };
     } else {
-      el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a id="signInLink" href="api/auth/login">Sign in with Google</a>';
-      el.removeAttribute('data-name');
+      if (el.getAttribute('data-name') === '') return;
+      el.setAttribute('data-name', '');
+      el.innerHTML = (signinNote ? signinNote + ' \u00b7 ' : '') + '<a id="settingsLink" href="#">Settings</a>' + (a.enabled ? ' \u00b7 <a id="signInLink" href="api/auth/login">Sign in with Google</a>' : '');
+      $('settingsLink').onclick = function () { openSettings(); return false; };
+      if (!a.enabled) return;
       // Back from Google this browser has to ask for the layout again.
       $('signInLink').onclick = function () { store('layout', null); };
     }
@@ -771,7 +892,7 @@
     return { weather: 'Weather', calendar: 'Calendar', inspiration: 'Inspiration', news: data.news[0].name, reminders: ownTasks() ? 'Reminders' : data.news[1].name }[id];
   }
   function openCustomize() {
-    if (editor) return;
+    if (editor || simple) return;
     Hover.hide();
     draft = tilesNow();
     editor = window.AhoyCustomize({
@@ -952,6 +1073,7 @@
     setNote('');
     $('settingsBody').innerHTML = '<p class="small set-pad">Loading</p>';
     $('settingsClose').focus();
+    if (!signedIn()) { set = { local: true, simple: { prices: simplePrices() } }; drawSettings(); return; }
     api('GET', 'api/settings', null, function (err, j) {
       if (!settingsOpen()) return;
       if (err) { $('settingsBody').innerHTML = ''; setNote('Settings could not be loaded. Close this and try again.'); return; }
@@ -982,8 +1104,32 @@
       '<span class="th-name"><span class="th-on"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>Active</span>' + name + '</span>' +
       '<span class="srctext small">' + text + '</span></button></div>';
   }
+  // The part of Settings that everybody has.
+  function simpleSettings(first) {
+    var names = [], on = set.simple.prices;
+    for (var i = 0; i < tiles.length; i++) names.push(esc(tiles[i].label));
+    return '<h3 class="heading set-pad' + (first ? '' : ' set-next') + '">Simple view</h3><div class="set-pad set-switch">' +
+      '<button type="button" class="switch" role="switch" id="set-prices" aria-checked="' + on + '" aria-labelledby="set-prices-name"><i></i></button><span class="small" id="set-prices-name">Show prices</span></div>' +
+      '<p class="small set-pad set-text">' + (names.join(' and ') || 'Two prices') + ', small, in the bottom corners.</p>';
+  }
+  function savePrices() {
+    var on = !set.simple.prices;
+    if (!set.local) { save({ simple: { prices: on } }); return; }
+    set.simple.prices = on;
+    store('simplePrices', on ? null : '0');
+    drawSettings(); drawSimple();
+  }
   function drawSettings() {
-    var focus = document.activeElement && document.activeElement.id, p = set.previews, i, html = '<h3 class="heading set-pad">Inspiration tile</h3><div class="srcrow">';
+    var html = set.local ? '' : accountSettings();
+    var focus = document.activeElement && document.activeElement.id;
+    $('settingsBody').innerHTML = html + simpleSettings(!html);
+    $('set-prices').onclick = savePrices;
+    if (html) bindSettings();
+    sizeSettings();
+    if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus();
+  }
+  function accountSettings() {
+    var p = set.previews, i, html = '<h3 class="heading set-pad">Inspiration tile</h3><div class="srcrow">';
     html += sourceCard('photos', 'Photos', 'A beautiful new photo every day.', p.photos, 'cover') +
       sourceCard('design', 'Design', 'Curated graphic design, products and interiors.', p.design, 'cover') +
       sourceCard('mine', 'My folder', 'Images from your own Google Drive folder.', p.mine, 'contain') + '</div>';
@@ -1009,9 +1155,11 @@
     }
     html += '<h3 class="heading set-pad set-next">Reminders</h3><div class="set-pad set-row"><p class="small"><b>Google Tasks</b> \u00b7 ' + STATUS[set.tasks] + '</p>' +
       (set.tasks === 'ok' ? button('set-tasks-off', 'Disconnect') : connectButton('tasks')) + '</div>';
-    $('settingsBody').innerHTML = html;
+    return html;
+  }
+  function bindSettings() {
     var all = $('settingsBody').getElementsByTagName('button');
-    for (i = 0; i < all.length; i++) {
+    for (var i = 0; i < all.length; i++) {
       if (all[i].getAttribute('data-src')) all[i].onclick = function () { chooseSource(this.getAttribute('data-src')); };
       if (all[i].getAttribute('data-topic')) all[i].onclick = function () { save({ topic: this.getAttribute('data-topic') }); };
     }
@@ -1029,8 +1177,6 @@
         timer = setTimeout(loadFolders, 300);
       };
     }
-    sizeSettings();
-    if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus();
   }
   // As tall as its content, unless it fills the screen (phones).
   function sizeSettings() {
@@ -1054,6 +1200,7 @@
     for (k in set) next[k] = set[k];
     if (patch.source) next.source = patch.source;
     if (patch.topic) next.topic = patch.topic;
+    if (patch.simple) next.simple = patch.simple;
     set = next;
     setNote('');
     drawSettings();
@@ -1082,6 +1229,8 @@
         setNote(q[4]);
         if (settingsOpen()) drawSettings();
       } else {
+        if (!j.source) { for (var k in q[2]) if (j[k] === undefined) j[k] = q[2][k]; }     // only what was saved came back
+        simpleSaves++;                       // answers from before this are old
         if (q[3] === setBusy) { set = j; if (settingsOpen()) drawSettings(); }
         else for (var i = 0; i < setQueue.length; i++) setQueue[i][2] = j;
         load();
@@ -1213,7 +1362,7 @@
   }
 
   function load() {
-    var x = new XMLHttpRequest(), done = false, since = layoutSaves;
+    var x = new XMLHttpRequest(), done = false, since = layoutSaves, simpleSince = simpleSaves;
     var timer = setTimeout(function () { if (!done) { done = true; x.abort(); failed(); } }, 30000);
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || done) return;
@@ -1236,6 +1385,8 @@
       // For theme.js: light or dark from the first paint of the next visit.
       if (d.weather && d.weather.today && d.weather.today.sunrise) store('sun', d.weather.today.sunrise + ',' + d.weather.today.sunset);
       var signed = !!(d.auth && d.auth.name), moved = takeLayout(d.layout, signed, since);
+      takeSimple(d.simple, signed, d.auth && d.auth.paired, simpleSince);
+      sendSimple();
       if (release) release(); else if (moved && !draft) layout();
       try { render(); } catch (e) { if (window.console) console.log(e); }
       loadOthers();
@@ -1244,7 +1395,7 @@
     x.open('GET', url(), true);
     x.send(null);
   }
-  function failed() { if (data === null) data = false; renderStatus(); }
+  function failed() { if (data === null) data = false; renderStatus(); drawSimple(); }
 
   // Optional browser location (?geo=browser). The default is the IP location Netlify sees.
   function browserLocation() {
@@ -1258,16 +1409,40 @@
     }, function () {}, { timeout: 15000, maximumAge: 6 * 3600 * 1000 });
   }
 
-  // Hide the cursor when the mouse rests.
-  var idleTimer;
+  // Hide the cursor when the mouse rests, and in Simple view the buttons too.
+  var idleTimer, mouseAt = '';
+  function idle() { return /(^| )idle( |$)/.test(document.documentElement.className); }
   function wake() {
     Theme.cls('idle', false);
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { Theme.cls('idle', true); }, 4000);
+    idleTimer = setTimeout(function () { Theme.cls('idle', true); }, simple ? 3000 : 4000);
+  }
+  // Browsers also say "the mouse moved" when the page changed under it, or has just opened there.
+  function mouseMoved(e) {
+    e = e || window.event;
+    var at = e.clientX + ',' + e.clientY;
+    if (at === mouseAt) return;
+    var first = !mouseAt;
+    mouseAt = at;
+    if (!first) wake();
+  }
+  // The first tap in Simple view only brings the buttons back, also where a button is.
+  var onlyWoke = false;
+  function touched() { Theme.cls('touch', true); onlyWoke = simple && idle(); wake(); }
+  function unlessWoke(fn) {
+    return function () {
+      if (onlyWoke) { onlyWoke = false; return; }
+      fn();
+      wake();
+    };
   }
 
   // ---------- start ----------
-  $('themeBtn').onclick = cycleTheme;
+  $('themeBtn').onclick = unlessWoke(cycleTheme);
+  $('simpleBtn').onclick = unlessWoke(switchSimple);
+  $('edgeLeft').onclick = function () { stepTheme(-1); };
+  $('edgeRight').onclick = function () { stepTheme(1); };
+  $('edgeUp').onclick = $('edgeDown').onclick = flipMode;
   $('mk0').onclick = clickMarket(0);
   $('mk1').onclick = clickMarket(1);
   $('insp').onclick = nextInspiration;
@@ -1279,22 +1454,32 @@
   $('settingsClose').onclick = closeSettings;
   $('settings').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('settings')) closeSettings(); };
   $('pairClose').onclick = function () { $('pair').style.display = 'none'; return false; };
-  $('stylesBtn').onclick = openThemes;
+  $('stylesBtn').onclick = unlessWoke(openThemes);
   $('themesClose').onclick = closeThemes;
   $('themes').onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement) === $('themes')) closeThemes(); };
   $('themesBody').onscroll = showPreviews;
   document.onkeydown = function (e) {
     e = e || window.event;
     var key = e.keyCode || e.which;
+    onlyWoke = false;
+    if (simple) wake();
     if (settingsOpen()) return settingsKey(e, key);
     if (key === 84 && !e.ctrlKey && !e.metaKey && !e.altKey) cycleTheme();  // T
     else if (themesOpen()) return themesKey(e, key);
     else if (editor) return editor.key(e, key);
+    else if (simple && key === 27) { switchSimple(); return stop(e); }
+    else if (simple && key >= 37 && key <= 40 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !dialogOpen()) {
+      if (e.repeat) return stop(e);                       // holding the key would flicker
+      if (key === 37 || key === 39) stepTheme(key === 37 ? -1 : 1); else flipMode();
+      return stop(e);
+    }
   };
-  document.onmousemove = wake;
+  document.onmousemove = mouseMoved;
+  if (document.addEventListener) document.addEventListener('touchstart', touched, false);
   var resizeTimer, lastWidth = screenWidth();
   window.onresize = function () {
     // Phones resize while scrolling, when the address bar hides. Only the width matters there.
+    drawSimple();
     if (screenWidth() === lastWidth && lastWidth < PHONE) return;
     lastWidth = screenWidth();
     clearTimeout(resizeTimer);
@@ -1305,13 +1490,14 @@
     document.fonts.addEventListener('loadingdone', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { redraw(); for (var i = 0; i < previews.length; i++) if (previews[i].stage) fitPreview(previews[i]); }, 50); });
   }
   Hover.start();
+  showSimple(simple, false);
   firstLayout();
   layout();
   applyTheme();
   tick();
   load();
   browserLocation();
-  wake();
+  if (simple) Theme.cls('idle', true); else wake();
   setInterval(tick, 1000);
   setInterval(load, REFRESH);
   // Reload the whole page every 6 hours: picks up new deploys and keeps an old browser fresh.

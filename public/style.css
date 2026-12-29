@@ -246,7 +246,7 @@ svg { display: block; overflow: visible; }
 
 /* a theme's own icons: a b c are fills in three inks, l1 l2 are lines in two,
    gap, edge and cover are the colour of the card, so one shape can sit in front of another,
-   guide leader part and lens are construction lines and highlights, cast1 cast0 a long shadow that fades out */
+   k is a heavy stroke and kg the hairline around it, guide leader part and lens are construction lines and highlights, cast a long shadow that fades out */
 .art .a { fill: var(--art-1); stroke: none; }
 .art .b { fill: var(--art-2); stroke: none; }
 .art .c { fill: var(--art-3); stroke: none; }
@@ -255,12 +255,14 @@ svg { display: block; overflow: visible; }
 .art .l1 { fill: var(--sky); stroke: var(--art-1); stroke-width: 1.3; }
 .art .l2 { fill: var(--sky); stroke: var(--art-2); stroke-width: 1.3; }
 .art .dot3 { fill: var(--art-3); stroke: none; }
+.art .k, .art .kg { fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.art .k { stroke: var(--art-1); }
+.art .kg { stroke: var(--sky); }
 .art .guide { fill: none; stroke: var(--art-1); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 3 3; }
 .art .leader { fill: none; stroke: var(--art-2); stroke-width: 1.2; }
 .art .part { fill: var(--art-2); fill-opacity: .5; stroke: none; }
 .art .lens { fill: var(--sky); fill-opacity: .4; stroke: none; }
-.art .cast1 { stop-color: var(--cast); stop-opacity: 1; }
-.art .cast0 { stop-color: var(--cast); stop-opacity: 0; }
+.art .cast { fill: var(--cast); stroke: none; }
 
 /* ---------- calendar ---------- */
 #cal .heading { margin-top: 12px; }
@@ -518,3 +520,96 @@ svg { display: block; overflow: visible; }
 .phone #topbar #editBar { position: absolute; top: 34px; left: 16px; right: 12px; height: 24px; line-height: 24px; margin: 0; }
 .phone #editBar button { line-height: 24px; }
 .phone .editnote { float: right; margin: 0; }
+
+/* ---------- simple view (simple.js) ---------- */
+/* .simple on <html> shows the layer and hides the dashboard, which keeps its place and size.
+   .fading is there only while switching, .idle while the mouse rests. */
+#simple { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; color: var(--page-text); font-family: var(--simple-body); text-align: center; opacity: 0; visibility: hidden; }
+.simple #simple { opacity: 1; visibility: visible; }
+.simple.holding #simple { visibility: hidden; }
+.simple #stage > *:not(#topbar), .simple #topbar > *:not(#topbtns) { opacity: 0; visibility: hidden; }
+.fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns) { -webkit-transition: opacity .3s ease, visibility .3s; transition: opacity .3s ease, visibility .3s; }
+.simple #topbtns { -webkit-transition: opacity .4s ease; transition: opacity .4s ease; }
+.simple.idle #topbtns { opacity: 0; }
+.simple, .simple.scrolls, .simple body { height: 100%; overflow: hidden; }
+/* the hidden dashboard is often taller than the screen: cut it off there */
+.simple body { position: relative; }
+/* The two grounds are the greeting card and the weather card (.hero and .sky), from edge to edge. */
+/* .s-page holds them. While the theme changes, the page before lies on top and fades. */
+.s-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.s-day, .s-side { position: absolute; overflow: hidden; text-align: left; }
+.s-side { border: 0 solid var(--border); }
+/* one ground: the poster's shadow may cross over */
+#simple .one-ground { background: var(--sky); }
+#simple .one-ground > .s-day { overflow: visible; }
+.one-ground > .s-side { background: transparent; }
+.s-art { position: absolute; }
+/* one digit, or what is behind them. Moved by simple.js, from the top left like everything here */
+.s-piece { position: absolute; left: 0; top: 0; }
+.s-page, .s-page div { -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.s-page .s-icon { -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+.s-diff { display: inline-block; }
+.s-old .s-same { visibility: hidden; }
+/* not the digits of one width that the rest of the page uses: the poster spaces them itself */
+.s-art text { -webkit-font-feature-settings: normal; -moz-font-feature-settings: normal; font-feature-settings: normal; font-variant-numeric: normal; }
+.s-art svg, .s-icon svg { display: block; overflow: visible; }
+.s-say, .s-temp, .s-text, .s-price, .s-note { position: absolute; white-space: nowrap; }
+.s-say, .s-text, .s-temp { font-family: var(--simple-font); font-weight: var(--simple-weight); letter-spacing: var(--simple-tracking); }
+.s-say { line-height: 1.12; }
+.s-text { line-height: 1.1; }
+.s-temp { line-height: 1; color: var(--sky-number); }
+/* stands on the baseline of its line, to find out where that is */
+.s-foot { display: inline-block; width: 0; height: 0; }
+/* a disc under one letter: of no size itself, so the text runs on, and behind all of it */
+.s-say { z-index: 0; }
+.s-mark { display: inline-block; position: relative; width: 0; height: 0; }
+.s-mark svg { position: absolute; z-index: -1; display: block; }
+.s-icon { position: absolute; }
+.s-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.s-price, .s-note { line-height: 1.4; }
+.s-price.right { text-align: right; }
+.s-price b { font-weight: 400; }
+.hero .s-price, .hero .s-note { color: var(--hero-muted); }
+.sky .s-price, .sky .s-note { color: var(--sky-muted); }
+.hero .s-now { color: var(--hero-text); font-weight: var(--medium); }
+.sky .s-now { color: var(--sky-text); font-weight: var(--medium); }
+.wrap b { display: block; }
+/* the buttons are above the grounds and the edges, in the ink of the ground they are on */
+.simple #stage { z-index: 2; pointer-events: none; }
+.simple #topbtns { pointer-events: auto; }
+.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); }
+/* said again for the drawings: Safari can keep the colour of the page for them */
+.simple #topbtns .tbtn svg { stroke: var(--sky-text); }
+.simple.upright #topbtns .tbtn svg { stroke: var(--hero-text); }
+.simple.upright #topbtns .tbtn, .simple.upright #topbtns .caption { color: var(--hero-text); }
+/* the edges can be clicked. Only a faint arrow says so, when the mouse is there */
+#edges { visibility: hidden; }
+.simple #edges { visibility: visible; }
+.simple.holding #edges { visibility: hidden; }
+#edges button { position: fixed; z-index: 1; margin: 0; padding: 0; border: 0; background: transparent; color: var(--hero-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#edgeLeft, #edgeRight { top: 0; bottom: 0; width: 8%; min-width: 40px; }
+#edgeLeft { left: 0; }
+#edges #edgeRight { right: 0; color: var(--sky-text); }
+#edgeUp, #edgeDown { left: 8%; right: 8%; height: 8%; min-height: 40px; }
+#edgeUp { top: 0; }
+#edgeDown { bottom: 0; }
+.upright #edges #edgeRight { color: var(--hero-text); }
+.upright #edges #edgeDown { color: var(--sky-text); }
+#edges svg { position: absolute; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; -webkit-transition: opacity .3s ease; transition: opacity .3s ease; }
+#edgeLeft svg, #edgeRight svg { top: 50%; margin-top: -10px; }
+#edgeLeft svg { left: 12px; }
+#edgeRight svg { right: 12px; }
+#edgeUp svg, #edgeDown svg { left: 50%; margin-left: -10px; }
+#edgeUp svg { top: 12px; }
+#edgeDown svg { bottom: 12px; }
+#edges button:hover svg { opacity: .45; }
+.touch #edges button:hover svg, .idle #edges button:hover svg { opacity: 0; }
+#edges button:focus-visible { outline: 0; }
+#edges button:focus-visible svg { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, #edges svg { -webkit-transition: none; transition: none; }
+}
+/* the switch for the prices in Settings */
+.set-switch { position: relative; height: 44px; line-height: 44px; }
+.set-switch .switch { position: relative; float: right; width: 60px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-small); background: transparent; cursor: pointer; }
+.set-text { font-weight: 400; color: var(--page-muted); }

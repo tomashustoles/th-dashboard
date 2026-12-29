@@ -11,12 +11,14 @@
      fonts         files in /fonts, loaded only while the theme is active or previewed:
                    [family, file, weight, style, options]
                      ext: 1       there is a Latin Extended file too (body fonts: names, places, tasks)
+     big           weather drawings for Simple view only, where the usual ones are too light
      light, dark   colours. Required: bg surface text muted border accent success warning danger
                    chart1 (line, fill) chart2 (reference, echoes) chart3 (latest value).
                    Optional, with the default in brackets:
                      pageText pageMuted                   text outside the cards (text muted)
                      buttonText                           on filled buttons (bg)
                      hero heroText heroMuted heroAccent   the greeting card (surface text muted accent)
+                     heroArt1 heroArt2 heroArt3           the inks of the poster in Simple view, on hero (heroText heroAccent heroAccent)
                      sky skyText skyMuted skyRule         the weather card (surface text muted rule)
                      skyChart1 skyChart2 skyChart3        its graph (chart1 chart2 chart3)
                      skyNumber                            the temperature (skyText)
@@ -61,7 +63,11 @@
     borderWidth: '0', gap: 16,
     // graphs: 'line', 'blocks', 'contour', 'wall', 'guide', 'flat', 'ink', 'plot', 'dial' or 'route' (charts.js); iconSize is the weather icon and skyTop the room around it in px,
     // todayShadow a box-shadow around today in the calendar
-    chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none'
+    chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none',
+    // the time in Simple view: one of the drawings in posters.js
+    poster: 'type', simpleMarks: 0   // 1: the day on a route bullet
+    // Optional, for the words and the temperature there: simpleFont simpleWeight simpleTracking (those of
+    // the greeting) and simpleBody for the small print (fontBody)
   };
 
   function art(size, body) { return '<svg class="art" viewBox="0 0 ' + size + ' ' + size + '">' + body + '</svg>'; }
@@ -77,28 +83,66 @@
     return 'M' + n1(ax) + ' ' + n1(ay) + 'A' + n1(r1) + ' ' + n1(r1) + ' 0 ' + (a > 0 ? 1 : 0) + ' 0 ' + n1(bx) + ' ' + n1(by) + 'A' + n1(r2) + ' ' + n1(r2) + ' 0 ' + (a > d ? 1 : 0) + ' 1 ' + n1(ax) + ' ' + n1(ay) + 'z';
   }
 
-  // ---------- Brut: solid discs, arches and quarter circles, a hairline apart ----------
+  // A cloud: three circles [x, y, r] on a flat base. The outer two touch the base, so every end is round.
+  function puff(L, M, R) {
+    var B = L[1] + L[2];
+    function meet(p, q) {
+      var dx = q[0] - p[0], dy = q[1] - p[1], d = Math.sqrt(dx * dx + dy * dy), a = (p[2] * p[2] - q[2] * q[2] + d * d) / (2 * d), h = Math.sqrt(p[2] * p[2] - a * a);
+      return [p[0] + a * dx / d + h * dy / d, p[1] + a * dy / d - h * dx / d];
+    }
+    function f(v) { return Math.round(v * 100) / 100; }
+    function arc(c, large, x, y) { return 'A' + c[2] + ' ' + c[2] + ' 0 ' + (large ? 1 : 0) + ' 1 ' + f(x) + ' ' + f(y); }
+    var a = meet(L, M), b = meet(M, R);
+    return 'M' + L[0] + ' ' + B + arc(L, a[0] > L[0], a[0], a[1]) + arc(M, a[1] + b[1] > 2 * M[1], b[0], b[1]) + arc(R, b[0] < R[0], R[0], B) + 'z';
+  }
+  var PUFF = puff([28, 62, 22], [58, 46, 32], [91, 60, 24]);
+
+  // ---------- Default, in Simple view: a poster in black, white and one red ----------
+  // Red is the sun and the lightning. A cloud gets lighter towards its base, in bands.
+  function swiss() {
+    var i = {}, k, s;
+    function bands(d, y, c) {
+      var o = shape(c || 'a', d), at = y, dark = [4, 6, 8, 10], gap = [5.2, 4, 2.8, 1.6];
+      for (var q = 0; q < 4; q++) { at -= dark[q] + gap[q]; o += '<rect class="gap" x="0" y="' + n1(at) + '" width="120" height="' + gap[q] + '"/>'; }
+      return o;
+    }
+    function cloud(y) { return '<g transform="translate(0 ' + y + ')">' + bands(PUFF, 84) + '</g>'; }
+    function front(y) { return shape('edge', PUFF, 'translate(0 ' + y + ')') + cloud(y); }
+    i.clear = art(120, disc('b', 60, 60, 54));
+    i['clear-night'] = art(120, shape('a', crescent(56, 60, 52, 80, 44, 43)));
+    i.partly = art(120, disc('b', 82, 38, 34) + front(32));
+    i['partly-night'] = art(120, shape('a', crescent(84, 36, 32, 99, 27, 26)) + front(32));
+    i.cloud = art(120, cloud(10));
+    s = ''; for (k = 0; k < 6; k++) s += '<rect class="a" x="' + [30, 14, 4, 10, 22, 40][k] + '" y="' + (16 + k * 15) + '" width="' + [56, 84, 98, 106, 82, 48][k] + '" height="' + [10, 8.6, 7.2, 5.8, 4.4, 3][k] + '"/>';
+    i.fog = art(120, s);
+    s = cloud(-12); for (k = 0; k < 4; k++) s += disc('a', 23 + k * 24, 92, 4.5); i.drizzle = art(120, s);
+    s = cloud(-12); for (k = 0; k < 7; k++) s += '<rect class="a" x="' + (16 + k * 14) + '" y="82" width="4" height="' + [24, 34, 18, 30, 34, 22, 28][k] + '"/>'; i.rain = art(120, s);
+    s = cloud(-12); for (k = 0; k < 7; k++) s += disc('a', 18 + k * 14, k % 2 ? 104 : 88, 5); i.snow = art(120, s);
+    i.storm = art(120, cloud(-12) + shape('edge', 'M70 58H46L32 92H52L42 120L86 80H64z') + shape('b', 'M70 58H46L32 92H52L42 120L86 80H64z'));
+    return i;
+  }
+
+  // ---------- Brut: heavy slabs, cut like the figures ----------
   // Classes: a b c are the three inks as fills, gap is a shape in the colour of the card.
   function brut() {
     var k, sun = '', i = {};
     for (k = 0; k < 8; k++) sun += '<rect class="a" x="53" y="3" width="14" height="19" transform="rotate(' + k * 45 + ' 60 60)"/>';
-    // A cloud is a quarter circle, an arch and a quarter circle.
-    function cloud(x, y, c1, c2, c3) {
-      return '<g transform="translate(' + x + ' ' + y + ')">' + shape(c1, 'M0 28A28 28 0 0 1 28 0V28z') + shape(c2, 'M31 28V2a24 24 0 0 1 48 0V28z') + shape(c3, 'M82 28V-6A34 34 0 0 1 112 28z') + '</g>';
-    }
+    // A cloud is one slab: a bar with round ends, and an arch standing on it.
+    var SLAB = 'M23 28a23 23 0 0 1 0 -46H29V-19a27 27 0 0 1 54 0V-18H89a23 23 0 0 1 0 46z';
+    function cloud(x, y, c) { return shape(c || 'a', SLAB, 'translate(' + x + ' ' + y + ')'); }
     // The same cloud in the colour of the card and a little bigger: cuts a hairline into whatever is behind.
-    function gapCloud(x, y) { return cloud(x, y, 'edge', 'edge', 'edge') + '<g transform="translate(' + x + ' ' + y + ')"><path class="edge" d="M28 14H86V28H28z"/></g>'; }
+    function front(x, y) { return cloud(x, y, 'edge') + cloud(x, y); }
     function bars(y, c, h) { var s = ''; for (k = 0; k < 4; k++) s += shape(c, 'M' + (20 + k * 25) + ' ' + y + 'h12l-' + n1(h * 0.36) + ' ' + h + 'h-12z'); return s; }
     i.clear = art(120, sun + disc('c', 60, 60, 31));
     i['clear-night'] = art(120, shape('a', crescent(58, 62, 50, 82, 44, 42)) + disc('c', 92, 34, 9));
-    i.partly = art(120, disc('c', 78, 42, 34) + gapCloud(4, 74) + cloud(4, 74, 'a', 'a', 'a'));
-    i['partly-night'] = art(120, shape('c', crescent(84, 38, 33, 98, 27, 27)) + gapCloud(4, 74) + cloud(4, 74, 'a', 'a', 'a'));
-    i.cloud = art(120, shape('b', 'M52 84V44a26 26 0 0 1 52 0V84z') + gapCloud(4, 70) + cloud(4, 70, 'a', 'a', 'a'));
+    i.partly = art(120, disc('c', 86, 37, 33) + front(2, 84));
+    i['partly-night'] = art(120, shape('c', crescent(86, 36, 32, 100, 26, 26)) + front(2, 84));
+    i.cloud = art(120, shape('b', SLAB, 'translate(40 58) scale(.7)') + front(0, 86));
     i.fog = art(120, disc('a', 60, 60, 52) + '<rect class="gap" x="0" y="44" width="120" height="4"/><rect class="gap" x="0" y="58" width="120" height="7"/><rect class="gap" x="0" y="75" width="120" height="10"/><rect class="gap" x="0" y="94" width="120" height="13"/>');
-    i.drizzle = art(120, cloud(4, 44, 'a', 'a', 'a') + disc('c', 26, 86, 6) + disc('c', 60, 86, 6) + disc('c', 94, 86, 6) + disc('c', 43, 106, 6) + disc('c', 77, 106, 6));
-    i.rain = art(120, cloud(4, 44, 'a', 'a', 'a') + bars(80, 'c', 34));
-    i.snow = art(120, cloud(4, 44, 'a', 'a', 'a') + disc('a', 26, 88, 9) + disc('a', 60, 88, 9) + disc('a', 94, 88, 9) + disc('c', 43, 108, 9) + disc('c', 77, 108, 9));
-    i.storm = art(120, cloud(4, 44, 'b', 'a', 'b') + shape('c', 'M64 76H46L34 100H52L42 120L80 90H62L72 76z'));
+    i.drizzle = art(120, cloud(4, 46) + disc('c', 26, 86, 6) + disc('c', 60, 86, 6) + disc('c', 94, 86, 6) + disc('c', 43, 106, 6) + disc('c', 77, 106, 6));
+    i.rain = art(120, cloud(4, 46) + bars(82, 'c', 32));
+    i.snow = art(120, cloud(4, 46) + disc('a', 26, 88, 9) + disc('a', 60, 88, 9) + disc('a', 94, 88, 9) + disc('c', 43, 108, 9) + disc('c', 77, 108, 9));
+    i.storm = art(120, cloud(4, 46) + shape('edge', 'M66 62H46L34 92H52L42 119L82 82H63z') + shape('c', 'M66 62H46L34 92H52L42 119L82 82H63z'));
     i.umbrella = art(24, shape('a', 'M1 13A11 11 0 0 1 11 2v11zM13 2a11 11 0 0 1 10 11H13z') + shape('c', 'M11 15h2v4a1.5 1.5 0 0 0 3 0h2a3.5 3.5 0 0 1 -7 0z'));
     i.check = art(24, disc('a', 12, 12, 11) + shape('gap', 'M10.2 17.2L5.6 12.6L7.4 10.8L10.2 13.6L16.6 7.2L18.4 9z'));
     i.shirt = art(24, shape('a', 'M1 4L7 1.5V8L3 10zM17 1.5L23 4L21 10L17 8zM8.5 1.5a3.5 3.5 0 0 0 7 0V22h-7z'));
@@ -153,9 +197,9 @@
   // ---------- Skyline: flat shapes on top of long shadows ----------
   // Every shape is a list of points, so its shadow is one simple outline: the shape swept along a line.
   function skyline() {
-    var i = {}, k, s, V = 44, casts = 0;
+    var i = {}, k, s, V = 44;
     function arc(x, y, r, from, to, n) { var o = []; for (var q = 0; q <= n; q++) { var a = (from + (to - from) * q / n) * Math.PI / 180; o.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } return o; }
-    function round(x, y, r) { return arc(x, y, r, 0, 351, 39); }
+    function round(x, y, r) { return arc(x, y, r, 0, 356, 89); }
     function move(p, x, y, z) { var o = []; for (var q = 0; q < p.length; q++) o.push([x + p[q][0] * z, y + p[q][1] * z]); return o; }
     function poly(p) { var d = 'M'; for (var q = 0; q < p.length; q++) d += (q ? 'L' : '') + n1(p[q][0]) + ' ' + n1(p[q][1]); return d + 'z'; }
     // The sides facing down and right, joined to the same sides v further on.
@@ -171,27 +215,38 @@
       for (q = start; q <= start + n; q++) if (faces(q) && q < start + n) { if (!run.length) run.push(p[q % n]); run.push(p[(q + 1) % n]); } else end();
       return d;
     }
+    // The shadow fades with the distance from the shape: longer and longer ones lie on top of each other,
+    // each see-through enough that together they go from full to nothing in even steps.
     function tall(c, p, v) {
-      var id = 'cast' + (++casts), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (var q = 0; q < p.length; q++) { x0 = Math.min(x0, p[q][0]); y0 = Math.min(y0, p[q][1]); x1 = Math.max(x1, p[q][0]); y1 = Math.max(y1, p[q][1]); }
-      var x = (x0 + x1) / 2, y = (y0 + y1) / 2, far = v + (x1 - x0 + y1 - y0) / 5;
-      return '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + n1(x) + '" y1="' + n1(y) + '" x2="' + n1(x + far) + '" y2="' + n1(y + far) + '"><stop class="cast1" offset=".35"/><stop class="cast0" offset="1"/></linearGradient></defs>' +
-        '<path d="' + sweep(p, v) + '" fill="url(#' + id + ')" stroke="none"/>' + shape(c, poly(p));
+      var N = 22, o = '';
+      for (var q = 1; q <= N; q++) o += '<path class="cast" d="' + sweep(p, v * (N - q + 1) / N) + '" fill-opacity="' + Math.round(1000 / (N - q + 1)) / 1000 + '"/>';
+      return o + shape(c, poly(p));
     }
-    var CLOUD = arc(22, 46, 22, 90, 262, 14).concat(arc(48, 30, 28, 192, 352, 16), arc(78, 46, 22, 282, 450, 14));
+    // Three circles again: L and R stand on the base at 68, and each arc stops where the next one starts.
+    function part(c, p, q) {
+      var a = Math.atan2(p[1] - c[1], p[0] - c[0]) * 180 / Math.PI, b = Math.atan2(q[1] - c[1], q[0] - c[0]) * 180 / Math.PI;
+      if (b <= a) b += 360;
+      return arc(c[0], c[1], c[2], a, b, Math.ceil((b - a) / 4));
+    }
+    function dent(p, q) {
+      var dx = q[0] - p[0], dy = q[1] - p[1], d = Math.sqrt(dx * dx + dy * dy), a = (p[2] * p[2] - q[2] * q[2] + d * d) / (2 * d), h = Math.sqrt(p[2] * p[2] - a * a);
+      return [p[0] + a * dx / d + h * dy / d, p[1] + a * dy / d - h * dx / d];
+    }
+    var L = [20, 48, 20], M = [47, 32, 29], R = [77, 46, 22], LM = dent(L, M), MR = dent(M, R);
+    var CLOUD = part(L, [20, 68], LM).concat(part(M, LM, MR), part(R, MR, [77, 68]));
     var BOLT = [[24, 0], [2, 34], [17, 34], [9, 62], [38, 22], [22, 22], [32, 0]];
-    function moon(x, y, z) { return move(arc(0, 0, 38, 24, 246, 30).concat(arc(17, -15, 31, 208, 62, 24)), x, y, z); }
+    function moon(x, y, z) { return move(arc(0, 0, 38, 24, 246, 56).concat(arc(17, -15, 31, 208, 62, 37)), x, y, z); }
     function cloud(x, y, z, v) { return tall('a', move(CLOUD, x, y, z), v); }
     function rod(x, y, h) { return [[x, y], [x + 7, y], [x + 7, y + h], [x, y + h]]; }
     i.clear = art(120, tall('b', round(42, 42, 38), V));
     i['clear-night'] = art(120, tall('a', moon(42, 44, 1), V) + tall('b', round(82, 18, 7), 26));
     i.partly = art(120, tall('b', round(66, 30, 28), 40) + cloud(-2, 26, 0.86, 36));
     i['partly-night'] = art(120, tall('b', moon(66, 32, 0.78), 40) + cloud(-2, 26, 0.86, 36));
-    i.cloud = art(120, cloud(34, -2, 0.6, 32) + cloud(-2, 20, 0.92, 38));
-    s = ''; for (k = 0; k < 4; k++) { var L = [[14, 58], [0, 84], [22, 66], [6, 50]][k]; s += tall(k === 1 ? 'a' : 'b', [[L[0], 6 + k * 23], [L[0] + L[1], 6 + k * 23], [L[0] + L[1], 16 + k * 23], [L[0], 16 + k * 23]], 26); }
+    i.cloud = art(120, cloud(0, 8, 0.98, 40));
+    s = ''; for (k = 0; k < 4; k++) { var row = [[14, 58], [0, 84], [22, 66], [6, 50]][k]; s += tall('a', [[row[0], 6 + k * 23], [row[0] + row[1], 6 + k * 23], [row[0] + row[1], 16 + k * 23], [row[0], 16 + k * 23]], 26); }
     i.fog = art(120, s);
-    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 3; k++) s += tall('b', round(17 + k * 27, 80 + (k % 2) * 10, 5), 14); i.drizzle = art(120, s);
-    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 4; k++) s += tall('b', rod(10 + k * 21, 72 + (k % 2) * 9, 20), 16); i.rain = art(120, s);
+    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 3; k++) s += tall('a', round(17 + k * 27, 80 + (k % 2) * 10, 5), 14); i.drizzle = art(120, s);
+    s = cloud(0, -2, 0.88, 26); for (k = 0; k < 4; k++) s += tall('a', rod(10 + k * 21, 72 + (k % 2) * 9, 20), 16); i.rain = art(120, s);
     s = cloud(0, -2, 0.88, 26); for (k = 0; k < 3; k++) s += tall('a', arc(17 + k * 27, 82 + (k % 2) * 12, 9, 0, 315, 7), 14); i.snow = art(120, s);
     i.storm = art(120, cloud(0, -2, 0.88, 30) + tall('b', move(BOLT, 28, 48, 1.02), 26));
     i.umbrella = art(24, shape('a', 'M1 13a11 11 0 0 1 22 0z') + shape('b', 'M11 13h2v6a1.5 1.5 0 0 0 3 0h2a3.5 3.5 0 0 1 -7 0z'));
@@ -208,7 +263,7 @@
     // A line that ends in a dot, like a label pointing at a part.
     function leader(x1, y1, x2, y2, r) { return shape('leader', 'M' + n1(x1) + ' ' + n1(y1) + 'L' + n1(x2) + ' ' + n1(y2)) + disc('b', x2, y2, r || 3); }
     function across(y) { return 'M-6 ' + y + 'H126'; }
-    var CLOUD = 'M26 84a23 23 0 0 1 -1 -46a32 32 0 0 1 60 -4a25.5 25.5 0 0 1 10 50z';
+    var CLOUD = PUFF;
     function cloud(y, body) {
       return '<g transform="translate(0 ' + y + ')">' + (body || '') + shape('a', CLOUD) + '</g>';
     }
@@ -258,7 +313,7 @@
   function crescentMoon(x, y, r) { return shape('b', crescent(x, y, r, x + r * 0.42, y - r * 0.3, r * 0.82)); }
   function at(d) { return function (y, c) { return shape(c, d, 'translate(0 ' + y + ')'); }; }
 
-  var CLOUD = at('M27 74a23 23 0 0 1 -2 -46a32 32 0 0 1 60 -4a25 25 0 0 1 8 50z');
+  var CLOUD = at(puff([28, 52, 22], [58, 36, 32], [91, 50, 24]));
   // Rain is a row of round holes, like the front of a radio.
   function braun() {
     return solid({
@@ -266,12 +321,12 @@
       drop: function (x, y, big) { var t = ''; for (var q = 0; q < (big ? 3 : 1); q++) t += disc('c', x, y - 6 + q * 11, 3.6); return t; }
     });
   }
-  // Circle, square and triangle only. Lightning is two triangles.
+  // Circle, square and triangle only. A cloud is a circle on a bar with round ends, lightning two triangles.
   function bauhaus() {
     return solid({
       round: 0, bolt: 'M64 62V94H36zM56 88H84L56 120z', sun: sunDisc,
       moon: function (x, y, r) { return shape('b', 'M' + (x + r / 2) + ' ' + (y - r) + 'a' + r + ' ' + r + ' 0 0 0 0 ' + 2 * r + 'z'); },
-      cloud: at('M4 74V60a22 22 0 0 1 24 -22a34 34 0 0 1 66 0H94a22 22 0 0 1 22 22V74z'),
+      cloud: at('M26 74a22 22 0 0 1 0 -44H30.29A28 28 0 0 1 85.71 30H94a22 22 0 0 1 0 44z'),
       drop: function (x, y, big) { return '<rect class="c" x="' + (x - 5) + '" y="' + (y - 10) + '" width="10" height="' + (big ? 24 : 10) + '"/>'; }
     });
   }
@@ -300,20 +355,110 @@
     return i;
   }
 
+  // In Simple view: the same words built like modern Japanese lettering. Bars and quarter circles of one
+  // thickness fill a block, a hairline apart, and the sun in a character is a red disc.
+  function lettering() {
+    var i = {}, G = 1.5, out;
+    function s(d, t) { out += '<path class="kg" stroke-width="' + n1(t + 2 * G) + '" d="' + d + '"/><path class="k" stroke-width="' + t + '" d="' + d + '"/>'; }
+    function h(x1, x2, y, t) { s('M' + n1(x1) + ' ' + n1(y) + 'H' + n1(x2), t); }
+    function v(x, y1, y2, t) { s('M' + n1(x) + ' ' + n1(y1) + 'V' + n1(y2), t); }
+    function dot(x, y, r) { out += disc('gap', x, y, r + G) + disc('b', x, y, r); }
+    function q(r, sweep, x, y) { return 'A' + n1(r) + ' ' + n1(r) + ' 0 0 ' + sweep + ' ' + n1(x) + ' ' + n1(y); }
+    // An open frame: up the left, over the top, down the right.
+    function gate(x, y, w, b, t, r) { return 'M' + n1(x + t / 2) + ' ' + n1(b) + 'V' + n1(y + t / 2 + r) + q(r, 1, x + t / 2 + r, y + t / 2) + 'H' + n1(x + w - t / 2 - r) + q(r, 1, x + w - t / 2, y + t / 2 + r) + 'V' + n1(b); }
+    // 日, with the sun itself inside
+    function sun(x, y, w, b, t) {
+      var m = (y + b) / 2;
+      h(x + t, x + w - t, m, t);
+      s('M' + n1(x + t / 2) + ' ' + n1(m) + 'V' + n1(y + t * 1.5) + q(t, 1, x + t * 1.5, y + t / 2) + 'H' + n1(x + w - t * 1.5) + q(t, 1, x + w - t / 2, y + t * 1.5) + 'V' + n1(b - t / 2) + 'H' + n1(x + t / 2) + 'V' + n1(m), t);
+      dot(x + w / 2, m, Math.min(w, b - y) / 2 - t - G);
+    }
+    // 雨 on top of another character, or alone when it is tall: then the drops are discs of ink.
+    function rain(x, y, w, b, t, alone) {
+      var c = x + w / 2, y2 = y + t + 2 * G + (alone ? 5 : 0), k, side, in1 = x + t + 2.2 * G, in2 = c - t / 2 - 2.2 * G, top = y2 + t, rows = [0.33, 0.8];
+      s(gate(x, y2, w, b, t, t * 1.1), t);
+      for (k = 0; k < 2; k++) for (side = 0; side < 2; side++) {
+        var yy = top + (b - top) * rows[k], from = side ? 2 * c - in2 : in1, to = side ? 2 * c - in1 : in2;
+        if (alone) { var R = Math.min((to - from) / 2, 8.5); out += disc('a', (from + to) / 2, top + (b - top) * [0.27, 0.73][k], R); }
+        else h(from, to, yy, t * 0.74);
+      }
+      v(c, y + t / 2, b, t);
+      h(x + w * 0.07, x + w * 0.93, y + t / 2, t);
+    }
+    // 月, also the lower half of 青
+    function moon(x, y, w, b, t) {
+      var m = b - y, r = Math.min(w * 0.3, m * 0.3);
+      h(x + t, x + w - t, y + t + (m - t) * 0.27, t); h(x + t, x + w - t, y + t + (m - t) * 0.62, t);
+      s('M' + n1(x) + ' ' + n1(b - t / 2) + q(t * 0.8, 0, x + t * 0.5 + 0.1, b - t * 1.4) + 'V' + n1(y + t / 2 + r) + q(r, 1, x + t / 2 + r, y + t / 2) + 'H' + n1(x + w - t / 2 - r) + q(r, 1, x + w - t / 2, y + t / 2 + r) + 'V' + n1(b), t);
+    }
+    var CHAR = {
+      sunny: function (x, w) {
+        var a = w * 0.38, X = x + a + 2.5 * G, W = w - a - 2.5 * G, t = w < 100 ? 7.4 : 9, c = X + W / 2;
+        sun(x, 10, a, 90, t);
+        moon(X + W * 0.09, 47, W * 0.82, 100, t);
+        h(X + W * 0.06, X + W * 0.94, 9.5, t); h(X + W * 0.13, X + W * 0.87, 23, t); h(X, X + W, 36.5, t); v(c, 0, 36.5 + t / 2, t);
+      },
+      cloudy: function (x, w) {
+        var t = 7.4;
+        sun(x + w * 0.12, 0, w * 0.76, 31, t);
+        rain(x, 32.5, w, 65, t);
+        // 云
+        s('M' + n1(x + w * 0.4) + ' 84' + q(10, 1, x + w * 0.4 - 10, 94) + 'V96.3H' + n1(x + w * 0.7), t);
+        s('M' + n1(x + w * 0.66) + ' 86' + q(14, 1, x + w * 0.66 + 14, 100), t);
+        h(x + w * 0.12, x + w * 0.88, 70.2, t); h(x, x + w, 81.4, t);
+      },
+      rain: function (x, w) { rain(x, 0, w, 100, 11, true); },
+      snow: function (x, w) { var t = 9.5; rain(x, 0, w, 52, t); s('M' + n1(x + w * 0.08) + ' 60.5H' + n1(x + w * 0.9 - 9) + q(9, 1, x + w * 0.9, 69.5) + 'V100', t); h(x + w * 0.13, x + w * 0.9 - t / 2, 77.8, t); h(x + w * 0.04, x + w * 0.9 + t / 2, 95.2, t); },
+      thunder: function (x, w) { var t = 9.5, c = x + w / 2, l = x + w * 0.08 + t / 2, r = x + w * 0.92 - t / 2; rain(x, 0, w, 50, t); h(l, r, 75.5, t); v(c, 58, 95, t); s('M' + n1(l) + ' 75V65' + q(8, 1, l + 8, 57) + 'H' + n1(r - 8) + q(8, 1, r, 65) + 'V95.2H' + n1(l) + 'V75', t); },
+      moon: function (x, w) { moon(x + w * 0.1, 0, w * 0.8, 100, 12); },
+      small: function (x, w) {
+        var t = 12, c = x + w / 2;
+        s('M' + n1(x + t / 2) + ' 78V' + 48 + q(16, 1, x + t / 2 + 16, 32), t);
+        s('M' + n1(x + w - t / 2) + ' 78V' + 48 + q(16, 0, x + w - t / 2 - 16, 32), t);
+        s('M' + n1(c) + ' 0V84' + q(10, 1, c - 10, 94) + 'H' + n1(c - 20), t);
+      },
+      fog: function (x, w) {
+        var t = 6.4, a = w * 0.44, X = x + a + 2.5 * G, W = w - a - 2.5 * G, c = x + a * 0.52;
+        rain(x, 0, w, 39, t);
+        // 矛
+        h(x + 2, x + a - 7, 45.2, t); s('M' + n1(x + a - 7) + ' 42Q' + n1(x + a - 8) + ' 54 ' + n1(x + a * 0.46) + ' 60', t);
+        s('M' + n1(c) + ' 66V90' + q(6, 1, c - 6, 96.8) + 'H' + n1(x + 5), t);
+        s('M' + n1(x + a * 0.42) + ' 72' + q(20, 1, x + 1, 87), t);
+        h(x, x + a, 66, t); s('M' + n1(x + a - t / 2) + ' 66V77', t);
+        // 務, right half
+        s('M' + n1(X + W * 0.34) + ' 42' + q(18, 1, X + 2, 55), t);
+        h(X + W * 0.26, X + W * 0.84, 48.5, t);
+        s('M' + n1(X + W * 0.8) + ' 45.3Q' + n1(X + W * 0.7) + ' 65 ' + n1(X) + ' 70.5', t);
+        s('M' + n1(X + W * 0.28) + ' 54Q' + n1(X + W * 0.46) + ' 67 ' + n1(X + W) + ' 70.5', t);
+        s('M' + n1(X + W * 0.42) + ' 72V80' + q(17, 1, X + 3, 98), t);
+        s('M' + n1(X + 3) + ' 79.5H' + n1(X + W - 9) + q(6, 1, X + W - 3.4, 85.5) + 'V91' + q(6, 1, X + W - 9.4, 96.8) + 'H' + n1(X + W * 0.62), t);
+      }
+    };
+    function word(a, b) {
+      out = '';
+      CHAR[a](0, b ? 82 : 116);
+      if (b) CHAR[b](87, 82);
+      return '<svg class="art" data-whole="' + (b ? 169 : 116) + ' 100" viewBox="0 0 ' + (b ? 169 : 116) + ' 100">' + out + '</svg>';
+    }
+    i.clear = word('sunny'); i['clear-night'] = word('moon'); i.partly = word('sunny', 'cloudy'); i['partly-night'] = word('moon', 'cloudy');
+    i.cloud = word('cloudy'); i.fog = word('fog'); i.drizzle = word('small', 'rain'); i.rain = word('rain'); i.snow = word('snow'); i.storm = word('thunder', 'rain');
+    return i;
+  }
+
   // ---------- Terminal: pixels ----------
   // Rows of pixels from top to bottom: # o x are the three inks.
   function terminal() {
     var i = {}, k, BITS = {
       clear: '.......oo......./.......oo......./..o..........o../...o...oo...o.../.....oooooo...../....oooooooo..../....oooooooo..../oo.oooooooooo.oo/oo.oooooooooo.oo/....oooooooo..../....oooooooo..../.....oooooo...../...o...oo...o.../..o..........o../.......oo......./.......oo.......',
       'clear-night': '.......o......../....ooo........./...ooo........../..oooo........../.oooo.........../.oooo.........../.oooo.........../oooooo........../oooooo........../.oooooo........./.ooooooo......../.ooooooooo....o./..oooooooooooo../...oooooooooo.../....oooooooo..../.......oo.......',
-      partly: '.........oooo.../........oooooo../.......oooooooo./.......oooooooo./.......oooooooo./.......oooooooo./.......oooooooo./..........oooo../.....####..oo.../....######....../...########.##../.##############./################/################/.##############./................',
-      'partly-night': '.........o....../........oo....../.......oo......./......ooo......./......oooo....../......oooo....../.......oooo...../..........ooooo./.....####..ooo../....######....../...########.##../.##############./################/################/.##############./................',
-      cloud: '................/................/................/................/................/.....####......./....######....../...########.##../.##############./################/################/.##############./................/................/................/................',
+      partly: '.........oooo.../........oooooo../.......oooooooo./.......oooooooo./.......oooooooo./.......oooooooo./.......oooooooo./..........oooo../.....#####.oo.../....#######...../..##########..../.#############../################/################/.##############./................',
+      'partly-night': '.........o....../........oo....../.......oo......./......ooo......./......oooo....../......oooo....../.......oooo...../..........ooooo./.....#####.ooo../....#######...../..##########..../.#############../################/################/.##############./................',
+      cloud: '................/................/................/................/................/.....#####....../....#######...../..##########..../.#############../################/################/.##############./................/................/................/................',
       fog: '................/................/................/..###########.../................/#############.../................/...#############/................/.##########...../................/....#########.../................/................/................/................',
-      drizzle: '................/.....####......./....######....../...########.##../.##############./################/################/.##############./................/................/...x....x....x../................/.....x....x...../................/................/................',
-      rain: '................/.....####......./....######....../...########.##../.##############./################/################/.##############./................/..x.......x...../..x.......x...../..x...x...x..x../..x...x...x..x../......x......x../......x......x../................',
-      snow: '................/.....####......./....######....../...########.##../.##############./################/################/.##############./................/................/..xx....xx...xx./..xx....xx...xx./................/.....xx....xx.../.....xx....xx.../................',
-      storm: '................/.....####......./....######....../...########.##../.##############./################/################/.########o#####./........oo....../.......oo......./......ooooo...../........oo....../.......oo......./......oo......../......o........./................',
+      drizzle: '................/.....#####....../....#######...../..##########..../.#############../################/################/.##############./................/................/...x....x....x../................/.....x....x...../................/................/................',
+      rain: '................/.....#####....../....#######...../..##########..../.#############../################/################/.##############./................/..x.......x...../..x.......x...../..x...x...x..x../..x...x...x..x../......x......x../......x......x../................',
+      snow: '................/.....#####....../....#######...../..##########..../.#############../################/################/.##############./................/................/..xx....xx...xx./..xx....xx...xx./................/.....xx....xx.../.....xx....xx.../................',
+      storm: '................/.....#####....../....#######...../..##########..../.#############../################/################/.########o#####./........oo....../.......oo......./......ooooo...../........oo....../.......oo......./......oo......../......o........./................',
       umbrella: '....xxxx..../..xxxxxxxx../.xxxxxxxxxx./xxxxxxxxxxxx/xxxxxxxxxxxx/.....##...../.....##...../.....##...../.....##...../.....##..##./.....######./......####..',
       check: '............/..........xx/.........xxx/........xxx./.......xxx../xx....xxx.../xxx..xxx..../.xxxxxxx..../..xxxxx...../...xxx....../....x......./............',
       shirt: '..##....##../.####..####./############/############/##.######.##/...######.../...######.../...######.../...######.../...######.../...######.../............'
@@ -335,7 +480,7 @@
   // ---------- Metro: subway signs ----------
   // The weather on route bullets: a circle for local, a diamond for express, which is the storm.
   function metro() {
-    var i = {}, k, s, CLOUD = 'M26 84a23 23 0 0 1 -1 -46a32 32 0 0 1 60 -4a25.5 25.5 0 0 1 10 50z';
+    var i = {}, k, s, CLOUD = PUFF;
     function bullet(c) { return disc(c, 60, 60, 58); }
     function put(c, d, x, y, z) { return shape(c, d, 'translate(' + x + ' ' + y + ') scale(' + z + ')'); }
     function bar(c, x, y, w, h) { return '<rect class="' + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; }
@@ -345,7 +490,7 @@
     i['clear-night'] = art(120, bullet('c') + shape('a', crescent(56, 62, 36, 74, 50, 31)));
     i.partly = art(120, disc('b', 74, 46, 46) + sun(80, 38, 0.72) + put('edge', CLOUD, 0, 44, 0.8) + put('a', CLOUD, 0, 44, 0.8));
     i['partly-night'] = art(120, disc('c', 74, 46, 46) + shape('b', crescent(80, 36, 24, 92, 28, 21)) + put('edge', CLOUD, 0, 44, 0.8) + put('a', CLOUD, 0, 44, 0.8));
-    i.cloud = art(120, bullet('a') + put('gap', CLOUD, 16, 20, 0.73));
+    i.cloud = art(120, bullet('a') + put('gap', CLOUD, 16, 23, 0.73));
     s = bullet('a'); for (k = 0; k < 4; k++) s += bar('gap', [34, 22, 30, 40][k], 32 + k * 16, [44, 70, 66, 40][k], 8);
     i.fog = art(120, s);
     s = falling(); for (k = 0; k < 3; k++) s += disc('a', 40 + k * 20, k % 2 ? 86 : 76, 4.5); i.drizzle = art(120, s);
@@ -370,6 +515,9 @@
   var BRUT_FONTS = [['Archivo', 'archivo-400', 400, 'normal', { ext: 1 }], ['Archivo', 'archivo-700', 700, 'normal', { ext: 1 }], ['Archivo', 'archivo-800', 800, 'normal']];
   var BRUT_ICONS = brut();
 
+  // A look shared by two themes, with its own poster in Simple view.
+  function poster(look, name) { var l = { poster: name }; for (var k in look) l[k] = look[k]; return l; }
+
   // Shared by Vermilion and Carbon.
   var VERMILION_ICONS = vermilion();
   var VERMILION_LOOK = {
@@ -382,7 +530,7 @@
 
   window.AHOY_THEMES = [
     {
-      id: 'default', name: 'Default',
+      id: 'default', name: 'Default', big: swiss(),
       light: {
         bg: '#FFFFFF', surface: '#F2F2F2', text: '#0A0A0A', muted: '#6B6B6B', border: '#E0E0E0', accent: '#D7261E',
         success: '#0E9F7E', warning: '#8A5200', danger: '#D7261E', chart1: '#0A0A0A', chart2: '#BDBDBD', chart3: '#0A0A0A',
@@ -398,12 +546,12 @@
     },
     {
       id: 'brut', name: 'Brut',
-      look: BRUT_LOOK, fonts: BRUT_FONTS, icons: BRUT_ICONS,
+      look: poster(BRUT_LOOK, 'block'), fonts: BRUT_FONTS, icons: BRUT_ICONS,
       light: {
         bg: '#F1E9C6', surface: '#FAF5DF', text: '#191714', muted: '#5E5742', border: '#191714', accent: '#BE2717',
         success: '#2F6B3A', warning: '#8F4A08', danger: '#BE2717', chart1: '#2C47DE', chart2: '#FF3300', chart3: '#191714',
         price1: '#2C47DE', price2: '#35898A', priceChart1: '#2C47DE', priceChart2: '#35898A',
-        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33',
+        hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33', heroArt2: '#6A80F7',
         sky: '#CB2C1D', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#E4715F', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#F0A08F', skyChart3: '#191714',
         art1: '#FFF6D9', art2: '#191714', art3: '#FFB62D', rule: '#DCD2A8', active: '#D73324', activeText: '#FFFFFF'
       },
@@ -411,19 +559,19 @@
         bg: '#0E0D0B', surface: '#1D1B17', text: '#F1E9C6', muted: '#A59D83', border: '#F1E9C6', accent: '#FF7A5C',
         success: '#8CCB92', warning: '#FFB62D', danger: '#FF7A5C', chart1: '#6A80F7', chart2: '#FF5A33', chart3: '#F1E9C6',
         price1: '#6A80F7', price2: '#61C9C8', priceChart1: '#6A80F7', priceChart2: '#61C9C8',
-        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33',
+        hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33', heroArt2: '#6A80F7',
         sky: '#BF2A1C', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#D85C4B', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#E89584', skyChart3: '#0E0D0B',
         art1: '#FFF6D9', art2: '#0E0D0B', art3: '#FFB62D', rule: '#39352C', active: '#FFB62D', activeText: '#0E0D0B'
       }
     },
     {
       id: 'brut-pop', name: 'Brut Pop',
-      look: BRUT_LOOK, fonts: BRUT_FONTS, icons: BRUT_ICONS,
+      look: poster(BRUT_LOOK, 'blocks'), fonts: BRUT_FONTS, icons: BRUT_ICONS,
       // One solid colour per card: red greeting, blue weather, yellow and teal prices, black news.
       light: {
         bg: '#F2F2F7', surface: '#FFFFFF', text: '#000000', muted: '#464168', border: '#000000', accent: '#DE2C00',
         success: '#0B6B3A', warning: '#8A5200', danger: '#DE2C00', chart1: '#000000', chart2: '#DE2C00', chart3: '#2C47DE',
-        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33',
+        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33', heroArt3: '#000000',
         sky: '#2C47DE', skyText: '#FFFFFF', skyMuted: '#DDE2FF', skyRule: '#6A80F7', skyChart1: '#FFFFFF', skyChart2: '#6A80F7', skyChart3: '#FFCC33',
         art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', rule: '#DCDCE4', active: '#DE2C00', activeText: '#FFFFFF',
         market1: '#FFBF00', market2: '#61C9C8', marketText: '#000000', marketMuted: '#191439', priceChart1: '#000000', priceChart2: '#000000', marketChart2: '#A61E00', marketChart3: '#2C47DE', marketUp: '#0B5C32', marketDown: '#A61E00',
@@ -432,7 +580,7 @@
       dark: {
         bg: '#000000', surface: '#1C1C1C', text: '#FFFFFF', muted: '#B3B3B3', border: '#FFFFFF', accent: '#FF7452',
         success: '#61C9C8', warning: '#FFCC33', danger: '#FF7452', chart1: '#FFFFFF', chart2: '#FF7452', chart3: '#FFCC33',
-        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33',
+        hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33', heroArt3: '#000000',
         sky: '#2C47DE', skyText: '#FFFFFF', skyMuted: '#DDE2FF', skyRule: '#6A80F7', skyChart1: '#FFFFFF', skyChart2: '#6A80F7', skyChart3: '#FFCC33',
         art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', rule: '#474747', active: '#FFCC33', activeText: '#000000',
         market1: '#FFBF00', market2: '#61C9C8', marketText: '#000000', marketMuted: '#191439', priceChart1: '#000000', priceChart2: '#000000', marketChart2: '#A61E00', marketChart3: '#2C47DE', marketUp: '#0B5C32', marketDown: '#A61E00'
@@ -441,6 +589,8 @@
     {
       id: 'echo', name: 'Echo',
       look: {
+        // in Simple view a plain sans, so only the time has the lines
+        poster: 'lines', simpleFont: SYSTEM, simpleBody: SYSTEM, simpleWeight: 400, simpleTracking: '-0.035em',
         fontBody: 'Poppins, "Century Gothic", Futura, sans-serif', fontDisplay: 'Poppins, "Century Gothic", Futura, sans-serif', fontNumber: 'Poppins, "Century Gothic", Futura, sans-serif', fontBrand: 'Poppins, "Century Gothic", Futura, sans-serif',
         displaySize: 57, displayLine: 66, displayWeight: 300, displayTracking: '-0.03em', headingWeight: 400, headingTracking: '-0.01em',
         priceSize: 52, priceWeight: 300, priceTracking: '-0.02em', tempSize: 120, tempWeight: 300, tempTracking: '-0.04em',
@@ -463,6 +613,7 @@
     {
       id: 'skyline', name: 'Skyline',
       look: {
+        poster: 'roof',
         fontDisplay: '"Barlow Condensed", "Arial Narrow", sans-serif', fontNumber: '"Barlow Condensed", "Arial Narrow", sans-serif', fontBrand: '"Barlow Condensed", "Arial Narrow", sans-serif',
         displaySize: 74, displayLine: 74, displayWeight: 600, displayTracking: '-0.015em', headingWeight: 600, headingTracking: '-0.005em',
         priceSize: 56, priceWeight: 600, priceTracking: '-0.01em', tempSize: 132, tempWeight: 600, tempTracking: '-0.03em',
@@ -487,7 +638,7 @@
     },
     {
       id: 'vermilion', name: 'Vermilion',
-      look: VERMILION_LOOK,
+      look: poster(VERMILION_LOOK, 'guides'),
       icons: VERMILION_ICONS,
       light: {
         bg: '#EE3B22', surface: '#EE3B22', text: '#000000', muted: '#240700', border: '#9E1C0B', accent: '#FFFFFF',
@@ -503,7 +654,7 @@
     {
       id: 'carbon', name: 'Carbon',
       // Vermilion in black and white.
-      look: VERMILION_LOOK,
+      look: poster(VERMILION_LOOK, 'guides'),
       icons: VERMILION_ICONS,
       light: {
         bg: '#FFFFFF', surface: '#FFFFFF', text: '#000000', muted: '#595959', border: '#000000', accent: '#767676',
@@ -519,8 +670,8 @@
     {
       id: 'bauhaus', name: 'Bauhaus',
       look: {
-        // Herbert Bayer's rule: no capitals. Black, white and the three primary colours, no tints
-        displayCase: 'lowercase',
+        poster: 'shapes',
+        // black, white and the three primary colours, no tints
         fontBody: 'Jost, Futura, "Century Gothic", sans-serif', fontDisplay: 'Jost, Futura, "Century Gothic", sans-serif', fontNumber: 'Jost, Futura, "Century Gothic", sans-serif', fontBrand: 'Jost, Futura, "Century Gothic", sans-serif',
         displaySize: 60, displayLine: 64, displayWeight: 700, displayTracking: '-0.03em', headingWeight: 700, headingTracking: '-0.01em',
         priceSize: 52, priceWeight: 700, priceTracking: '-0.03em', tempSize: 128, tempWeight: 700, tempTracking: '-0.05em',
@@ -533,14 +684,14 @@
       light: {
         bg: '#DEDCD6', surface: '#F6F5F1', text: '#141414', muted: '#5C5A55', border: '#C9C6BE', accent: '#C8201A',
         success: '#1F7A45', warning: '#8A5200', danger: '#C8201A', chart1: '#141414', chart2: '#F5B700', chart3: '#D3251D',
-        hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A',
+        hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A', heroArt3: '#F0483A',
         sky: '#F5B700', skyText: '#141414', skyMuted: '#3A2E05', skyRule: '#141414', skyChart1: '#141414', skyChart2: '#1B479B', skyChart3: '#C21D17',
         art1: '#141414', art2: '#C21D17', art3: '#1B479B', rule: '#141414', active: '#C8201A', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#0B0B0B', surface: '#1B1B1B', text: '#F3F0E8', muted: '#A5A198', border: '#3A3936', accent: '#FFC61A',
         success: '#6CCB8E', warning: '#FFC61A', danger: '#FF6A55', chart1: '#F3F0E8', chart2: '#1B479B', chart3: '#F0483A',
-        hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A',
+        hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A', heroArt3: '#F0483A',
         skyChart1: '#F5B700', skyChart2: '#1B479B', skyChart3: '#F0483A',
         art1: '#F3F0E8', art2: '#F5B700', art3: '#4C82E6', rule: '#6A6862', active: '#F5B700', activeText: '#141414'
       }
@@ -548,6 +699,7 @@
     {
       id: 'japan', name: 'Japan',
       look: {
+        poster: 'joints', simpleFont: '"Archivo Wide", Archivo, "Arial Black", sans-serif', simpleWeight: 800, simpleTracking: '-0.03em',
         fontDisplay: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontNumber: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontBrand: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif',
         displaySize: 60, displayLine: 70, displayWeight: 800, displayTracking: '-0.03em', headingWeight: 800, headingTracking: '-0.01em',
         priceSize: 50, priceWeight: 800, priceTracking: '-0.03em', tempSize: 116, tempWeight: 800, tempTracking: '-0.05em',
@@ -555,22 +707,24 @@
         radius: '0', radiusSmall: '0', radiusField: '0', radiusPill: '0', gap: 10,
         chart: 'ink', iconSize: 132, skyTop: 172
       },
-      fonts: [['Shippori Mincho B1', 'shippori-mincho-b1-800', 800, 'normal']],
-      icons: japan(),
+      fonts: [['Shippori Mincho B1', 'shippori-mincho-b1-800', 800, 'normal'], ['Archivo Wide', 'archivo-wide-800', 800, 'normal']],
+      icons: japan(), big: lettering(),
       light: {
         bg: '#ECEAE5', surface: '#FFFFFF', text: '#111111', muted: '#63605A', border: '#D9D6CF', accent: '#C8161D',
         success: '#111111', warning: '#8A5200', danger: '#C8161D', chart1: '#111111', chart2: '#B9B5AC', chart3: '#D7141C',
-        art1: '#111111', art2: '#D7141C', art3: '#111111', active: '#C8161D', activeText: '#FFFFFF'
+        art1: '#111111', art2: '#D7141C', art3: '#111111', heroArt3: '#D7141C', active: '#C8161D', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#000000', surface: '#151413', text: '#F6F3EC', muted: '#A5A098', border: '#383632', accent: '#FF5A50',
         success: '#F6F3EC', warning: '#F2C071', danger: '#FF5A50', chart1: '#F6F3EC', chart2: '#4A4741', chart3: '#E8262C',
-        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', active: '#D01F25', activeText: '#FFFFFF'
+        art1: '#F6F3EC', art2: '#E8262C', art3: '#F6F3EC', heroArt3: '#E8262C', active: '#D01F25', activeText: '#FFFFFF'
       }
     },
     {
       id: 'metro', name: 'NYC Metro',
       look: {
+        // the day on a route bullet, the time in the plain type of the signs
+        poster: 'plain', simpleMarks: 1,
         // the subway's own Helvetica, white on black. Arial is closer to it than Inter
         fontBody: HELVETICA, fontDisplay: HELVETICA, fontNumber: HELVETICA, fontBrand: HELVETICA,
         displaySize: 60, displayLine: 62, displayTracking: '-0.035em', headingTracking: '-0.02em',
@@ -598,6 +752,7 @@
     {
       id: 'terminal', name: 'Terminal',
       look: {
+        poster: 'pixels',
         fontBody: '"JetBrains Mono", Menlo, Consolas, monospace', fontDisplay: '"JetBrains Mono", Menlo, Consolas, monospace', fontNumber: '"JetBrains Mono", Menlo, Consolas, monospace', fontBrand: '"JetBrains Mono", Menlo, Consolas, monospace',
         displaySize: 44, displayLine: 60, displayWeight: 400, displayTracking: '-0.03em', headingWeight: 700, headingTracking: '-0.03em',
         priceSize: 44, priceWeight: 400, priceTracking: '-0.04em', tempSize: 104, tempTracking: '-0.08em',
@@ -610,17 +765,18 @@
       light: {
         bg: '#F1F3EC', surface: '#FAFBF7', text: '#12301D', muted: '#52695A', border: '#A9B9AD', accent: '#0B7A38',
         success: '#0B7A38', warning: '#8A5200', danger: '#B3261E', chart1: '#12301D', chart2: '#A9B9AD', chart3: '#0B8A3E',
-        art1: '#12301D', art2: '#B86E00', art3: '#0B8A3E', rule: '#CBD5CD', active: '#0B7A38', activeText: '#FFFFFF'
+        art1: '#12301D', art2: '#B86E00', heroArt2: '#B86E00', art3: '#0B8A3E', rule: '#CBD5CD', active: '#0B7A38', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#050805', surface: '#090E0A', text: '#B9F5CB', muted: '#6FA481', border: '#23462F', accent: '#3DFF7C',
         success: '#3DFF7C', warning: '#FFC247', danger: '#FF7A66', chart1: '#7FE3A0', chart2: '#2C5A3B', chart3: '#3DFF7C',
-        art1: '#7FE3A0', art2: '#FFC247', art3: '#3DFF7C', rule: '#1B3624', active: '#3DFF7C', activeText: '#050805'
+        art1: '#7FE3A0', art2: '#FFC247', heroArt2: '#FFC247', art3: '#3DFF7C', rule: '#1B3624', active: '#3DFF7C', activeText: '#050805'
       }
     },
     {
       id: 'braun', name: 'Braun',
       look: {
+        poster: 'dial',
         displaySize: 58, displayLine: 64, displayWeight: 500, displayTracking: '-0.035em', headingWeight: 500, headingTracking: '-0.015em',
         priceSize: 48, priceWeight: 500, priceTracking: '-0.03em', tempSize: 120, tempWeight: 300,
         strong: 600, medium: 500, labelWeight: 500, labelCase: 'none', labelTracking: '0', brandWeight: 500, brandSize: 18,
@@ -631,13 +787,13 @@
       light: {
         bg: '#D9D7D0', surface: '#F1EFE9', text: '#1F1E1C', muted: '#65625B', border: '#CFCCC3', accent: '#D4480B',
         success: '#5E7F2A', warning: '#8A5200', danger: '#C8321E', chart1: '#1F1E1C', chart2: '#A5A198', chart3: '#E0520F',
-        pageMuted: '#57544E', art1: '#3A3936', art2: '#E0520F', art3: '#3A3936', active: '#1F1E1C', activeText: '#F1EFE9',
+        pageMuted: '#57544E', art1: '#1F1E1C', art2: '#E0520F', art3: '#1F1E1C', active: '#1F1E1C', activeText: '#F1EFE9',
         cardShadow: 'inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(0,0,0,.14)'
       },
       dark: {
         bg: '#111110', surface: '#1F1F1D', text: '#EDEBE4', muted: '#A19E96', border: '#383733', accent: '#FF7A33',
         success: '#A9C26B', warning: '#F2C071', danger: '#FF7A66', chart1: '#EDEBE4', chart2: '#5F5D57', chart3: '#FF6A1F',
-        art1: '#CFCCC3', art2: '#FF6A1F', art3: '#CFCCC3', active: '#EDEBE4', activeText: '#1F1F1D',
+        art1: '#EDEBE4', art2: '#FF6A1F', art3: '#EDEBE4', active: '#EDEBE4', activeText: '#1F1F1D',
         cardShadow: 'inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.6)'
       }
     }

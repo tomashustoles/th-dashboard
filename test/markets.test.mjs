@@ -216,3 +216,13 @@ test("saved ranges: only known ones count, 12 months is the default", () => {
   assert.equal(rangeOf({ "BTC-USD": "24h" }, BTC), "24h");
   for (const r of [null, {}, { "BTC-USD": "1y" }, parseRanges("__proto__:24h")]) assert.equal(rangeOf(r, BTC), "12m");
 });
+
+test("the daily change starts at the same price in both ranges", async () => {
+  for (const m of [BTC, SPX]) {
+    const { market } = world("2026-12-28T16:00:00Z"), day = await market(m, "24h"), year = await market(m, "12m");
+    assert.ok(day.dayStart > 0);
+    assert.equal(day.dayStart, day.view.start);
+    assert.equal(year.dayStart, day.dayStart);
+    assert.notEqual(year.view.start, year.dayStart);
+  }
+});

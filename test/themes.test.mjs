@@ -15,7 +15,8 @@ const page = vm.createContext({ window, document, Date, parseInt, encodeURICompo
 vm.runInContext(read("charts.js"), page);
 vm.runInContext(read("themes.js"), page);
 vm.runInContext(read("theme.js"), page);
-const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme, AhoyCharts } = window;
+vm.runInContext(read("posters.js"), page);
+const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme, AhoyCharts, AhoyPoster } = window;
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -100,10 +101,11 @@ for (const theme of themes) {
     const names = [...read("app.js").match(/var ICON = \{([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}'?([a-z-]+)'?: /gm)].map((m) => m[1]);
     assert.ok(names.length > 10);
     if (theme.icons) assert.deepEqual(Object.keys(theme.icons).sort(), names.sort());
-    for (const svg of Object.values(theme.icons || {})) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
+    if (theme.big) assert.deepEqual(Object.keys(theme.big).sort(), names.filter((n) => !/^(umbrella|check|shirt)$/.test(n)).sort());
+    for (const svg of Object.values({ ...theme.icons }).concat(Object.values({ ...theme.big }))) assert.doesNotMatch(svg, /NaN|undefined|Infinity|r="-/);
   });
   test(`${theme.name}: only changes tokens that exist`, () => {
-    for (const k of Object.keys(theme.look || {})) assert.ok(k in base, `${k} is not in AHOY_BASE`);
+    for (const k of Object.keys(theme.look || {})) assert.ok(k in base || /^simple/.test(k) && k in AhoyTheme.tokens("default", false), `${k} is not in AHOY_BASE`);
   });
 }
 
@@ -117,9 +119,28 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "posters.js", "simple.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "posters.js", "simple.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+});
+
+test("Simple view: every theme has a poster that draws any time", () => {
+  const two = (n) => String(n).padStart(2, "0"), times = [];
+  for (let m = 0; m < 1440; m += 7) times.push(`${two(Math.floor(m / 60))}:${two(m % 60)}`);
+  for (const theme of themes) for (const dark of [false, true]) {
+    const t = AhoyTheme.tokens(theme.id, dark), used = {};
+    assert.ok(AhoyPoster.kinds[t.poster], `${theme.id} names a poster`);
+    for (const k of ["heroText", "heroMuted", "hero", "heroAccent", "heroArt1", "heroArt2", "heroArt3", "cast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
+    for (const time of times) {
+      const p = AhoyPoster(t.poster, { time, w: 930, h: 590, bleed: 40, below: 20,
+        ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
+      const svg = p.parts.map((q) => q.svg).join("");
+      assert.equal(p.parts.filter((q) => q.was !== undefined).map((q) => q.was).join(""), time.replace(":", ""), `${theme.id}: a piece per digit`);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);
+      used[svg] = 1;
+    }
+    assert.equal(Object.keys(used).length, times.length, `${theme.id}: every time looks different`);
+  }
 });

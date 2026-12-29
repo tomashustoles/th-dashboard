@@ -91,6 +91,19 @@ Signed-in people choose **Customize** in the top bar to hide, replace and swap t
 - **To add a tile** to the bottom row, add its id in `lib/layout.mjs`, `public/layout.js` and `CARD` and `tileName` in `public/app.js`. It starts out under Hidden tiles for everyone who has a saved layout.
 - The page asks `/api/layout` before it shows its tiles, so nothing moves while loading. Browsers that are signed out show the default right away.
 
+## Simple view
+
+The button right of the themes button shows the first two cards, simplified and filling the screen: the greeting card is down to the day and the time, the weather card to its picture, the temperature and a few words. The two prices with their change today (BTC-USD: the last 24 hours) are small in the corners. The three buttons fade out after 3 seconds and come back when the mouse moves or the screen is tapped. Click the button again or press `Esc` for the full view.
+
+- **Arrow keys:** left and right change the theme, up and down switch between light and dark. Clicking or tapping that edge of the screen does the same. The mode button also has Auto.
+- **Settings → Simple view → Show prices** hides the prices. Signed-out visitors have Settings too, with only this switch.
+- Both choices are saved with the account (`simple: { on, prices, at }`, see `lib/simple.mjs`), or in the browser when signed out. The layout from Customize is separate and never changes.
+- Paired devices follow the account, within 5 minutes. Switching on a paired device changes only that device, until someone next switches on the account.
+- **The posters** are in `public/posters.js`: ten ways to draw the time, all as SVG. A theme names its own with `poster` in its look (`public/themes.js`), for example `lines` for Echo or `dial` for Braun. It uses the colours of the greeting card; `heroArt1` to `heroArt3` are for other inks. `simpleFont` and `simpleMarks` change the words next to it, and `big` gives a theme its own weather drawings for this view.
+- **The grid** is in `layout()` in `public/simple.js`: the temperature is as high as the two lines of the date, and the time and the weather words stand on one line. It measures letters and drawings by their ink, not by their boxes.
+- **Movement** is in `public/simple.js`. Only the figures that change move, another theme or light and dark blend in, and nothing runs in between. A poster is made of pieces (one per digit), so one digit can move alone. With "reduce motion" on, everything changes at once. Browsers without CSS variables blend no themes, but the figures still move.
+- The dashboard stays loaded, hidden, below it. `public/simple.js` puts everything on the screen and sizes it, side by side or, on upright screens, below each other. After 15 minutes without an update it says so above the BTC-USD price.
+
 ## Graphs
 
 Point at a graph, tap it or drag sideways across it, or Tab to it and use the arrow keys: a tooltip shows the values of the nearest point. Esc or a tap outside closes it. `public/chart-hover.js` does this for every graph, `public/charts.js` says where the points are.
