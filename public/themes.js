@@ -28,7 +28,7 @@
                      marketUp marketDown                  their dots (success danger)
                      news newsText newsMuted newsRule     the news cards (surface text muted rule)
                      art1 art2 art3                       the inks of the icons (skyText accent chart2)
-                     pageArt1 pageArt2 pageArt3           the same in Simple view, on bg instead of sky (art1 art2 art3)
+                     pageArt1 pageArt2 pageArt3 pageArt4  the same in Simple view, on bg instead of sky (art1 art2 art3 pageArt3); the posters use them too
                      rule                                 divider lines inside cards (border)
                      active activeText                    today, progress bar (text, bg)
                      panel panelBorder                    dialogs (surface, border)
@@ -63,7 +63,9 @@
     borderWidth: '0', gap: 16,
     // graphs: 'line', 'blocks', 'contour', 'wall', 'guide', 'flat', 'ink', 'plot', 'dial' or 'route' (charts.js); iconSize is the weather icon and skyTop the room around it in px,
     // todayShadow a box-shadow around today in the calendar
-    chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none'
+    chart: 'line', iconSize: 96, skyTop: 164, todayShadow: 'none',
+    // the time in Simple view: one of the drawings in posters.js
+    poster: 'type'
   };
 
   function art(size, body) { return '<svg class="art" viewBox="0 0 ' + size + ' ' + size + '">' + body + '</svg>'; }
@@ -372,6 +374,9 @@
   var BRUT_FONTS = [['Archivo', 'archivo-400', 400, 'normal', { ext: 1 }], ['Archivo', 'archivo-700', 700, 'normal', { ext: 1 }], ['Archivo', 'archivo-800', 800, 'normal']];
   var BRUT_ICONS = brut();
 
+  // A look shared by two themes, with its own poster in Simple view.
+  function poster(look, name) { var l = { poster: name }; for (var k in look) l[k] = look[k]; return l; }
+
   // Shared by Vermilion and Carbon.
   var VERMILION_ICONS = vermilion();
   var VERMILION_LOOK = {
@@ -400,7 +405,7 @@
     },
     {
       id: 'brut', name: 'Brut',
-      look: BRUT_LOOK, fonts: BRUT_FONTS, icons: BRUT_ICONS,
+      look: poster(BRUT_LOOK, 'block'), fonts: BRUT_FONTS, icons: BRUT_ICONS,
       light: {
         bg: '#F1E9C6', surface: '#FAF5DF', text: '#191714', muted: '#5E5742', border: '#191714', accent: '#BE2717',
         success: '#2F6B3A', warning: '#8F4A08', danger: '#BE2717', chart1: '#2C47DE', chart2: '#FF3300', chart3: '#191714',
@@ -420,7 +425,7 @@
     },
     {
       id: 'brut-pop', name: 'Brut Pop',
-      look: BRUT_LOOK, fonts: BRUT_FONTS, icons: BRUT_ICONS,
+      look: poster(BRUT_LOOK, 'blocks'), fonts: BRUT_FONTS, icons: BRUT_ICONS,
       // One solid colour per card: red greeting, blue weather, yellow and teal prices, black news.
       light: {
         bg: '#F2F2F7', surface: '#FFFFFF', text: '#000000', muted: '#464168', border: '#000000', accent: '#DE2C00',
@@ -443,6 +448,7 @@
     {
       id: 'echo', name: 'Echo',
       look: {
+        poster: 'lines',
         fontBody: 'Poppins, "Century Gothic", Futura, sans-serif', fontDisplay: 'Poppins, "Century Gothic", Futura, sans-serif', fontNumber: 'Poppins, "Century Gothic", Futura, sans-serif', fontBrand: 'Poppins, "Century Gothic", Futura, sans-serif',
         displaySize: 57, displayLine: 66, displayWeight: 300, displayTracking: '-0.03em', headingWeight: 400, headingTracking: '-0.01em',
         priceSize: 52, priceWeight: 300, priceTracking: '-0.02em', tempSize: 120, tempWeight: 300, tempTracking: '-0.04em',
@@ -465,6 +471,7 @@
     {
       id: 'skyline', name: 'Skyline',
       look: {
+        poster: 'roof',
         fontDisplay: '"Barlow Condensed", "Arial Narrow", sans-serif', fontNumber: '"Barlow Condensed", "Arial Narrow", sans-serif', fontBrand: '"Barlow Condensed", "Arial Narrow", sans-serif',
         displaySize: 74, displayLine: 74, displayWeight: 600, displayTracking: '-0.015em', headingWeight: 600, headingTracking: '-0.005em',
         priceSize: 56, priceWeight: 600, priceTracking: '-0.01em', tempSize: 132, tempWeight: 600, tempTracking: '-0.03em',
@@ -489,7 +496,7 @@
     },
     {
       id: 'vermilion', name: 'Vermilion',
-      look: VERMILION_LOOK,
+      look: poster(VERMILION_LOOK, 'guides'),
       icons: VERMILION_ICONS,
       light: {
         bg: '#EE3B22', surface: '#EE3B22', text: '#000000', muted: '#240700', border: '#9E1C0B', accent: '#FFFFFF',
@@ -505,7 +512,7 @@
     {
       id: 'carbon', name: 'Carbon',
       // Vermilion in black and white.
-      look: VERMILION_LOOK,
+      look: poster(VERMILION_LOOK, 'guides'),
       icons: VERMILION_ICONS,
       light: {
         bg: '#FFFFFF', surface: '#FFFFFF', text: '#000000', muted: '#595959', border: '#000000', accent: '#767676',
@@ -521,6 +528,7 @@
     {
       id: 'bauhaus', name: 'Bauhaus',
       look: {
+        poster: 'shapes',
         // Herbert Bayer's rule: no capitals. Black, white and the three primary colours, no tints
         displayCase: 'lowercase',
         fontBody: 'Jost, Futura, "Century Gothic", sans-serif', fontDisplay: 'Jost, Futura, "Century Gothic", sans-serif', fontNumber: 'Jost, Futura, "Century Gothic", sans-serif', fontBrand: 'Jost, Futura, "Century Gothic", sans-serif',
@@ -537,19 +545,20 @@
         success: '#1F7A45', warning: '#8A5200', danger: '#C8201A', chart1: '#141414', chart2: '#F5B700', chart3: '#D3251D',
         hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A',
         sky: '#F5B700', skyText: '#141414', skyMuted: '#3A2E05', skyRule: '#141414', skyChart1: '#141414', skyChart2: '#1B479B', skyChart3: '#C21D17',
-        art1: '#141414', art2: '#C21D17', art3: '#1B479B', rule: '#141414', active: '#C8201A', activeText: '#FFFFFF'
+        art1: '#141414', art2: '#C21D17', art3: '#1B479B', pageArt4: '#F5B700', rule: '#141414', active: '#C8201A', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#0B0B0B', surface: '#1B1B1B', text: '#F3F0E8', muted: '#A5A198', border: '#3A3936', accent: '#FFC61A',
         success: '#6CCB8E', warning: '#FFC61A', danger: '#FF6A55', chart1: '#F3F0E8', chart2: '#1B479B', chart3: '#F0483A',
         hero: '#1B479B', heroText: '#FFFFFF', heroMuted: '#D5DFF3', heroAccent: '#FFC61A',
         skyChart1: '#F5B700', skyChart2: '#1B479B', skyChart3: '#F0483A',
-        art1: '#F3F0E8', art2: '#F5B700', art3: '#4C82E6', rule: '#6A6862', active: '#F5B700', activeText: '#141414'
+        art1: '#F3F0E8', art2: '#F5B700', art3: '#4C82E6', pageArt4: '#F0483A', rule: '#6A6862', active: '#F5B700', activeText: '#141414'
       }
     },
     {
       id: 'japan', name: 'Japan',
       look: {
+        poster: 'sun',
         fontDisplay: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontNumber: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif', fontBrand: '"Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif',
         displaySize: 60, displayLine: 70, displayWeight: 800, displayTracking: '-0.03em', headingWeight: 800, headingTracking: '-0.01em',
         priceSize: 50, priceWeight: 800, priceTracking: '-0.03em', tempSize: 116, tempWeight: 800, tempTracking: '-0.05em',
@@ -573,6 +582,7 @@
     {
       id: 'metro', name: 'NYC Metro',
       look: {
+        poster: 'route',
         // the subway's own Helvetica, white on black. Arial is closer to it than Inter
         fontBody: HELVETICA, fontDisplay: HELVETICA, fontNumber: HELVETICA, fontBrand: HELVETICA,
         displaySize: 60, displayLine: 62, displayTracking: '-0.035em', headingTracking: '-0.02em',
@@ -600,6 +610,7 @@
     {
       id: 'terminal', name: 'Terminal',
       look: {
+        poster: 'pixels',
         fontBody: '"JetBrains Mono", Menlo, Consolas, monospace', fontDisplay: '"JetBrains Mono", Menlo, Consolas, monospace', fontNumber: '"JetBrains Mono", Menlo, Consolas, monospace', fontBrand: '"JetBrains Mono", Menlo, Consolas, monospace',
         displaySize: 44, displayLine: 60, displayWeight: 400, displayTracking: '-0.03em', headingWeight: 700, headingTracking: '-0.03em',
         priceSize: 44, priceWeight: 400, priceTracking: '-0.04em', tempSize: 104, tempTracking: '-0.08em',
@@ -623,6 +634,7 @@
     {
       id: 'braun', name: 'Braun',
       look: {
+        poster: 'dial',
         displaySize: 58, displayLine: 64, displayWeight: 500, displayTracking: '-0.035em', headingWeight: 500, headingTracking: '-0.015em',
         priceSize: 48, priceWeight: 500, priceTracking: '-0.03em', tempSize: 120, tempWeight: 300,
         strong: 600, medium: 500, labelWeight: 500, labelCase: 'none', labelTracking: '0', brandWeight: 500, brandSize: 18,

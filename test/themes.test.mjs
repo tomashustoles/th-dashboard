@@ -15,7 +15,8 @@ const page = vm.createContext({ window, document, Date, parseInt, encodeURICompo
 vm.runInContext(read("charts.js"), page);
 vm.runInContext(read("themes.js"), page);
 vm.runInContext(read("theme.js"), page);
-const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme, AhoyCharts } = window;
+vm.runInContext(read("posters.js"), page);
+const { AHOY_THEMES: themes, AHOY_BASE: base, AhoyTheme, AhoyCharts, AhoyPoster } = window;
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -119,9 +120,26 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "simple.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "posters.js", "simple.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "simple.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "posters.js", "simple.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+});
+
+test("Simple view: every theme has a poster that draws any time, wide and upright", () => {
+  const two = (n) => String(n).padStart(2, "0"), times = [];
+  for (let m = 0; m < 1440; m += 7) times.push(`${two(Math.floor(m / 60))}:${two(m % 60)}`);
+  for (const theme of themes) for (const dark of [false, true]) {
+    const t = AhoyTheme.tokens(theme.id, dark), used = {};
+    assert.ok(AhoyPoster.kinds[t.poster], `${theme.id} names a poster`);
+    for (const k of ["pageText", "pageMuted", "bg", "accent", "pageArt1", "pageArt2", "pageArt3", "pageArt4", "pageCast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
+    for (const stacked of [false, true]) for (const time of times) {
+      const p = AhoyPoster(t.poster, { time, w: stacked ? 350 : 1568, h: stacked ? 480 : 800, bleed: 40, below: 20, stacked, icon: "",
+        ink: { text: t.pageText, muted: t.pageMuted, bg: t.bg, accent: t.accent, a: t.pageArt1, b: t.pageArt2, c: t.pageArt3, sun: t.pageArt4, cast: t.pageCast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
+      assert.doesNotMatch(p.svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);
+      used[p.svg] = 1;
+    }
+    assert.equal(Object.keys(used).length, 2 * times.length, `${theme.id}: every time looks different`);
+  }
 });
