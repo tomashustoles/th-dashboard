@@ -215,7 +215,8 @@
   }
   function dialogOpen() { return !!editor || themesOpen() || settingsOpen() || $('pair').style.display !== 'none'; }
   function showSimple(on, soft) {
-    if (on !== simple) {
+    var changed = on !== simple;
+    if (changed) {
       simple = on;
       Hover.hide();
       if (on) simpleScroll = window.pageYOffset || 0;
@@ -225,12 +226,14 @@
       setTimeout(function () { Theme.cls('fading', false); }, 400);
     }
     $('simpleBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
-    drawSimple();
+    drawSimple(changed ? soft ? 'enter' : 'none' : '');
     nameEdges();
   }
   // A choice made elsewhere waits until a dialog is closed.
   function syncSimple() { if (simpleOn() !== simple && !dialogOpen()) showSimple(simpleOn(), true); }
-  function drawSimple() {
+  // move: how, if not by itself (see simple.js). way: which theme is next to come, by arrow key or edge.
+  var way = 0;
+  function drawSimple(move) {
     if (!simple) return;
     var d = now(), w = data && data.weather, prices = [], i;
     for (i = 0; i < tiles.length && simplePrices(); i++) {
@@ -239,7 +242,7 @@
         { label: t.label, price: t.prefix + fmt(t.price, t.decimals), change: c ? (c.up ? '+' : '\u2212') + fmt(Math.abs(c.pct), 2) + '%' : '' });
     }
     window.AhoySimple.draw($('simple'), {
-      time: hm(d), look: Theme.now, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
+      time: hm(d), look: Theme.now, theme: Theme.id, way: way, move: move, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
       weather: w ? { icon: icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
       note: isStale() ? statusText() : '', prices: prices
     });
@@ -335,7 +338,7 @@
     while (list[i].id !== Theme.id) i++;
     return list[(i + step + list.length) % list.length];
   }
-  function stepTheme(step) { pickTheme(themeAt(step).id); }
+  function stepTheme(step) { way = step; pickTheme(themeAt(step).id); way = 0; }
   function flipMode() {
     mode = Theme.dark ? 'light' : 'dark';
     store('theme', mode);

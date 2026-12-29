@@ -135,8 +135,10 @@ test("Simple view: every theme has a poster that draws any time", () => {
     for (const time of times) {
       const p = AhoyPoster(t.poster, { time, w: 930, h: 590, bleed: 40, below: 20,
         ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
-      assert.doesNotMatch(p.svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);
-      used[p.svg] = 1;
+      const svg = p.parts.map((q) => q.svg).join("");
+      assert.equal(p.parts.filter((q) => q.was !== undefined).map((q) => q.was).join(""), time.replace(":", ""), `${theme.id}: a piece per digit`);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);
+      used[svg] = 1;
     }
     assert.equal(Object.keys(used).length, times.length, `${theme.id}: every time looks different`);
   }

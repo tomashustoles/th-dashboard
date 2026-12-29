@@ -533,13 +533,21 @@ svg { display: block; overflow: visible; }
 /* the hidden dashboard is often taller than the screen: cut it off there */
 .simple body { position: relative; }
 /* The two grounds are the greeting card and the weather card (.hero and .sky), from edge to edge. */
-#simple > div { position: absolute; overflow: hidden; text-align: left; }
+/* .s-page holds them. While the theme changes, the page before lies on top and fades. */
+.s-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.s-day, .s-side { position: absolute; overflow: hidden; text-align: left; }
 .s-side { border: 0 solid var(--border); }
 /* one ground: the poster's shadow may cross over */
-#simple.one-ground { background: var(--sky); }
-#simple.one-ground > .s-day { overflow: visible; }
+#simple .one-ground { background: var(--sky); }
+#simple .one-ground > .s-day { overflow: visible; }
 .one-ground > .s-side { background: transparent; }
 .s-art { position: absolute; }
+/* one digit, or what is behind them. Moved by simple.js, from the top left like everything here */
+.s-piece { position: absolute; left: 0; top: 0; }
+.s-page, .s-page div { -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.s-page .s-icon { -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+.s-diff { display: inline-block; }
+.s-old .s-same { visibility: hidden; }
 /* not the digits of one width that the rest of the page uses: the poster spaces them itself */
 .s-art text { -webkit-font-feature-settings: normal; -moz-font-feature-settings: normal; font-feature-settings: normal; font-variant-numeric: normal; }
 .s-art svg, .s-icon svg { display: block; overflow: visible; }
@@ -562,7 +570,7 @@ svg { display: block; overflow: visible; }
 /* the buttons are above the grounds and the edges, in the ink of the ground they are on */
 .simple #stage { z-index: 2; pointer-events: none; }
 .simple #topbtns { pointer-events: auto; }
-.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); }
+.simple #topbtns .tbtn, .simple #topbtns .caption { color: var(--sky-text); -webkit-transition: color .5s ease; transition: color .5s ease; }
 .simple.upright #topbtns .tbtn, .simple.upright #topbtns .caption { color: var(--hero-text); }
 /* the edges can be clicked. Only a faint arrow says so, when the mouse is there */
 #edges { visibility: hidden; }
@@ -589,7 +597,7 @@ svg { display: block; overflow: visible; }
 #edges button:focus-visible { outline: 0; }
 #edges button:focus-visible svg { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, #edges svg { -webkit-transition: none; transition: none; }
+  .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, .simple #topbtns .tbtn, .simple #topbtns .caption, #edges svg { -webkit-transition: none; transition: none; }
 }
 /* the switch for the prices in Settings */
 .set-switch { position: relative; height: 44px; line-height: 44px; }

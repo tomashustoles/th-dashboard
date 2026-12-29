@@ -166,9 +166,15 @@
     scope: function (el, id, dark) {
       var theme = find(id), t = tokens(theme, dark);
       fonts(theme);
+      if (!hasVars) { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
+      api.freeze(el, t);
+      el.style.background = t.bg;
+    },
+    // Keep one element in these tokens whatever the page changes to. False where that can't be done.
+    freeze: function (el, t) {
       if (hasVars) each(t, function (k, v) { el.style.setProperty(k, v); });
-      else { el.id = 'scope-' + theme.id; style('scope-css-' + theme.id, fill(scoped(original(), '#' + el.id), t)); }
-      el.style.background = t.bg; el.style.color = t.pageText; el.style.fontFamily = t.fontBody;
+      el.style.color = t.pageText; el.style.fontFamily = t.fontBody;
+      return hasVars;
     },
     // Get the fonts of a theme before it is shown, so its type doesn't jump.
     warm: function (id) {

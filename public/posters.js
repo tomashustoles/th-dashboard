@@ -10,7 +10,9 @@
      pixels  a dot matrix
      dial    type over a radio scale, the needle at the time of day
 
-   AhoyPoster(kind, o) returns { svg, h }: the inside of an <svg>, and how much of the room it takes.
+   AhoyPoster(kind, o) returns { parts, h }: the pieces from back to front, and how much of the room
+   they take. Each piece is the inside of an <svg>, so simple.js can move one digit and leave the rest:
+     { key, svg, x, w, was }   x and w: where a digit is and how wide. was: the digit, or nothing for the rest
      o  { time: 'hh:mm', w, h, bleed, below, ink: { text, muted, bg, accent, a, b, c, cast }, font: { family, weight } }
    w and h are the room there is, bleed how far the ground goes on at both sides, below how far fine
    lines may go on at the bottom. Plain ES5. */
@@ -21,6 +23,8 @@
   function circle(x, y, r, fill) { return el('circle', { cx: x, cy: y, r: r, fill: fill }); }
   function rect(x, y, w, h, fill) { return el('rect', { x: x, y: y, width: w, height: h, fill: fill }); }
   function line(x1, y1, x2, y2, stroke, wide, dash) { return el('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: stroke, 'stroke-width': wide || 1, 'stroke-dasharray': dash }); }
+
+  function piece(key, svg, x, w, was) { return { key: key, svg: svg, x: x, w: w, was: was }; }
 
   // ---------- drawn digits: one centre line per digit, in a box of any size ----------
   // t is the thickness of the stroke, r the radius of its corners.
@@ -68,34 +72,35 @@
   var POSTER = {};
 
   function slabs(o, inks) {
-    var gap = o.w * 0.011, b = boxes(o, gap, o.w * 0.085), s = '';
+    var gap = o.w * 0.011, b = boxes(o, gap, o.w * 0.085), s = [];
     for (var i = 0; i < b.list.length; i++) {
       var q = b.list[i], t = Math.min(q.unit * 0.43, q.h * 0.28);
-      s += group(q.x, 0, stroke(spine(q.d, q.w, q.h, t, t * 0.5), t, inks[q.i]));
+      s.push(piece('d' + i, group(q.x, 0, stroke(spine(q.d, q.w, q.h, t, t * 0.5), t, inks[q.i])), q.x, q.w, q.d));
     }
     var r = b.colon.w / 2;
-    s += circle(b.colon.x, o.h * 0.3, r, inks[4]) + el('path', { d: 'M' + n(b.colon.x - r) + ' ' + n(o.h * 0.7 + r) + 'v' + n(-r) + 'a' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(2 * r) + ' 0v' + n(r) + 'z', fill: inks[5] });
-    return { svg: s };
+    s.push(piece('colon', circle(b.colon.x, o.h * 0.3, r, inks[4]) + el('path', { d: 'M' + n(b.colon.x - r) + ' ' + n(o.h * 0.7 + r) + 'v' + n(-r) + 'a' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(2 * r) + ' 0v' + n(r) + 'z', fill: inks[5] }), b.colon.x, 0));
+    return { parts: s };
   }
   POSTER.block = function (o) { var k = o.ink; return slabs(o, [k.text, k.text, k.text, k.text, k.c, k.b]); };
   POSTER.blocks = function (o) { var k = o.ink; return slabs(o, [k.a, k.b, k.c, k.a, k.c, k.b]); };
 
   // The same path again and again, each time thinner and in the other colour: that leaves lines.
   POSTER.lines = function (o) {
-    var b = boxes(o, o.w * 0.016, o.w * 0.08), s = '', i, k;
+    var b = boxes(o, o.w * 0.016, o.w * 0.08), s = [], colon = '', i, k;
     for (i = 0; i < b.list.length; i++) {
       var q = b.list[i], t = weightOf(q, 0.36), step = Math.max(4.4, Math.min(o.w, 1400) * 0.0078), rings = Math.max(3, Math.round(t / step / 2)), one = t / (rings * 2 + 0.45), p = spine(q.d, q.w, q.h, t, q.unit * 0.3), body = '';
       for (k = 0; k < rings; k++) body += stroke(p, t - k * 2 * one, o.ink.text) + stroke(p, t - k * 2 * one - one * 0.9, o.ink.bg);
       // The innermost line.
       body += stroke(p, one * 0.45, o.ink.text);
-      s += group(q.x, 0, body);
+      s.push(piece('d' + i, group(q.x, 0, body), q.x, q.w, q.d));
     }
     for (k = 0; k < 2; k++) {
       var y = o.h * (k ? 0.68 : 0.32), r = b.colon.w / 2, rays = '';
       for (i = 0; i < 24; i++) rays += el('rect', { x: -r * 0.055, y: -r, width: r * 0.11, height: r * 0.7, transform: 'rotate(' + i * 15 + ')' });
-      s += group(b.colon.x, y, el('g', { fill: o.ink.c }, rays + el('circle', { r: r * 0.52 })));
+      colon += group(b.colon.x, y, el('g', { fill: o.ink.c }, rays + el('circle', { r: r * 0.52 })));
     }
-    return { svg: s };
+    s.push(piece('colon', colon, b.colon.x, 0));
+    return { parts: s };
   };
 
   function mix(a, b, k) {
@@ -105,21 +110,24 @@
   }
   POSTER.roof = function (o) {
     var far = Math.min(o.w, o.h) * 0.22, gap = o.w * 0.022, size = { time: o.time, w: o.w - far * 0.35, h: o.h - far * 0.85 };
-    var b = boxes(size, gap, o.w * 0.05), s = '', i, k, steps = Math.round(far / 1.5), list = [];
+    var b = boxes(size, gap, o.w * 0.05), s = '', roofs = [], i, k, steps = Math.round(far / 1.5), list = [];
     for (i = 0; i < b.list.length; i++) { var q = b.list[i], t = weightOf(q, 0.3); list.push({ x: q.x, p: spine(q.d, q.w, q.h, t, q.unit * 0.34), t: t }); }
     // From far to near, all digits at once, so no shadow falls on a roof.
     for (k = steps; k >= 0; k--) {
       var at = k / steps, ink = k ? mix(o.ink.cast, o.ink.bg, Math.pow(at, 0.8)) : o.ink.a, body = '';
-      for (i = 0; i < list.length; i++) body += group(list[i].x, 0, stroke(list[i].p, list[i].t, ink));
+      for (i = 0; i < list.length; i++) {
+        var one = group(list[i].x, 0, stroke(list[i].p, list[i].t, ink));
+        if (k) body += one; else roofs.push(piece('d' + i, one, b.list[i].x, b.list[i].w, b.list[i].d));
+      }
       body += circle(b.colon.x, size.h * 0.32, b.colon.w / 2, k ? ink : o.ink.c) + circle(b.colon.x, size.h * 0.68, b.colon.w / 2, k ? ink : o.ink.c);
-      s += group(at * far, at * far, body);
+      if (k) s += group(at * far, at * far, body); else roofs.push(piece('colon', body, b.colon.x, 0));
     }
-    return { svg: s };
+    return { parts: [piece('back', s)].concat(roofs) };
   };
 
   function oval(x, w, y0, y1, ink) { var r = Math.min(w / 2, (y1 - y0) / 2); return el('rect', { x: x, y: y0, width: w, height: y1 - y0, rx: r, ry: r, fill: ink }); }
   POSTER.shapes = function (o) {
-    var k = o.ink, b = boxes(o, o.w * 0.014, o.w * 0.095), s = '', fills = [k.b, k.c, k.b, k.c];
+    var k = o.ink, b = boxes(o, o.w * 0.014, o.w * 0.095), s = [], fills = [k.b, k.c, k.b, k.c];
     for (var i = 0; i < b.list.length; i++) {
       var q = b.list[i], t = Math.min(q.unit * 0.29, q.h * 0.2), r = q.unit, p = spine(q.d, q.w, q.h, t, r), f = fills[q.i], under = '';
       var m = q.h / 2, x0 = t * 0.5, w = q.w - t, mid = q.w / 2;
@@ -134,11 +142,11 @@
       if (q.d === 5) under = circle(mid, m * 1.5 - t * 0.25, disc, f);
       if (q.d === 7) under = circle(q.w * 0.3, q.h - q.w * 0.18, q.w * 0.18, f);
       if (q.d === 1) under = rect(0, q.h - (q.w - t) , q.w - t, q.w - t, f);
-      s += group(q.x, 0, under + stroke(p, t, k.text));
+      s.push(piece('d' + i, group(q.x, 0, under + stroke(p, t, k.text)), q.x, q.w, q.d));
     }
     var c = b.colon.w;
-    s += circle(b.colon.x, o.h * 0.3, c / 2, k.c) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b);
-    return { svg: s };
+    s.push(piece('colon', circle(b.colon.x, o.h * 0.3, c / 2, k.c) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b), b.colon.x, 0));
+    return { parts: s };
   };
 
   var GLYPH = {
@@ -147,19 +155,19 @@
     6: '01110 10001 10000 10000 11110 10001 10001 10001 01110', 7: '11111 00001 00001 00010 00010 00100 00100 00100 00100', 8: '01110 10001 10001 10001 01110 10001 10001 10001 01110', 9: '01110 10001 10001 10001 01111 00001 00001 10001 01110'
   };
   POSTER.pixels = function (o) {
-    var cols = 25, need = 9, cell = Math.min(o.w / cols, o.h / need), rows = Math.floor(o.h / cell), on = {}, x, y;
+    var cols = 25, need = 9, cell = Math.min(o.w / cols, o.h / need), rows = Math.floor(o.h / cell), x, y;
     // More columns when the screen is low and wide.
-    var all = Math.floor(o.w / cell + 0.01), left = Math.floor((all - cols) / 2), top = rows - need, size = o.w / all;
-    function put(d, cx, cy) { var g = GLYPH[d].split(' '); for (var r = 0; r < 9; r++) for (var c = 0; c < 5; c++) if (g[r].charAt(c) === '1') on[(cx + c) + ',' + (cy + r)] = 1; }
+    var all = Math.floor(o.w / cell + 0.01), left = Math.floor((all - cols) / 2), top = rows - need, size = o.w / all, lit = ['', '', '', ''], dim = '', out;
+    function dot(cx, cy, part) { var z = size * part; return 'M' + n(cx * size + (size - z) / 2) + ' ' + n(cy * size + (size - z) / 2) + 'h' + n(z) + 'v' + n(z) + 'h' + n(-z) + 'z'; }
+    function put(d, cx, cy) { var g = GLYPH[d].split(' '); for (var r = 0; r < 9; r++) for (var c = 0; c < 5; c++) if (g[r].charAt(c) === '1') lit[x] += dot(cx + c, cy + r, 0.88); }
     var at = [0, 6, 14, 20];
     for (x = 0; x < 4; x++) put(+o.time.charAt(x < 2 ? x : x + 1), left + at[x], top);
-    on[(left + 12) + ',' + (top + 2)] = on[(left + 12) + ',' + (top + 6)] = 2;
-    var dim = '', lit = '', dots = '';
-    for (y = 0; y < rows; y++) for (x = 0; x < all; x++) {
-      var v = on[x + ',' + y], z = v ? size * 0.88 : size * 0.12, px = n(x * size + (size - z) / 2), py = n(y * size + (size - z) / 2), one = 'M' + px + ' ' + py + 'h' + n(z) + 'v' + n(z) + 'h' + n(-z) + 'z';
-      if (v === 2) dots += one; else if (v) lit += one; else dim += one;
-    }
-    return { svg: el('path', { d: dim, fill: o.ink.muted, 'fill-opacity': 0.45 }) + el('path', { d: lit, fill: o.ink.text }) + (dots ? el('path', { d: dots, fill: o.ink.b }) : ''), h: rows * size };
+    // The small dots are there everywhere. A digit is large ones on top.
+    for (y = 0; y < rows; y++) for (x = 0; x < all; x++) dim += dot(x, y, 0.12);
+    out = [piece('back', el('path', { d: dim, fill: o.ink.muted, 'fill-opacity': 0.45 }))];
+    for (x = 0; x < 4; x++) out.push(piece('d' + x, el('path', { d: lit[x], fill: o.ink.text }), (left + at[x]) * size, 5 * size, +o.time.charAt(x < 2 ? x : x + 1)));
+    out.push(piece('colon', el('path', { d: dot(left + 12, top + 2, 0.88) + dot(left + 12, top + 6, 0.88), fill: o.ink.b }), (left + 12) * size, 0));
+    return { parts: out, h: rows * size };
   };
 
   // ---------- type: the theme's own digits, placed by their ink ----------
@@ -190,56 +198,62 @@
     }
     return out;
   }
-  function digits(o, set) {
-    var s = '';
-    for (var i = 0; i < set.list.length; i++) s += el('text', { x: set.list[i].x, y: set.list[i].base, fill: o.ink.text }, set.list[i].d);
-    return el('g', { 'font-family': o.font.family.replace(/"/g, "'"), 'font-weight': o.font.weight, 'font-size': set.size, 'letter-spacing': 0 }, s);
+  function lettering(o, size, body, weight) { return el('g', { 'font-family': o.font.family.replace(/"/g, "'"), 'font-weight': weight || o.font.weight, 'font-size': size, 'letter-spacing': 0 }, body); }
+  // under and over: what a theme draws behind and in front of each digit.
+  function digits(o, set, under, over) {
+    var s = [];
+    for (var i = 0; i < 4; i++) {
+      var q = set.list[i];
+      s.push(piece('d' + i, (under ? under[i] : '') + lettering(o, set.size, el('text', { x: q.x, y: q.base, fill: o.ink.text }, q.d)) + (over ? over[i] : ''), q.left, q.w, q.d));
+    }
+    return s;
   }
   function dots(set, inkA, inkB, part) {
     var r = set.middle.w * (part || 0.5);
-    return circle(set.middle.x, set.cap * 0.3, r, inkA) + circle(set.middle.x, set.cap - r, r, inkB || inkA);
+    return piece('colon', circle(set.middle.x, set.cap * 0.3, r, inkA) + circle(set.middle.x, set.cap - r, r, inkB || inkA), set.middle.x, 0);
   }
 
   POSTER.type = function (o) {
     var set = setType(o, 0.17, 0.035);
-    return { svg: digits(o, set) + dots(set, o.ink.accent), h: set.h };
+    return { parts: digits(o, set).concat(dots(set, o.ink.accent)), h: set.h };
   };
 
   POSTER.guides = function (o) {
-    var set = setType(o, 0.13), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, pins = '';
+    var set = setType(o, 0.13), k = o.ink, s = '', b = o.bleed, cap = set.cap, hair = Math.max(1, o.w / 1100), dash = n(hair * 4) + ' ' + n(hair * 4), i, under = [], over = [];
     var levels = [0, cap / 2, cap];
     for (i = 0; i < levels.length; i++) s += line(-b, levels[i], o.w + b, levels[i], k.text, hair, dash);
     for (i = 0; i < set.list.length; i++) {
-      var q = set.list[i], x = q.left + q.w / 2, top = q.base - cap, out = Math.min(cap * 0.2, o.below), r = q.w * 0.2;
+      var q = set.list[i], x = q.left + q.w / 2, top = q.base - cap, out = Math.min(cap * 0.2, o.below), r = q.w * 0.2, lines, pins;
       // The round parts of a digit, as the circles they are drawn from.
       if (q.d === 0 || q.d === 8 || q.d === 6 || q.d === 9) {
         var low = q.d === 6 || q.d === 8, y = q.d === 0 ? top + cap / 2 : low ? q.base - cap * 0.29 : top + cap * 0.31;
-        s += el('circle', { cx: x, cy: y, r: q.w * 0.5, fill: 'none', stroke: k.b, 'stroke-width': hair, 'stroke-dasharray': dash }) + el('circle', { cx: x, cy: y, r: r, fill: k.b, 'fill-opacity': 0.35 });
-        pins += line(x, y, x, q.base + out, k.b, hair * 1.4) + circle(x, y, hair * 3.4, k.b) + circle(x, q.base + out, hair * 3.4, k.b);
+        lines = el('circle', { cx: x, cy: y, r: q.w * 0.5, fill: 'none', stroke: k.b, 'stroke-width': hair, 'stroke-dasharray': dash }) + el('circle', { cx: x, cy: y, r: r, fill: k.b, 'fill-opacity': 0.35 });
+        pins = line(x, y, x, q.base + out, k.b, hair * 1.4) + circle(x, y, hair * 3.4, k.b) + circle(x, q.base + out, hair * 3.4, k.b);
       } else {
-        s += line(q.left, top - out * 0.6, q.left, q.base + out * 0.6, k.b, hair, dash) + line(q.left + q.w, top - out * 0.6, q.left + q.w, q.base + out * 0.6, k.b, hair, dash);
-        pins += circle(q.left, top, hair * 3.4, k.b) + circle(q.left + q.w, q.base, hair * 3.4, k.b);
+        lines = line(q.left, top - out * 0.6, q.left, q.base + out * 0.6, k.b, hair, dash) + line(q.left + q.w, top - out * 0.6, q.left + q.w, q.base + out * 0.6, k.b, hair, dash);
+        pins = circle(q.left, top, hair * 3.4, k.b) + circle(q.left + q.w, q.base, hair * 3.4, k.b);
       }
+      under.push(lines); over.push(pins);
     }
-    return { svg: s + digits(o, set) + dots(set, k.b) + pins, h: set.h };
+    return { parts: [piece('back', s)].concat(digits(o, set, under, over), dots(set, k.b)), h: set.h };
   };
 
   // The lines that carry each number in New York. 0, 8 and 9 are free (or retired).
   var LINE = ['#0039A6', '#EE352E', '#EE352E', '#EE352E', '#00933C', '#00933C', '#00933C', '#B933AD', '#FF6319', '#FCCC0A'];
   POSTER.route = function (o) {
-    var gap = o.w * 0.022, mid = 0.12, wide = Math.min((o.w - 4 * gap) / (4 + mid), o.h), r = wide / 2, thick = r * 0.2, f = wide * 0.74, d = figures(o.time), k = o.ink, marks = '', x = r, i;
+    var gap = o.w * 0.022, mid = 0.12, wide = Math.min((o.w - 4 * gap) / (4 + mid), o.h), r = wide / 2, thick = r * 0.2, f = wide * 0.74, d = figures(o.time), k = o.ink, marks = [], x = r, i;
     for (i = 0; i < 4; i++) {
       var g = ink('' + d[i], o.font);
-      marks += circle(x, r, r, LINE[d[i]]) + el('text', { x: x - (g.l + g.w / 2) * f, y: r + (g.up - g.down) / 2 * f, fill: d[i] === 9 ? '#111111' : '#FFFFFF' }, d[i]);
-      if (i === 1) { var cx = x + r + gap + wide * mid / 2; marks += circle(cx, r - thick * 1.5, thick * 0.5, k.text) + circle(cx, r + thick * 1.5, thick * 0.5, k.text); x += gap + wide * mid; }
+      marks.push(piece('d' + i, circle(x, r, r, LINE[d[i]]) + lettering(o, f, el('text', { x: x - (g.l + g.w / 2) * f, y: r + (g.up - g.down) / 2 * f, fill: d[i] === 9 ? '#111111' : '#FFFFFF' }, d[i]), 700), x - r, wide, d[i]));
+      if (i === 1) { var cx = x + r + gap + wide * mid / 2; marks.push(piece('colon', circle(cx, r - thick * 1.5, thick * 0.5, k.text) + circle(cx, r + thick * 1.5, thick * 0.5, k.text), cx, 0)); x += gap + wide * mid; }
       x += wide + gap;
     }
     // The train comes in from the left. The last digit is the last stop.
-    return { svg: line(-o.bleed, r, x - wide - gap, r, k.text, thick) + el('g', { 'font-family': o.font.family.replace(/"/g, "'"), 'font-weight': 700, 'font-size': f, 'letter-spacing': 0 }, marks), h: wide };
+    return { parts: [piece('back', line(-o.bleed, r, x - wide - gap, r, k.text, thick))].concat(marks), h: wide };
   };
 
   POSTER.dial = function (o) {
-    var room = Math.min(o.h * 0.26, o.w * 0.16), set = setType({ time: o.time, w: o.w, h: o.h - room * 1.25, font: o.font }, 0.13), k = o.ink, s = digits(o, set) + dots(set, k.text, k.text, 0.45);
+    var room = Math.min(o.h * 0.26, o.w * 0.16), set = setType({ time: o.time, w: o.w, h: o.h - room * 1.25, font: o.font }, 0.13), k = o.ink, s = '';
     var top = o.h - room, every = o.w < 700 ? 2 : 4, count = 24 * every, i, fine = Math.max(1, o.w / 900), size = Math.max(11, room * 0.16);
     for (i = 0; i <= count; i++) {
       var x = i / count * o.w, hour = i % every === 0, main = i % (6 * every) === 0;
@@ -247,8 +261,8 @@
       if (i % ((o.w < 700 ? 6 : 2) * every) === 0) s += el('text', { x: x, y: top + room * 0.62 + size * 1.5, 'font-size': size, fill: k.muted, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, i / every);
     }
     var at = (+o.time.slice(0, 2) + o.time.slice(3) / 60) / 24 * o.w;
-    s += rect(at - fine * 2, top, fine * 4, room * 0.74, k.b) + circle(at, top, Math.min(fine * 8, room * 0.12), k.b);
-    return { svg: s, h: o.h };
+    var needle = rect(at - fine * 2, top, fine * 4, room * 0.74, k.b) + circle(at, top, Math.min(fine * 8, room * 0.12), k.b);
+    return { parts: [piece('back', s)].concat(digits(o, set), dots(set, k.text, k.text, 0.45), piece('needle', needle, at, 0)), h: o.h };
   };
 
   window.AhoyPoster = function (kind, o) { return (POSTER[kind] || POSTER.type)(o); };
