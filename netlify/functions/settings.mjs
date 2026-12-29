@@ -2,14 +2,15 @@
 // except GET /api/layout, which every page asks for before it shows its tiles.
 //
 // GET  /api/settings          everything the dialog shows
-// POST /api/settings          any of { source, topic, folder, dismiss, ranges, layout }, saved at once.
-//                             Only a layout: the answer is just { layout }
-// GET  /api/layout            { signedIn, layout }
+// POST /api/settings          any of { source, topic, folder, dismiss, ranges, layout, simple }, saved at once.
+//                             Only a layout or only simple: the answer is just that
+// GET  /api/layout            { signedIn, layout, simple, paired }
 // GET  /api/drive-folders     ?q=part of a name: folders to choose from
 // POST /api/disconnect        { service: "drive" | "tasks" }
 
 import { currentUser, connection, disconnect, SERVICES } from "../../lib/auth.mjs";
-import { getLayout, layoutFor } from "../../lib/layout.mjs";
+import { layoutFor } from "../../lib/layout.mjs";
+import { getLook, simpleFor } from "../../lib/simple.mjs";
 import { getSettings, updateSettings, SettingsError } from "../../lib/settings.mjs";
 import { driveFolders, driveImages } from "../../lib/google.mjs";
 import { TOPICS, photoOf } from "../../lib/inspiration/photos.mjs";
@@ -30,6 +31,7 @@ async function view(user, geo) {
   // The list may just have found out that access is gone.
   const driveNow = drive.status === "ok" && !images ? await connection(user, "drive") : drive;
   return {
+    simple: simpleFor(s),
     source: s.source, topic: s.topic, folder: s.folder && s.folder.name,
     topics: Object.entries(TOPICS).map(([id, t]) => ({ id, label: t.label })),
     // The chosen folder opens, but has no images directly in it.
@@ -48,7 +50,7 @@ export default async (req, context) => {
   const url = new URL(req.url), path = url.pathname.replace(/\/+$/, ""), post = req.method === "POST";
   try {
     const user = await currentUser(req);
-    if (path === "/api/layout" && !post) return json({ signedIn: !!user, layout: user ? await getLayout(user) : null });
+    if (path === "/api/layout" && !post) return json(user ? { signedIn: true, paired: user.paired, ...(await getLook(user)) } : { signedIn: false, layout: null });
     if (!user) return json({ error: "Sign in first" }, 401);
     if (user.paired) return json({ error: "Not on a paired device" }, 403);
     // A form on another site can't send JSON.
@@ -70,6 +72,7 @@ export default async (req, context) => {
     if (path === "/api/settings") {
       const saved = await updateSettings(user, body);
       if (Object.keys(body).join() === "layout") return json({ layout: layoutFor(saved) });
+      if (Object.keys(body).join() === "simple") return json({ simple: simpleFor(saved) });
       return json(await view(user, context?.geo));
     }
     return json({ error: "Not found" }, 404);

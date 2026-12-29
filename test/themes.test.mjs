@@ -77,6 +77,8 @@ for (const theme of themes) {
       need("skyText", "sky", 4.5);
       need("skyMuted", "sky", 4.5);
       for (const k of ["skyChart1", "skyChart3"].concat(theme.icons ? ["art1", "art2", "art3"] : [])) need(k, "sky", 3);
+      // Simple view: the same icons without their card.
+      for (const k of theme.icons ? ["pageArt1", "pageArt2", "pageArt3"] : []) need(k, "bg", 3);
       if (/^#/.test(t.pill)) { need("text", "pill", 4.5); need("muted", "pill", 4.5); }
     });
   }
@@ -117,9 +119,9 @@ test("style.css has no colours of its own, and every variable it uses exists", (
 
 test("nothing outside themes.js depends on which theme is active", () => {
   assert.doesNotMatch(read("style.css"), /data-theme/);
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "simple.js", "customize.js", "theme.js"]) assert.doesNotMatch(read(f), /\bid\s*[!=]==?\s*['"]/, f);
 });
 
 test("page scripts are plain ES5, for Safari on the old iMac", () => {
-  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
+  for (const f of ["app.js", "charts.js", "chart-hover.js", "walls.js", "layout.js", "simple.js", "customize.js", "theme.js", "themes.js"]) parse(read(f), { ecmaVersion: 5 });
 });

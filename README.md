@@ -91,6 +91,16 @@ Signed-in people choose **Customize** in the top bar to hide, replace and swap t
 - **To add a tile** to the bottom row, add its id in `lib/layout.mjs`, `public/layout.js` and `CARD` and `tileName` in `public/app.js`. It starts out under Hidden tiles for everyone who has a saved layout.
 - The page asks `/api/layout` before it shows its tiles, so nothing moves while loading. Browsers that are signed out show the default right away.
 
+## Simple view
+
+The button right of the themes button shows only the time, the date, the weather and, small in the corners, the two prices with their change today (BTC-USD: the last 24 hours). The button fades out after 3 seconds and comes back when the mouse moves or the screen is tapped. Click it again or press `Esc` for the full view.
+
+- **Settings → Simple view → Show prices** hides the prices. Signed-out visitors have Settings too, with only this switch.
+- Both choices are saved with the account (`simple: { on, prices, at }`, see `lib/simple.mjs`), or in the browser when signed out. The layout from Customize is separate and never changes.
+- Paired devices follow the account, within 5 minutes. Switching on a paired device changes only that device, until someone next switches on the account.
+- The dashboard stays loaded, hidden, below it. `public/simple.js` draws the view and sizes it to the screen. After 15 minutes without an update it says so under the weather.
+- Theme icons are drawn for the weather card. Where their colours don't work on the page itself, a theme sets `pageArt1` to `pageArt3`.
+
 ## Graphs
 
 Point at a graph, tap it or drag sideways across it, or Tab to it and use the arrow keys: a tooltip shows the values of the nearest point. Esc or a tap outside closes it. `public/chart-hover.js` does this for every graph, `public/charts.js` says where the points are.

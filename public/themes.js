@@ -28,6 +28,7 @@
                      marketUp marketDown                  their dots (success danger)
                      news newsText newsMuted newsRule     the news cards (surface text muted rule)
                      art1 art2 art3                       the inks of the icons (skyText accent chart2)
+                     pageArt1 pageArt2 pageArt3           the same in Simple view, on bg instead of sky (art1 art2 art3)
                      rule                                 divider lines inside cards (border)
                      active activeText                    today, progress bar (text, bg)
                      panel panelBorder                    dialogs (surface, border)
@@ -36,6 +37,7 @@
                      wallTop wallSide wallFront           walls below the cards, as if they were rooftops
                                                           (none, see walls.js): facing up, sideways and down the page
                      cast                                 long shadows in the icons (chart2)
+                     pageCast                             the same in Simple view (cast)
                      chartFill chartFade                  gradient under a 'line' graph: colour and strength '0' to '1' (none)
                      scrim hover shadow focus             (from bg and pageText)
 
@@ -405,7 +407,7 @@
         price1: '#2C47DE', price2: '#35898A', priceChart1: '#2C47DE', priceChart2: '#35898A',
         hero: '#191714', heroText: '#F1E9C6', heroMuted: '#B8B095', heroAccent: '#FFCC33',
         sky: '#CB2C1D', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#E4715F', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#F0A08F', skyChart3: '#191714',
-        art1: '#FFF6D9', art2: '#191714', art3: '#FFB62D', rule: '#DCD2A8', active: '#D73324', activeText: '#FFFFFF'
+        art1: '#FFF6D9', art2: '#191714', art3: '#FFB62D', pageArt1: '#191714', pageArt2: '#2C47DE', pageArt3: '#CB2C1D', rule: '#DCD2A8', active: '#D73324', activeText: '#FFFFFF'
       },
       dark: {
         bg: '#0E0D0B', surface: '#1D1B17', text: '#F1E9C6', muted: '#A59D83', border: '#F1E9C6', accent: '#FF7A5C',
@@ -413,7 +415,7 @@
         price1: '#6A80F7', price2: '#61C9C8', priceChart1: '#6A80F7', priceChart2: '#61C9C8',
         hero: '#1D1B17', heroText: '#F1E9C6', heroMuted: '#A59D83', heroAccent: '#FFCC33',
         sky: '#BF2A1C', skyText: '#FFF6D9', skyMuted: '#FFF6D9', skyRule: '#D85C4B', skyNumber: '#FFCC33', skyChart1: '#FFCC33', skyChart2: '#E89584', skyChart3: '#0E0D0B',
-        art1: '#FFF6D9', art2: '#0E0D0B', art3: '#FFB62D', rule: '#39352C', active: '#FFB62D', activeText: '#0E0D0B'
+        art1: '#FFF6D9', art2: '#0E0D0B', art3: '#FFB62D', pageArt2: '#6A80F7', rule: '#39352C', active: '#FFB62D', activeText: '#0E0D0B'
       }
     },
     {
@@ -425,7 +427,7 @@
         success: '#0B6B3A', warning: '#8A5200', danger: '#DE2C00', chart1: '#000000', chart2: '#DE2C00', chart3: '#2C47DE',
         hero: '#DE2C00', heroText: '#FFFFFF', heroMuted: '#FFFFFF', heroAccent: '#FFCC33',
         sky: '#2C47DE', skyText: '#FFFFFF', skyMuted: '#DDE2FF', skyRule: '#6A80F7', skyChart1: '#FFFFFF', skyChart2: '#6A80F7', skyChart3: '#FFCC33',
-        art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', rule: '#DCDCE4', active: '#DE2C00', activeText: '#FFFFFF',
+        art1: '#FFFFFF', art2: '#61C9C8', art3: '#FFCC33', pageArt1: '#000000', pageArt2: '#2C47DE', pageArt3: '#DE2C00', rule: '#DCDCE4', active: '#DE2C00', activeText: '#FFFFFF',
         market1: '#FFBF00', market2: '#61C9C8', marketText: '#000000', marketMuted: '#191439', priceChart1: '#000000', priceChart2: '#000000', marketChart2: '#A61E00', marketChart3: '#2C47DE', marketUp: '#0B5C32', marketDown: '#A61E00',
         news: '#000000', newsText: '#FFFFFF', newsMuted: '#B3B3B3', newsRule: '#474747'
       },
@@ -475,7 +477,7 @@
         bg: '#DDE6FF', surface: '#2347E6', text: '#FFF9EA', muted: '#D3DBFF', border: '#5674FF', accent: '#FFAECC',
         success: '#7DF0B5', warning: '#FFD98A', danger: '#FFB3A6', chart1: '#FFF9EA', chart2: '#0A1A7D', chart3: '#FFAECC',
         pageText: '#0E1C6B', pageMuted: '#46559C', buttonText: '#0E1C6B', panelBorder: '#5674FF',
-        art1: '#FFF9EA', art2: '#FFAECC', art3: '#FFAECC', cast: '#0A1A7D', active: '#FFAECC', activeText: '#0E1C6B',
+        art1: '#FFF9EA', art2: '#FFAECC', art3: '#FFAECC', cast: '#0A1A7D', pageArt1: '#2347E6', pageArt2: '#D6336C', pageArt3: '#D6336C', pageCast: '#93A8F8', active: '#FFAECC', activeText: '#0E1C6B',
         cardShadow: 'inset 0 1px 0 rgba(255,255,255,.35)', wallTop: '#6F8BFF', wallSide: '#1A36B8', wallFront: '#0B1B80'
       },
       dark: {
@@ -584,7 +586,7 @@
         bg: '#E9E8E3', surface: '#111111', text: '#FFFFFF', muted: '#B9B9B9', border: '#454545', accent: '#FCCC0A',
         success: '#6CBE45', warning: '#FF8A3D', danger: '#FF5A50', chart1: '#FF6319', chart2: '#6B6B6B', chart3: '#FFFFFF',
         pageText: '#111111', pageMuted: '#5A5955', buttonText: '#111111', skyChart1: '#FCCC0A', priceChart1: '#FF6319', priceChart2: '#00A84E',
-        art1: '#FFFFFF', art2: '#FCCC0A', art3: '#1F6FE0', active: '#EE352E', activeText: '#000000',
+        art1: '#FFFFFF', art2: '#FCCC0A', art3: '#1F6FE0', pageArt1: '#111111', pageArt2: '#D92B24', pageArt3: '#1F6FE0', active: '#EE352E', activeText: '#000000',
         cardShadow: 'inset 0 9px 0 #111111, inset 0 11px 0 #FFFFFF'
       },
       dark: {
@@ -631,7 +633,7 @@
       light: {
         bg: '#D9D7D0', surface: '#F1EFE9', text: '#1F1E1C', muted: '#65625B', border: '#CFCCC3', accent: '#D4480B',
         success: '#5E7F2A', warning: '#8A5200', danger: '#C8321E', chart1: '#1F1E1C', chart2: '#A5A198', chart3: '#E0520F',
-        pageMuted: '#57544E', art1: '#3A3936', art2: '#E0520F', art3: '#3A3936', active: '#1F1E1C', activeText: '#F1EFE9',
+        pageMuted: '#57544E', art1: '#3A3936', art2: '#E0520F', art3: '#3A3936', pageArt2: '#D4480B', active: '#1F1E1C', activeText: '#F1EFE9',
         cardShadow: 'inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(0,0,0,.14)'
       },
       dark: {

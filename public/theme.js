@@ -4,6 +4,7 @@
    Theme and mode are two separate settings on this machine:
      dash.style   a theme id from themes.js      (?style=block)
      dash.theme   the mode: auto, light or dark  (?theme=dark)
+   And whether Simple view was on (see app.js), so the other view never flashes.
 
    Browsers without CSS variables (Safari 9.0 and older) get the same stylesheet
    with every variable already filled in. Plain ES5. */
@@ -67,6 +68,7 @@
     or('marketChart2', t.chart2); or('marketChart3', t.chart3); or('marketUp', t.success); or('marketDown', t.danger);
     or('news', t.surface); or('newsText', t.text); or('newsMuted', t.muted); or('newsRule', t.rule);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2); or('cast', t.chart2);
+    or('pageArt1', t.art1); or('pageArt2', t.art2); or('pageArt3', t.art3); or('pageCast', t.cast);
     or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.
     t.displaySizePhone = Math.round(t.displaySize * 0.68);
@@ -175,4 +177,5 @@
   var reset = param('reset');
   var mode = param('theme') || (reset ? '' : read('theme')) || 'auto';
   api.apply(param('style') || (reset ? '' : read('style')), mode === 'dark' || (mode === 'auto' && night()), true);
+  if (!/\/pair/.test(window.location.pathname || '') && !reset && (read('simpleAccount') || read('simple')).charAt(0) === '1') { cls('simple', true); cls('idle', true); }
 })();
