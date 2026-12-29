@@ -142,14 +142,18 @@
     old.parts = p.parts;
   }
 
-  // ---------- the day on a route bullet ----------
-  // One disc, under the first letter of the day, in a colour of the subway lines that white reads on.
+  // ---------- the day ----------
+  // In the colour of the theme that stands out (heroDay). With simpleMarks on a route bullet instead: one
+  // disc, under its first letter, in a colour of the subway lines that white reads on.
   var LINES = { M: '#FF6319', T: '#00838F', W: '#EE352E', F: '#B933AD', S: '#0039A6' };
-  function marked(html, font) {
+  function bullet(c, font) {
+    var ink = window.AhoyPoster.ink(c, font), D = Math.max(0.98, ink.w * 1.25);
+    function em(v) { return Math.round(v * 1000) / 1000 + 'em'; }
+    return '<span class="s-mark"><svg viewBox="0 0 2 2" style="width:' + em(D) + ';height:' + em(D) + ';left:' + em(ink.l + ink.w / 2 - D / 2) + ';bottom:' + em(ink.up / 2 - D / 2) + '"><circle cx="1" cy="1" r="1" fill="' + LINES[c] + '"/></svg></span>';
+  }
+  function marked(html, look) {
     return html.replace(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/, function (d) {
-      var c = d.charAt(0), ink = window.AhoyPoster.ink(c, font), D = Math.max(0.98, ink.w * 1.25);
-      function em(v) { return Math.round(v * 1000) / 1000 + 'em'; }
-      return '<span class="s-mark"><svg viewBox="0 0 2 2" style="width:' + em(D) + ';height:' + em(D) + ';left:' + em(ink.l + ink.w / 2 - D / 2) + ';bottom:' + em(ink.up / 2 - D / 2) + '"><circle cx="1" cy="1" r="1" fill="' + LINES[c] + '"/></svg></span>' + d;
+      return look.simpleMarks ? bullet(d.charAt(0), { family: look.simpleFont, weight: look.simpleWeight }) + d : '<span class="s-today">' + d + '</span>';
     });
   }
 
@@ -189,8 +193,7 @@
     var list = [], w = o.weather, i, say = '';
     function add(key, ground, cls, kind, html) { list.push({ key: key, ground: ground, cls: cls, kind: kind, html: html }); }
     for (i = 0; i < o.say.length; i++) say += (i ? '<br>' : '') + esc(o.say[i]);
-    if (o.look.simpleMarks) say = marked(say, { family: o.look.simpleFont, weight: o.look.simpleWeight });
-    add('say', 'day', 's-say', 'whole', say);
+    add('say', 'day', 's-say', 'whole', marked(say, o.look));
     if (w) {
       add('icon', 'side', 's-icon', 'picture', w.icon);
       if (w.temp) add('temp', 'side', 's-temp', 'figures', esc(w.temp));
@@ -342,7 +345,7 @@
     var from = second + size * 0.62, till = dh - (upright ? pad * 1.2 : Math.max(low, end)), h = Math.min(till - from, room * 0.64);
     var poster = window.AhoyPoster(t.poster, {
       time: o.time, w: room, h: h, bleed: pad, below: Math.min(dh - till, pad) * 0.4,
-      ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast },
+      ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast },
       font: { family: t.simpleFont, weight: t.simpleWeight }
     });
     var tall = Math.min(h, poster.h || h);

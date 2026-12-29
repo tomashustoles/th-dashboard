@@ -68,7 +68,7 @@
     or('marketChart2', t.chart2); or('marketChart3', t.chart3); or('marketUp', t.success); or('marketDown', t.danger);
     or('news', t.surface); or('newsText', t.text); or('newsMuted', t.muted); or('newsRule', t.rule);
     or('art1', t.skyText); or('art2', t.accent); or('art3', t.chart2); or('cast', t.chart2);
-    or('heroArt1', t.heroText); or('heroArt2', t.heroAccent); or('heroArt3', t.heroAccent);
+    or('heroArt1', t.heroText); or('heroArt2', t.heroAccent); or('heroArt3', t.heroAccent); or('heroDay', t.heroAccent);
     or('simpleFont', t.fontDisplay); or('simpleWeight', t.displayWeight); or('simpleTracking', t.displayTracking); or('simpleBody', t.fontBody);
     or('cardShadow', 'none'); or('cardDrop', drop(t)); or('chartFill', t.surface); or('chartFade', '0');
     // On a phone the greeting is smaller.

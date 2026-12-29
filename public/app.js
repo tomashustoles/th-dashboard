@@ -16,6 +16,7 @@
   var REFRESH = 5 * 60 * 1000;
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function nth(d) { return d + (d > 10 && d < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][d % 10] || 'th'); }   // 1st, 2nd, 3rd, 11th
 
   var data = null;
   var skew = 0;                                   // server clock minus this clock, in ms
@@ -242,7 +243,7 @@
         { label: t.label, price: t.prefix + fmt(t.price, t.decimals), change: c ? (c.up ? '+' : '\u2212') + fmt(Math.abs(c.pct), 2) + '%' : '' });
     }
     window.AhoySimple.draw($('simple'), {
-      time: hm(d), look: Theme.now, theme: Theme.id, way: way, move: move, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', and it\u2019s'],
+      time: hm(d), look: Theme.now, theme: Theme.id, way: way, move: move, say: ['Today is ' + DAYS[d.getUTCDay()] + ',', MONTHS[d.getUTCMonth()] + ' ' + nth(d.getUTCDate()) + ', and it\u2019s'],
       weather: w ? { icon: Theme.big[w.now.icon] || icon(w.now.icon), temp: deg(w.now.temp), text: w.now.text } : data ? { icon: '', temp: '', text: 'Weather unavailable' } : null,
       note: isStale() ? statusText() : '', prices: prices
     });

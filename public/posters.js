@@ -1,20 +1,21 @@
 /* The time in Simple view, drawn as a poster. Every theme names one of these in its look (poster):
 
-     type    big type from edge to edge, the colon in the accent colour
+     type    big type from edge to edge, in one ink
      block   heavy slabs with slits for counters            blocks  the same, one ink per digit
      lines   digits made of parallel lines
      roof    digits as rooftops, with a long shadow
      guides  type with its construction lines and pins
-     shapes  digits of circles and straight lines, two coloured squares between them
-     joints  strokes of Japanese lettering, a hairline apart, and one sun between them
-     plain   type like 'type', all in one ink
+     shapes  digits of circles and straight lines, two squares between them
+     joints  strokes of Japanese lettering, a hairline apart, and one disc between them
+     plain   the same with a smaller colon
      pixels  a dot matrix
      dial    type over a radio scale, the needle at the time of day
 
    AhoyPoster(kind, o) returns { parts, h }: the pieces from back to front, and how much of the room
    they take. Each piece is the inside of an <svg>, so simple.js can move one digit and leave the rest:
      { key, svg, x, w, was }   x and w: where a digit is and how wide. was: the digit, or nothing for the rest
-     o  { time: 'hh:mm', w, h, bleed, below, ink: { text, muted, bg, accent, a, b, c, cast }, font: { family, weight } }
+     o  { time: 'hh:mm', w, h, bleed, below, ink: { text, muted, bg, a, b, c, cast }, font: { family, weight } }
+   The colon is in the colour of the digits. The colour that stands out is for the day (heroDay).
    w and h are the room there is, bleed how far the ground goes on at both sides, below how far fine
    lines may go on at the bottom. Plain ES5. */
 (function () {
@@ -79,11 +80,11 @@
       s.push(piece('d' + i, group(q.x, 0, stroke(spine(q.d, q.w, q.h, t, t * 0.5), t, inks[q.i])), q.x, q.w, q.d));
     }
     var r = b.colon.w / 2;
-    s.push(piece('colon', circle(b.colon.x, o.h * 0.3, r, inks[4]) + el('path', { d: 'M' + n(b.colon.x - r) + ' ' + n(o.h * 0.7 + r) + 'v' + n(-r) + 'a' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(2 * r) + ' 0v' + n(r) + 'z', fill: inks[5] }), b.colon.x, 0));
+    s.push(piece('colon', circle(b.colon.x, o.h * 0.3, r, inks[4]) + el('path', { d: 'M' + n(b.colon.x - r) + ' ' + n(o.h * 0.7 + r) + 'v' + n(-r) + 'a' + n(r) + ' ' + n(r) + ' 0 0 1 ' + n(2 * r) + ' 0v' + n(r) + 'z', fill: inks[4] }), b.colon.x, 0));
     return { parts: s };
   }
-  POSTER.block = function (o) { var k = o.ink; return slabs(o, [k.text, k.text, k.text, k.text, k.c, k.b]); };
-  POSTER.blocks = function (o) { var k = o.ink; return slabs(o, [k.a, k.b, k.c, k.a, k.c, k.b]); };
+  POSTER.block = function (o) { var k = o.ink; return slabs(o, [k.text, k.text, k.text, k.text, k.text]); };
+  POSTER.blocks = function (o) { var k = o.ink; return slabs(o, [k.a, k.b, k.c, k.a, k.text]); };
 
   // The same path again and again, each time thinner and in the other colour: that leaves lines.
   POSTER.lines = function (o) {
@@ -98,7 +99,7 @@
     for (k = 0; k < 2; k++) {
       var y = o.h * (k ? 0.68 : 0.32), r = b.colon.w / 2, rays = '';
       for (i = 0; i < 24; i++) rays += el('rect', { x: -r * 0.055, y: -r, width: r * 0.11, height: r * 0.7, transform: 'rotate(' + i * 15 + ')' });
-      colon += group(b.colon.x, y, el('g', { fill: o.ink.c }, rays + el('circle', { r: r * 0.52 })));
+      colon += group(b.colon.x, y, el('g', { fill: o.ink.text }, rays + el('circle', { r: r * 0.52 })));
     }
     s.push(piece('colon', colon, b.colon.x, 0));
     return { parts: s };
@@ -126,14 +127,14 @@
     return { parts: [piece('back', s)].concat(roofs) };
   };
 
-  // Circles and straight lines of one thickness, and nothing in them. Two squares are the only colour.
+  // Circles and straight lines of one thickness, and nothing in them.
   POSTER.shapes = function (o) {
     var k = o.ink, b = boxes(o, o.w * 0.02, o.w * 0.06), s = [], c = b.colon.w;
     for (var i = 0; i < b.list.length; i++) {
       var q = b.list[i], t = Math.min(q.unit * 0.3, q.h * 0.2);
       s.push(piece('d' + i, group(q.x, 0, stroke(spine(q.d, q.w, q.h, t, q.unit), t, k.text)), q.x, q.w, q.d));
     }
-    s.push(piece('colon', rect(b.colon.x - c / 2, o.h * 0.3 - c / 2, c, c, k.b) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.b), b.colon.x, 0));
+    s.push(piece('colon', rect(b.colon.x - c / 2, o.h * 0.3 - c / 2, c, c, k.text) + rect(b.colon.x - c / 2, o.h * 0.7 - c / 2, c, c, k.text), b.colon.x, 0));
     return { parts: s };
   };
 
@@ -145,7 +146,7 @@
       for (var m = 0; m < list.length; m++) body += stroke(list[m], t + 2 * g, k.bg) + stroke(list[m], t, k.text);
       s.push(piece('d' + i, group(q.x, 0, q.d === 9 ? el('g', { transform: 'rotate(180 ' + n(q.w / 2) + ' ' + n(q.h / 2) + ')' }, body) : body), q.x, q.w, q.d));
     }
-    s.push(piece('colon', circle(b.colon.x, o.h / 2, c * 0.94, k.c), b.colon.x, 0));
+    s.push(piece('colon', circle(b.colon.x, o.h / 2, c * 0.94, k.text), b.colon.x, 0));
     return { parts: s };
   };
   function joints(d, w, h, t, g) {
@@ -183,7 +184,7 @@
     for (y = 0; y < rows; y++) for (x = 0; x < all; x++) dim += dot(x, y, 0.12);
     out = [piece('back', el('path', { d: dim, fill: o.ink.muted, 'fill-opacity': 0.45 }))];
     for (x = 0; x < 4; x++) out.push(piece('d' + x, el('path', { d: lit[x], fill: o.ink.text }), (left + at[x]) * size, 5 * size, +o.time.charAt(x < 2 ? x : x + 1)));
-    out.push(piece('colon', el('path', { d: dot(left + 12, top + 2, 0.88) + dot(left + 12, top + 6, 0.88), fill: o.ink.b }), (left + 12) * size, 0));
+    out.push(piece('colon', el('path', { d: dot(left + 12, top + 2, 0.88) + dot(left + 12, top + 6, 0.88), fill: o.ink.text }), (left + 12) * size, 0));
     return { parts: out, h: rows * size };
   };
 
@@ -232,14 +233,14 @@
     }
     return s;
   }
-  function dots(set, inkA, inkB, part) {
+  function dots(set, fill, part) {
     var r = set.middle.w * (part || 0.5);
-    return piece('colon', circle(set.middle.x, set.cap * 0.3, r, inkA) + circle(set.middle.x, set.cap - r, r, inkB || inkA), set.middle.x, 0);
+    return piece('colon', circle(set.middle.x, set.cap * 0.3, r, fill) + circle(set.middle.x, set.cap - r, r, fill), set.middle.x, 0);
   }
 
   POSTER.type = function (o) {
     var set = setType(o, 0.17, 0.035);
-    return { parts: digits(o, set).concat(dots(set, o.ink.accent)), h: set.h };
+    return { parts: digits(o, set).concat(dots(set, o.ink.text)), h: set.h };
   };
 
   POSTER.plain = function (o) {
@@ -264,7 +265,7 @@
       }
       under.push(lines); over.push(pins);
     }
-    return { parts: [piece('back', s)].concat(digits(o, set, under, over), dots(set, k.b)), h: set.h };
+    return { parts: [piece('back', s)].concat(digits(o, set, under, over), dots(set, k.text)), h: set.h };
   };
 
   POSTER.dial = function (o) {
@@ -279,7 +280,7 @@
     }
     var at = (+o.time.slice(0, 2) + o.time.slice(3) / 60) / 24 * o.w, dot = Math.min(fine * 8, room * 0.12);
     var needle = rect(at - fine * 2, low - room * 1.25, fine * 4, room * 1.25, k.b) + circle(at, low - room * 1.25, dot, k.b);
-    return { parts: [piece('back', s)].concat(digits(o, set), dots(set, k.text, k.text, 0.45), piece('needle', needle, at, 0)), h: o.h };
+    return { parts: [piece('back', s)].concat(digits(o, set), dots(set, k.text, 0.45), piece('needle', needle, at, 0)), h: o.h };
   };
 
   window.AhoyPoster = function (kind, o) { return (POSTER[kind] || POSTER.type)(o); };

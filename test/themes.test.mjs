@@ -58,6 +58,7 @@ for (const theme of themes) {
       need("heroText", "hero", 4.5);
       need("heroMuted", "hero", 4.5);
       need("heroAccent", "hero", 3); // only the time in the greeting, at 24 px and more
+      need("heroDay", "hero", 3);   // the day in Simple view, large type
       need("activeText", "active", 4.5);
       need("chart1", "surface", 3);
       if (t.chart === "blocks") need("chart2", "surface", 3); // there it shows prices below the previous close
@@ -132,10 +133,10 @@ test("Simple view: every theme has a poster that draws any time", () => {
   for (const theme of themes) for (const dark of [false, true]) {
     const t = AhoyTheme.tokens(theme.id, dark), used = {};
     assert.ok(AhoyPoster.kinds[t.poster], `${theme.id} names a poster`);
-    for (const k of ["heroText", "heroMuted", "hero", "heroAccent", "heroArt1", "heroArt2", "heroArt3", "cast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
+    for (const k of ["heroText", "heroMuted", "hero", "heroAccent", "heroArt1", "heroArt2", "heroArt3", "heroDay", "cast"]) assert.match(t[k], /^#[0-9A-F]{6}$/i, `${theme.id} ${k}`);
     for (const time of times) {
       const p = AhoyPoster(t.poster, { time, w: 930, h: 590, bleed: 40, below: 20,
-        ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, accent: t.heroAccent, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
+        ink: { text: t.heroText, muted: t.heroMuted, bg: t.hero, a: t.heroArt1, b: t.heroArt2, c: t.heroArt3, cast: t.cast }, font: { family: t.fontDisplay, weight: t.displayWeight } });
       const svg = p.parts.map((q) => q.svg).join("");
       assert.equal(p.parts.filter((q) => q.was !== undefined).map((q) => q.was).join(""), time.replace(":", ""), `${theme.id}: a piece per digit`);
       assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${theme.id} ${time}`);

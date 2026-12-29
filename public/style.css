@@ -560,6 +560,7 @@ svg { display: block; overflow: visible; }
 .s-temp { line-height: 1; color: var(--sky-number); }
 /* stands on the baseline of its line, to find out where that is */
 .s-foot { display: inline-block; width: 0; height: 0; }
+.s-today { color: var(--hero-day); }
 /* a disc under one letter: of no size itself, so the text runs on, and behind all of it */
 .s-say { z-index: 0; }
 .s-mark { display: inline-block; position: relative; width: 0; height: 0; }
