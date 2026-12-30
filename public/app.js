@@ -275,6 +275,7 @@
     var lw = Math.max(1100, vw / s), lh = vh / s;   // canvas in layout pixels
     if (lh < 860) lh = 1040;                         // too low for the cards, like a phone on its side: scroll instead
     st.width = lw + 'px'; st.height = lh + 'px';
+    $('edges').style.fontSize = M * s + 'px';          // the margin around the cards is where its edges are
     Theme.cls('scrolls', lw * s > vw + 1 || lh * s > vh + 1);
     if (zooms) {
       st.zoom = s;
@@ -333,25 +334,27 @@
     markTheme();
     nameEdges();
   }
-  // Simple view: one theme on or back, and the other of light and dark. By arrow key, screen edge or swipe.
+  // One theme on or back, and the other of light and dark. By arrow key, screen edge or swipe.
+  var stepped = false;
   function themeAt(step) {
     var list = Theme.list, i = 0;
     while (list[i].id !== Theme.id) i++;
     return list[(i + step + list.length) % list.length];
   }
-  function stepTheme(step) { way = step; pickTheme(themeAt(step).id); way = 0; }
+  function stepTheme(step) { stepped = true; way = step; pickTheme(themeAt(step).id); way = 0; }
   function flipMode() {
     mode = Theme.dark ? 'light' : 'dark';
     store('theme', mode);
     applyTheme();
   }
-  // What a click on each edge does, for screen readers. The next themes get their fonts ahead of time.
+  // What a click on each edge does, for screen readers. The next themes get their fonts ahead of time, in
+  // the full view only once someone goes through them.
   function nameEdges() {
-    if (!simple) return;
     var other = 'Switch to ' + (Theme.dark ? 'light' : 'dark');
     $('edgeLeft').setAttribute('aria-label', 'Previous theme: ' + themeAt(-1).name);
     $('edgeRight').setAttribute('aria-label', 'Next theme: ' + themeAt(1).name);
     $('edgeUp').setAttribute('aria-label', other); $('edgeDown').setAttribute('aria-label', other);
+    if (!simple && !stepped) return;
     Theme.warm(themeAt(-1).id); Theme.warm(themeAt(1).id);
   }
   // Type and spacing changed: place the cards again and redraw what is measured.
@@ -1438,22 +1441,43 @@
     };
   }
 
-  // Swipes in Simple view do what the arrow keys do, once per touch. The page follows the finger: to the left
-  // for the next theme. The browser must not scroll, bounce or reload with the same finger. Two fingers
-  // still zoom, and one still moves a zoomed page.
-  var swipe = null, SWIPE = 40;
+  // A page that scrolls keeps up and down for that. Only from its top or its end, when there is nothing
+  // further that way and it has come to rest, do they change light and dark. way: -1 up, 1 down.
+  var scrolledAt = 0;
+  function still() { return new Date().getTime() - scrolledAt > 400; }
+  function atEnd(way) {
+    if (simple || !/(^| )scrolls( |$)/.test(document.documentElement.className)) return true;
+    var y = window.pageYOffset || 0, room = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    return way < 0 ? y <= 1 : y >= room - 1;
+  }
+  // Where arrow keys and swipes to the side have work of their own: graphs, and anything to type in.
+  function ownKeys(el) {
+    for (; el && el.getAttribute; el = el.parentNode) if (el.getAttribute('data-hv') || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+    return false;
+  }
+
+  // Swipes do what the arrow keys do, once per touch. The page follows the finger: to the left for the next
+  // theme. The browser must not scroll, bounce or reload with the same finger. Two fingers still zoom,
+  // and one still moves a zoomed page. In the full view the first bit of the way decides whether it is a
+  // swipe or scrolling, and it takes a little more.
+  var swipe = null;
   function swipeStart(e) {
     var t = e.touches, view = window.visualViewport;
-    swipe = simple && t.length === 1 && !dialogOpen() && !(view && view.scale > 1.01) ? { x: t[0].clientX, y: t[0].clientY } : null;
+    swipe = t.length === 1 && !dialogOpen() && !(view && view.scale > 1.01) ? { x: t[0].clientX, y: t[0].clientY, still: still(), on: simple, own: ownKeys(e.target) } : null;
   }
   function swipeMove(e) {
     if (!swipe) return;
+    var x = e.touches[0].clientX - swipe.x, y = e.touches[0].clientY - swipe.y, wide = Math.abs(x), high = Math.abs(y), far = Math.max(wide, high);
+    if (!swipe.on) {
+      if (far < 6) return;
+      if (e.cancelable === false || (wide < high * 1.3 ? !(swipe.still && atEnd(y > 0 ? -1 : 1)) : swipe.own)) { swipe = null; return; }
+      swipe.on = true;
+    }
     if (e.cancelable !== false) e.preventDefault();
-    var x = e.touches[0].clientX - swipe.x, y = e.touches[0].clientY - swipe.y, far = Math.max(Math.abs(x), Math.abs(y));
     // Not when it is unclear which way it goes.
-    if (swipe.done || !simple || far < SWIPE || Math.min(Math.abs(x), Math.abs(y)) > far * 0.6) return;
+    if (swipe.done || far < (simple ? 40 : 64) || Math.min(wide, high) > far * 0.6) return;
     swipe.done = true;
-    if (far === Math.abs(x)) stepTheme(x < 0 ? 1 : -1); else flipMode();
+    if (far === wide) stepTheme(x < 0 ? 1 : -1); else if (atEnd(y > 0 ? -1 : 1)) flipMode();
     wake();
   }
   function swipeEnd() { swipe = null; }
@@ -1489,9 +1513,11 @@
     else if (themesOpen()) return themesKey(e, key);
     else if (editor) return editor.key(e, key);
     else if (simple && key === 27) { switchSimple(); return stop(e); }
-    else if (simple && key >= 37 && key <= 40 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !dialogOpen()) {
+    else if (key >= 37 && key <= 40 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !dialogOpen() && (simple || !ownKeys(e.target || e.srcElement))) {
+      var across = key === 37 || key === 39;
+      if (!across && !(atEnd(key - 39) && still())) return;   // the page scrolls
       if (e.repeat) return stop(e);                       // holding the key would flicker
-      if (key === 37 || key === 39) stepTheme(key === 37 ? -1 : 1); else flipMode();
+      if (across) stepTheme(key - 38); else flipMode();
       return stop(e);
     }
   };
@@ -1502,6 +1528,7 @@
     document.addEventListener('touchmove', swipeMove, { passive: false });   // old browsers read "true", which is fine too
     document.addEventListener('touchend', swipeEnd, false);
     document.addEventListener('touchcancel', swipeEnd, false);
+    window.addEventListener('scroll', function () { scrolledAt = new Date().getTime(); }, false);
   }
   var resizeTimer, lastWidth = screenWidth();
   window.onresize = function () {
