@@ -607,6 +607,18 @@ svg { display: block; overflow: visible; }
 .touch #edges button:hover svg, .idle #edges button:hover svg { opacity: 0; }
 #edges button:focus-visible { outline: 0; }
 #edges button:focus-visible svg { opacity: 1; }
+/* the same in the full view, in the margin around the cards (1em, set in layout()), under everything else
+   and only where the page doesn't scroll. Fingers swipe there instead */
+html:not(.simple):not(.scrolls):not(.editing):not(.holding):not(.touch) #edges { visibility: visible; }
+html:not(.simple):not(.scrolls) #stage { z-index: 1; pointer-events: none; }
+html:not(.simple):not(.scrolls) #stage > * { pointer-events: auto; }
+html:not(.simple) #stage > .walls { pointer-events: none; }
+html:not(.simple) #edges button { z-index: 0; color: var(--page-text); }
+html:not(.simple) #edgeLeft, html:not(.simple) #edgeRight { top: 2em; width: 1em; min-width: 0; }
+html:not(.simple) #edgeUp, html:not(.simple) #edgeDown { left: 1em; right: 1em; height: 1em; min-height: 0; }
+html:not(.simple) #edgeUp { height: 2em; }
+html:not(.simple) #edgeLeft svg, html:not(.simple) #edgeRight svg { left: 50%; right: auto; margin-left: -10px; }
+html:not(.simple) #edgeUp svg, html:not(.simple) #edgeDown svg { top: 50%; bottom: auto; margin-top: -10px; }
 @media (prefers-reduced-motion: reduce) {
   .fading #simple, .fading #stage > *:not(#topbar), .fading #topbar > *:not(#topbtns), .simple #topbtns, #edges svg { -webkit-transition: none; transition: none; }
 }
